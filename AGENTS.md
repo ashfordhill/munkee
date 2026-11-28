@@ -6,6 +6,13 @@ Munkee is the diagram studio and its chat agent (see the [README](README.md)). T
 `packages/providers` (chat model adapters). Open questions are in
 [docs/follow-ups.md](docs/follow-ups.md); what was done is in [docs/handoff.md](docs/handoff.md).
 
+## Pilots
+
+`pilots/` holds experiments that compare builds made from a Munkee design with builds made without
+one (see [pilots/README.md](pilots/README.md)). It is not part of the Studio and nothing in `studio/`
+may depend on it. If you are an agent asked to design or build a system for a pilot, do not read
+`pilots/`: you will be given the files you may see.
+
 ## Rules
 
 - **The root README belongs to the owner.** Agents never edit it.

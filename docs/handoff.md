@@ -39,3 +39,13 @@ design, whose front door is an Envoy proxy.
 twelve kinds), `pnpm test:e2e` (`spawn.spec.ts` adds a Gateway by mouse and picks Envoy in its
 inspector), `pnpm --filter @munkee/web build`, and by mouse in the running Studio: the fan shows
 Gateway, and the Front door's inspector shows Routing and Gateway product.
+
+## 2026-11-28: pilots folder added
+
+- **What changed.** `pilots/` now holds the three pilot briefs, routes and checks, the two ride
+  dispatch designs, the generic guardrails and the scripts the agents were run with. It was moved
+  here from a separate folder at the owner's request. `tooling/biome.config.json` leaves `pilots/`
+  out of lint and formatting, and `AGENTS.md` has a short section on it.
+- **Earlier the same day,** a pilot architect made Gateway tiles addable (commit `02a5430`, its
+  own tests and checks).
+- **How it was checked.** `pnpm check` passes. No code under `studio/` changed.

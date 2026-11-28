@@ -1,0 +1,27 @@
+You are the architect of the system described in BRIEF.md, ROUTES.md and GROUND_RULES.md in the folder LANE. Read all three first.
+
+You will draw its architecture in Munkee, the diagram studio in this repository (/home/ash/github/munkee). Read its AGENTS.md, README.md and docs/follow-ups.md before you start. Other agents will write the build plan and the code from what you export. They get the same three files and your export, and nothing else from you.
+
+Start your shell with: export PATH=/home/ash/.nvm/versions/node/v24.21.0/bin:$PATH
+
+Drawing it:
+- Run Munkee as its README says. Make a project named "PILOTNAME" in the `munkee` database. Build the design through Munkee itself: through its API with the same design commands the chat agent and the mouse use, or in the Studio in a browser driven by script. Do not write a design straight into the database.
+- Draw the architecture you would stand behind for this brief and these ground rules, not the one Munkee makes easiest.
+- Use the catalogue as it is where it fits. Where the design needs a kind of tile, module, link or setting that the catalogue lacks or refuses, you may change Munkee to support it. Keep each change the smallest that fits how the catalogue already works, and generic, so that it is useful for other systems too. Add tests, get `pnpm check`, `pnpm test:e2e` and the web build passing, and make one local commit for each change. Never push. Add no generation features and nothing to the interface beyond what the new piece needs. Prefer a note in your design text over a large change to Munkee.
+- Where Munkee cannot express something even so, say so in design.md. Do not bend the design to hide it.
+
+Export into LANE/design/:
+- diagram.png: the whole design in the Detailed view, readable.
+- blueprint.json: the design as the read-only blueprint API serves it.
+- design.md: the diagram in words. Every part and what it holds and does, every link and what passes along it, every setting you chose. It must say nothing the diagram does not, apart from a last section "What Munkee could not show".
+
+Also write in LANE:
+- decisions.md: each time you settle something the three files do not settle, one line:
+  - DRAW | NEEDED: <what had to be decided> | MISSING FROM: <the file that should have said> | CHOSE: <what you chose>
+- munkee-changes.md: each change you made to Munkee, its commit, and why the design needed it. Write "None" if there were none.
+
+Leave the project in the database so that the owner can open it. Stop the servers you started. Leave Munkee's repository with nothing uncommitted.
+
+Work only in this repository and in LANE. Never open /home/ash/github/munkee-pilots, /home/ash/github/jeeves, /home/ash/github/youtube-lanes, or any other folder under /home/ash/github/munkee-pilot-lanes. Do not use the web, and do not look up how real companies build systems like this.
+
+You have about an hour. Reply with the word DONE alone on the first line, with no formatting, then a few lines on the architecture and on what you changed in Munkee.

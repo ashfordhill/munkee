@@ -1,0 +1,722 @@
+{
+  "note": "Snapshot of Munkee's catalogue, written by tools/extract-catalogue.mjs. Do not edit by hand.",
+  "munkeeCommit": "02a5430365a382bcc17482240d1c73c09fcac34f",
+  "uncommittedSpecFiles": [],
+  "source": [
+    "studio/packages/spec/src/studio-model.ts",
+    "studio/packages/spec/src/studio-components.ts",
+    "studio/packages/spec/src/studio-blueprint.ts",
+    "studio/packages/spec/src/studio-definitions.ts"
+  ],
+  "blueprintVersions": [
+    2,
+    3
+  ],
+  "tiles": {
+    "services": [
+      {
+        "kind": "service",
+        "name": "Microservice"
+      },
+      {
+        "kind": "browser",
+        "name": "Browser app"
+      },
+      {
+        "kind": "worker",
+        "name": "Worker service"
+      },
+      {
+        "kind": "billing",
+        "name": "Billing"
+      },
+      {
+        "kind": "redirect",
+        "name": "Redirect"
+      },
+      {
+        "kind": "notification",
+        "name": "Notifications"
+      },
+      {
+        "kind": "identity",
+        "name": "Identity"
+      },
+      {
+        "kind": "uploads",
+        "name": "Uploads"
+      },
+      {
+        "kind": "gateway",
+        "name": "Gateway"
+      }
+    ],
+    "resources": [
+      {
+        "kind": "database",
+        "name": "Database"
+      },
+      {
+        "kind": "cache",
+        "name": "Cache"
+      },
+      {
+        "kind": "queue",
+        "name": "Message channel"
+      },
+      {
+        "kind": "object-store",
+        "name": "Object storage"
+      },
+      {
+        "kind": "search",
+        "name": "Search index"
+      },
+      {
+        "kind": "cdn",
+        "name": "CDN"
+      }
+    ],
+    "externals": [
+      {
+        "kind": "external-api",
+        "name": "External API"
+      }
+    ]
+  },
+  "targetKinds": [
+    "identity",
+    "database",
+    "cache",
+    "queue",
+    "search",
+    "object-store",
+    "cdn",
+    "external-api"
+  ],
+  "modules": {
+    "browser-session": {
+      "name": "Browser session",
+      "hosts": [
+        "service"
+      ],
+      "slots": [
+        {
+          "id": "identity",
+          "use": "verify",
+          "targets": [
+            "identity"
+          ]
+        },
+        {
+          "id": "state",
+          "use": "read-write",
+          "targets": [
+            "database"
+          ]
+        },
+        {
+          "id": "workload",
+          "use": "verify",
+          "targets": [
+            "identity"
+          ]
+        }
+      ]
+    },
+    "scheduled-task": {
+      "name": "Scheduled task",
+      "hosts": [
+        "service",
+        "worker"
+      ],
+      "slots": [
+        {
+          "id": "state",
+          "use": "read-write",
+          "targets": [
+            "database"
+          ]
+        },
+        {
+          "id": "target",
+          "use": "request",
+          "targets": [
+            "application"
+          ]
+        },
+        {
+          "id": "workload",
+          "use": "verify",
+          "targets": [
+            "identity"
+          ]
+        }
+      ]
+    },
+    "webhook-receiver": {
+      "name": "Webhook receiver",
+      "hosts": [
+        "service"
+      ],
+      "slots": [
+        {
+          "id": "state",
+          "use": "read-write",
+          "targets": [
+            "database"
+          ]
+        },
+        {
+          "id": "target",
+          "use": "request",
+          "targets": [
+            "application"
+          ]
+        },
+        {
+          "id": "workload",
+          "use": "verify",
+          "targets": [
+            "identity"
+          ]
+        }
+      ]
+    },
+    "rate-limiter": {
+      "name": "Rate limiter",
+      "hosts": [
+        "service",
+        "worker",
+        "uploads",
+        "redirect",
+        "notification",
+        "billing"
+      ],
+      "slots": [
+        {
+          "id": "store",
+          "use": "read-write",
+          "targets": [
+            "cache"
+          ]
+        },
+        {
+          "id": "workload",
+          "use": "verify",
+          "targets": [
+            "identity"
+          ]
+        }
+      ]
+    },
+    "cache-reader": {
+      "name": "Cache reader",
+      "hosts": [
+        "service",
+        "worker",
+        "uploads",
+        "redirect",
+        "notification",
+        "billing"
+      ],
+      "slots": [
+        {
+          "id": "cache",
+          "use": "read-write",
+          "targets": [
+            "cache"
+          ]
+        },
+        {
+          "id": "loader",
+          "use": "in-process",
+          "module": "data-access"
+        },
+        {
+          "id": "workload",
+          "use": "verify",
+          "targets": [
+            "identity"
+          ]
+        }
+      ]
+    },
+    "id-generator": {
+      "name": "ID generator",
+      "hosts": [
+        "service",
+        "worker",
+        "uploads",
+        "redirect",
+        "notification",
+        "billing"
+      ],
+      "slots": [
+        {
+          "id": "store",
+          "use": "read-write",
+          "targets": [
+            "database",
+            "cache"
+          ]
+        },
+        {
+          "id": "workload",
+          "use": "verify",
+          "targets": [
+            "identity"
+          ]
+        }
+      ]
+    },
+    "redirect-responder": {
+      "name": "Redirect responder",
+      "hosts": [
+        "service",
+        "worker",
+        "uploads",
+        "redirect",
+        "notification",
+        "billing"
+      ],
+      "slots": [
+        {
+          "id": "workload",
+          "use": "verify",
+          "targets": [
+            "identity"
+          ]
+        }
+      ]
+    },
+    "event-publisher": {
+      "name": "Event publisher",
+      "hosts": [
+        "service",
+        "worker",
+        "uploads",
+        "redirect",
+        "notification",
+        "billing"
+      ],
+      "slots": [
+        {
+          "id": "channel",
+          "use": "publish",
+          "targets": [
+            "queue"
+          ]
+        },
+        {
+          "id": "outbox",
+          "use": "write",
+          "targets": [
+            "database"
+          ]
+        },
+        {
+          "id": "workload",
+          "use": "verify",
+          "targets": [
+            "identity"
+          ]
+        }
+      ]
+    },
+    "event-consumer": {
+      "name": "Event consumer",
+      "hosts": [
+        "service",
+        "worker",
+        "uploads",
+        "redirect",
+        "notification",
+        "billing"
+      ],
+      "slots": [
+        {
+          "id": "channel",
+          "use": "consume",
+          "targets": [
+            "queue"
+          ]
+        },
+        {
+          "id": "state",
+          "use": "read-write",
+          "targets": [
+            "database"
+          ]
+        },
+        {
+          "id": "workload",
+          "use": "verify",
+          "targets": [
+            "identity"
+          ]
+        }
+      ]
+    },
+    "data-access": {
+      "name": "Data access",
+      "hosts": [
+        "service",
+        "worker",
+        "uploads",
+        "redirect",
+        "notification",
+        "billing"
+      ],
+      "slots": [
+        {
+          "id": "database",
+          "use": "read-write",
+          "targets": [
+            "database"
+          ]
+        },
+        {
+          "id": "read",
+          "use": "in-process",
+          "module": "cache-reader"
+        },
+        {
+          "id": "admission",
+          "use": "in-process",
+          "module": "rate-limiter"
+        },
+        {
+          "id": "workload",
+          "use": "verify",
+          "targets": [
+            "identity"
+          ]
+        }
+      ]
+    },
+    "auth-guard": {
+      "name": "Auth guard",
+      "hosts": [
+        "service",
+        "worker",
+        "uploads",
+        "redirect",
+        "notification",
+        "billing"
+      ],
+      "slots": [
+        {
+          "id": "identity",
+          "use": "verify",
+          "targets": [
+            "identity",
+            "external-api"
+          ]
+        },
+        {
+          "id": "workload",
+          "use": "verify",
+          "targets": [
+            "identity"
+          ]
+        }
+      ]
+    },
+    "external-call": {
+      "name": "External call",
+      "hosts": [
+        "service",
+        "worker",
+        "uploads",
+        "redirect",
+        "notification",
+        "billing"
+      ],
+      "slots": [
+        {
+          "id": "workload",
+          "use": "verify",
+          "targets": [
+            "identity"
+          ]
+        },
+        {
+          "id": "target",
+          "use": "request",
+          "targets": [
+            "external-api",
+            "application",
+            "identity"
+          ]
+        }
+      ]
+    },
+    "custom": {
+      "name": "Custom",
+      "hosts": [
+        "service",
+        "worker",
+        "uploads",
+        "redirect",
+        "notification",
+        "billing"
+      ],
+      "slots": [
+        {
+          "id": "workload",
+          "use": "verify",
+          "targets": [
+            "identity"
+          ]
+        },
+        {
+          "id": "uses",
+          "use": "uses",
+          "targets": [
+            "application",
+            "identity",
+            "database",
+            "cache",
+            "queue",
+            "search",
+            "object-store",
+            "cdn",
+            "external-api"
+          ],
+          "many": true
+        },
+        {
+          "id": "call",
+          "use": "in-process",
+          "module": "favorites"
+        },
+        {
+          "id": "read",
+          "use": "in-process",
+          "module": "cache-reader"
+        },
+        {
+          "id": "admission",
+          "use": "in-process",
+          "module": "rate-limiter"
+        }
+      ]
+    },
+    "multipart-uploads": {
+      "name": "Multipart uploads",
+      "hosts": [
+        "uploads",
+        "service"
+      ],
+      "slots": [
+        {
+          "id": "objects",
+          "use": "read-write",
+          "targets": [
+            "object-store"
+          ]
+        },
+        {
+          "id": "workload",
+          "use": "verify",
+          "targets": [
+            "identity"
+          ]
+        }
+      ]
+    },
+    "lifecycle-writer": {
+      "name": "Lifecycle writer",
+      "hosts": [
+        "worker"
+      ],
+      "slots": [
+        {
+          "id": "state",
+          "use": "read-write",
+          "targets": [
+            "database"
+          ]
+        },
+        {
+          "id": "workload",
+          "use": "verify",
+          "targets": [
+            "identity"
+          ]
+        }
+      ]
+    },
+    "video-encoder": {
+      "name": "Video encoder",
+      "hosts": [
+        "worker"
+      ],
+      "slots": [
+        {
+          "id": "originals",
+          "use": "read",
+          "targets": [
+            "object-store"
+          ]
+        },
+        {
+          "id": "workload",
+          "use": "verify",
+          "targets": [
+            "identity"
+          ]
+        }
+      ]
+    },
+    "video-packager": {
+      "name": "Video packager",
+      "hosts": [
+        "worker"
+      ],
+      "slots": [
+        {
+          "id": "outputs",
+          "use": "write",
+          "targets": [
+            "object-store"
+          ]
+        },
+        {
+          "id": "workload",
+          "use": "verify",
+          "targets": [
+            "identity"
+          ]
+        }
+      ]
+    },
+    "video-thumbnailer": {
+      "name": "Video thumbnailer",
+      "hosts": [
+        "worker"
+      ],
+      "slots": [
+        {
+          "id": "outputs",
+          "use": "write",
+          "targets": [
+            "object-store"
+          ]
+        },
+        {
+          "id": "workload",
+          "use": "verify",
+          "targets": [
+            "identity"
+          ]
+        }
+      ]
+    },
+    "event-counter": {
+      "name": "Event counter",
+      "hosts": [
+        "worker"
+      ],
+      "slots": [
+        {
+          "id": "workload",
+          "use": "verify",
+          "targets": [
+            "identity"
+          ]
+        }
+      ]
+    },
+    "index-writer": {
+      "name": "Index writer",
+      "hosts": [
+        "worker"
+      ],
+      "slots": [
+        {
+          "id": "index",
+          "use": "write",
+          "targets": [
+            "search"
+          ]
+        },
+        {
+          "id": "workload",
+          "use": "verify",
+          "targets": [
+            "identity"
+          ]
+        }
+      ]
+    },
+    "search-query": {
+      "name": "Search query",
+      "hosts": [
+        "service"
+      ],
+      "slots": [
+        {
+          "id": "index",
+          "use": "read",
+          "targets": [
+            "search"
+          ]
+        },
+        {
+          "id": "workload",
+          "use": "verify",
+          "targets": [
+            "identity"
+          ]
+        }
+      ]
+    },
+    "favorites": {
+      "name": "Favorites",
+      "hosts": [
+        "service"
+      ],
+      "slots": [
+        {
+          "id": "state",
+          "use": "read-write",
+          "targets": [
+            "database"
+          ]
+        },
+        {
+          "id": "items",
+          "use": "in-process",
+          "module": "data-access"
+        },
+        {
+          "id": "workload",
+          "use": "verify",
+          "targets": [
+            "identity"
+          ]
+        }
+      ]
+    }
+  },
+  "allTileKinds": [
+    "service",
+    "browser",
+    "worker",
+    "billing",
+    "redirect",
+    "notification",
+    "identity",
+    "uploads",
+    "gateway",
+    "database",
+    "cache",
+    "queue",
+    "object-store",
+    "search",
+    "cdn",
+    "external-api"
+  ]
+}

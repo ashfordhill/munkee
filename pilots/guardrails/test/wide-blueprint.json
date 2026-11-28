@@ -1,0 +1,1578 @@
+{
+  "blueprint": 2,
+  "revision": 91,
+  "system": {
+    "name": "Wide Design",
+    "description": ""
+  },
+  "actions": [
+    {
+      "lane": "download",
+      "name": "Read"
+    },
+    {
+      "lane": "upload",
+      "name": "Write"
+    }
+  ],
+  "entries": [
+    {
+      "lane": "download",
+      "action": "Read",
+      "element": "cdn-a"
+    },
+    {
+      "lane": "download",
+      "action": "Read",
+      "element": "gateway-a"
+    },
+    {
+      "lane": "download",
+      "action": "Read",
+      "element": "service-d"
+    },
+    {
+      "lane": "upload",
+      "action": "Write",
+      "element": "billing-a"
+    },
+    {
+      "lane": "upload",
+      "action": "Write",
+      "element": "uploads-a"
+    }
+  ],
+  "services": [
+    {
+      "id": "billing-a",
+      "name": "Billing A",
+      "definition": {
+        "id": "studio-billing",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "billing",
+      "settings": {
+        "kind": "billing",
+        "language": "typescript",
+        "exposure": "internal",
+        "provider": "stripe",
+        "execution": "docker"
+      },
+      "components": []
+    },
+    {
+      "id": "gateway-a",
+      "name": "Gateway A",
+      "definition": {
+        "id": "studio-gateway",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "gateway",
+      "settings": {
+        "kind": "gateway",
+        "exposure": "public",
+        "routing": "path-prefix",
+        "provider": "traefik",
+        "execution": "docker"
+      },
+      "components": []
+    },
+    {
+      "id": "identity-b",
+      "name": "Identity B",
+      "definition": {
+        "id": "studio-identity",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "identity",
+      "settings": {
+        "kind": "identity",
+        "language": "typescript",
+        "exposure": "internal",
+        "provider": "oidc",
+        "execution": "docker"
+      },
+      "components": []
+    },
+    {
+      "id": "notification-a",
+      "name": "Notification A",
+      "definition": {
+        "id": "studio-notification",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "notification",
+      "settings": {
+        "kind": "notification",
+        "language": "typescript",
+        "exposure": "internal",
+        "provider": "resend",
+        "execution": "docker"
+      },
+      "components": []
+    },
+    {
+      "id": "service-c",
+      "name": "Service C",
+      "definition": {
+        "id": "studio-service",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "service",
+      "settings": {
+        "kind": "service",
+        "language": "typescript",
+        "exposure": "internal",
+        "execution": "docker"
+      },
+      "components": [
+        {
+          "id": "guard-b",
+          "name": "Guard B",
+          "kind": "auth-guard",
+          "settings": {
+            "kind": "auth-guard",
+            "credential": "jwt",
+            "signIn": "optional"
+          },
+          "thirdParty": [
+            "Identity service"
+          ],
+          "requires": []
+        },
+        {
+          "id": "limiter-a",
+          "name": "Limiter A",
+          "kind": "rate-limiter",
+          "settings": {
+            "kind": "rate-limiter",
+            "algorithm": "sliding-window",
+            "limit": 100,
+            "windowSeconds": 60,
+            "key": "policy",
+            "store": "redis"
+          },
+          "thirdParty": [
+            "Valkey"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "cache"
+              ],
+              "reason": "A distributed rate limiter requires a shared cache connection."
+            }
+          ]
+        },
+        {
+          "id": "logic-d",
+          "name": "Logic D",
+          "purpose": "Starts new work when the limit allows.",
+          "kind": "custom",
+          "settings": {
+            "kind": "custom"
+          },
+          "thirdParty": [],
+          "requires": []
+        },
+        {
+          "id": "numbers-a",
+          "name": "Numbers A",
+          "kind": "id-generator",
+          "settings": {
+            "kind": "id-generator",
+            "strategy": "snowflake",
+            "encoding": "base62"
+          },
+          "thirdParty": [
+            "PostgreSQL",
+            "Redis"
+          ],
+          "requires": []
+        },
+        {
+          "id": "publisher-b",
+          "name": "Publisher B",
+          "kind": "event-publisher",
+          "settings": {
+            "kind": "event-publisher",
+            "outbox": "disabled"
+          },
+          "thirdParty": [
+            "Kafka",
+            "Amazon SQS",
+            "Redis Streams"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "queue"
+              ],
+              "reason": "An event publisher needs a publish connection to a queue."
+            }
+          ]
+        },
+        {
+          "id": "query-a",
+          "name": "Query A",
+          "kind": "search-query",
+          "settings": {
+            "kind": "search-query"
+          },
+          "thirdParty": [
+            "OpenSearch"
+          ],
+          "requires": []
+        },
+        {
+          "id": "responder-a",
+          "name": "Responder A",
+          "kind": "redirect-responder",
+          "settings": {
+            "kind": "redirect-responder",
+            "status": "301",
+            "edgeMaxAgeSeconds": 120
+          },
+          "thirdParty": [
+            "CDN"
+          ],
+          "requires": []
+        }
+      ]
+    },
+    {
+      "id": "service-d",
+      "name": "Service D",
+      "definition": {
+        "id": "studio-service",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "service",
+      "settings": {
+        "kind": "service",
+        "language": "typescript",
+        "exposure": "internal",
+        "execution": "docker"
+      },
+      "components": [
+        {
+          "id": "kept-a",
+          "name": "Kept A",
+          "kind": "favorites",
+          "settings": {
+            "kind": "favorites"
+          },
+          "thirdParty": [
+            "PostgreSQL"
+          ],
+          "requires": []
+        },
+        {
+          "id": "loader-c",
+          "name": "Loader C",
+          "kind": "data-access",
+          "settings": {
+            "kind": "data-access",
+            "readRouting": "primary"
+          },
+          "thirdParty": [
+            "PostgreSQL"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "database"
+              ],
+              "reason": "Data access needs a database connection."
+            }
+          ]
+        },
+        {
+          "id": "logic-c",
+          "name": "Logic C",
+          "purpose": "Answers from cached records.",
+          "kind": "custom",
+          "settings": {
+            "kind": "custom"
+          },
+          "thirdParty": [],
+          "requires": []
+        },
+        {
+          "id": "numbers-b",
+          "name": "Numbers B",
+          "kind": "id-generator",
+          "settings": {
+            "kind": "id-generator",
+            "strategy": "redis-counter",
+            "encoding": "base62"
+          },
+          "thirdParty": [
+            "PostgreSQL",
+            "Redis"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "cache"
+              ],
+              "reason": "A Redis counter needs a cache connection."
+            }
+          ]
+        },
+        {
+          "id": "reader-b",
+          "name": "Reader B",
+          "kind": "cache-reader",
+          "settings": {
+            "kind": "cache-reader",
+            "pattern": "cache-aside",
+            "freshness": "immutable-positive",
+            "transport": "http",
+            "l1MaxEntries": 5000,
+            "l1TtlSeconds": 10,
+            "stampede": "none"
+          },
+          "thirdParty": [
+            "Redis",
+            "Memcached"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "cache"
+              ],
+              "reason": "A cache reader needs a cache connection."
+            }
+          ]
+        },
+        {
+          "id": "receiver-a",
+          "name": "Receiver A",
+          "kind": "webhook-receiver",
+          "settings": {
+            "kind": "webhook-receiver",
+            "bodyLimitBytes": "65536",
+            "replayWindowSeconds": 300
+          },
+          "thirdParty": [
+            "PostgreSQL"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "database"
+              ],
+              "reason": "A Webhook receiver requires writable owned database state."
+            }
+          ]
+        },
+        {
+          "id": "session-a",
+          "name": "Session A",
+          "kind": "browser-session",
+          "settings": {
+            "kind": "browser-session",
+            "signIn": "optional",
+            "idleSeconds": 86400,
+            "absoluteSeconds": 604800,
+            "guestContext": "disabled",
+            "offlineAccess": "enabled"
+          },
+          "thirdParty": [
+            "openid-client",
+            "PostgreSQL"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "identity"
+              ],
+              "reason": "Browser sessions require an installed OIDC Identity."
+            },
+            {
+              "kinds": [
+                "database"
+              ],
+              "reason": "Browser sessions require writable owned state."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "uploads-a",
+      "name": "Uploads A",
+      "definition": {
+        "id": "studio-uploads",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "uploads",
+      "settings": {
+        "kind": "uploads",
+        "language": "typescript",
+        "exposure": "public",
+        "transfer": "signed-url",
+        "execution": "docker"
+      },
+      "components": [
+        {
+          "id": "logic-a",
+          "name": "Logic A",
+          "purpose": "Tells External C about a finished upload.",
+          "kind": "custom",
+          "settings": {
+            "kind": "custom"
+          },
+          "thirdParty": [],
+          "requires": []
+        },
+        {
+          "id": "parts-a",
+          "name": "Parts A",
+          "kind": "multipart-uploads",
+          "settings": {
+            "kind": "multipart-uploads"
+          },
+          "thirdParty": [
+            "S3-compatible storage"
+          ],
+          "requires": []
+        },
+        {
+          "id": "publisher-c",
+          "name": "Publisher C",
+          "kind": "event-publisher",
+          "settings": {
+            "kind": "event-publisher",
+            "batchSize": 50,
+            "lingerMs": 20,
+            "outbox": "disabled"
+          },
+          "thirdParty": [
+            "Kafka",
+            "Amazon SQS",
+            "Redis Streams"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "queue"
+              ],
+              "reason": "An event publisher needs a publish connection to a queue."
+            }
+          ]
+        },
+        {
+          "id": "store-c",
+          "name": "Store C",
+          "kind": "data-access",
+          "settings": {
+            "kind": "data-access",
+            "readRouting": "primary"
+          },
+          "thirdParty": [
+            "PostgreSQL"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "database"
+              ],
+              "reason": "Data access needs a database connection."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "worker-b",
+      "name": "Worker B",
+      "definition": {
+        "id": "studio-worker",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "worker",
+      "settings": {
+        "kind": "worker",
+        "language": "typescript",
+        "execution": "docker"
+      },
+      "components": [
+        {
+          "id": "consumer-b",
+          "name": "Consumer B",
+          "kind": "event-consumer",
+          "settings": {
+            "kind": "event-consumer",
+            "retryLimit": 3,
+            "deadLetterQueue": "queue-e",
+            "replayDays": 7,
+            "receiptDays": 35
+          },
+          "thirdParty": [
+            "Kafka",
+            "Amazon SQS",
+            "Redis Streams"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "queue"
+              ],
+              "reason": "An event consumer needs a consume connection from a queue."
+            }
+          ]
+        },
+        {
+          "id": "logic-b",
+          "name": "Logic B",
+          "purpose": "Tells External C about a finished output.",
+          "kind": "custom",
+          "settings": {
+            "kind": "custom"
+          },
+          "thirdParty": [],
+          "requires": []
+        }
+      ]
+    },
+    {
+      "id": "worker-c",
+      "name": "Worker C",
+      "definition": {
+        "id": "studio-worker",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "worker",
+      "settings": {
+        "kind": "worker",
+        "language": "typescript",
+        "execution": "docker"
+      },
+      "components": [
+        {
+          "id": "counter-a",
+          "name": "Counter A",
+          "kind": "event-counter",
+          "settings": {
+            "kind": "event-counter",
+            "deliveryHorizonSeconds": 604800
+          },
+          "thirdParty": [
+            "PostgreSQL"
+          ],
+          "requires": []
+        },
+        {
+          "id": "indexer-a",
+          "name": "Indexer A",
+          "kind": "index-writer",
+          "settings": {
+            "kind": "index-writer"
+          },
+          "thirdParty": [
+            "OpenSearch"
+          ],
+          "requires": []
+        },
+        {
+          "id": "states-a",
+          "name": "States A",
+          "kind": "lifecycle-writer",
+          "settings": {
+            "kind": "lifecycle-writer"
+          },
+          "thirdParty": [
+            "PostgreSQL"
+          ],
+          "requires": []
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "cache-b",
+      "name": "Cache B",
+      "definition": {
+        "id": "studio-cache",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "cache",
+      "settings": {
+        "kind": "cache",
+        "engine": "unspecified",
+        "provider": "unspecified"
+      },
+      "owner": {
+        "kind": "element",
+        "id": "service-c"
+      }
+    },
+    {
+      "id": "cache-c",
+      "name": "Cache C",
+      "definition": {
+        "id": "studio-cache",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "cache",
+      "settings": {
+        "kind": "cache",
+        "engine": "unspecified",
+        "provider": "unspecified"
+      },
+      "owner": {
+        "kind": "element",
+        "id": "service-d"
+      }
+    },
+    {
+      "id": "cdn-a",
+      "name": "CDN A",
+      "definition": {
+        "id": "studio-cdn",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "cdn",
+      "settings": {
+        "kind": "cdn",
+        "provider": "cloudflare"
+      }
+    },
+    {
+      "id": "database-c",
+      "name": "Database C",
+      "definition": {
+        "id": "studio-database",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "database",
+      "settings": {
+        "kind": "database",
+        "engine": "unspecified",
+        "provider": "unspecified"
+      },
+      "owner": {
+        "kind": "element",
+        "id": "service-d"
+      }
+    },
+    {
+      "id": "database-d",
+      "name": "Database D",
+      "definition": {
+        "id": "studio-database",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "database",
+      "settings": {
+        "kind": "database",
+        "engine": "unspecified",
+        "provider": "unspecified"
+      },
+      "owner": {
+        "kind": "element",
+        "id": "uploads-a"
+      }
+    },
+    {
+      "id": "object-a",
+      "name": "Object Store A",
+      "definition": {
+        "id": "studio-object-store",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "object-store",
+      "settings": {
+        "kind": "object-store",
+        "provider": "unspecified",
+        "access": "private"
+      }
+    },
+    {
+      "id": "object-b",
+      "name": "Object Store B",
+      "definition": {
+        "id": "studio-object-store",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "object-store",
+      "settings": {
+        "kind": "object-store",
+        "provider": "unspecified",
+        "access": "private"
+      },
+      "owner": {
+        "kind": "element",
+        "id": "uploads-a"
+      }
+    },
+    {
+      "id": "object-c",
+      "name": "Object Store C",
+      "definition": {
+        "id": "studio-object-store",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "object-store",
+      "settings": {
+        "kind": "object-store",
+        "provider": "unspecified",
+        "access": "private"
+      },
+      "owner": {
+        "kind": "element",
+        "id": "worker-b"
+      }
+    },
+    {
+      "id": "queue-b",
+      "name": "Queue B",
+      "definition": {
+        "id": "studio-queue",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "queue",
+      "settings": {
+        "kind": "queue",
+        "mode": "work-queue",
+        "provider": "unspecified"
+      },
+      "owner": {
+        "kind": "element",
+        "id": "service-c"
+      }
+    },
+    {
+      "id": "queue-c",
+      "name": "Queue C",
+      "definition": {
+        "id": "studio-queue",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "queue",
+      "settings": {
+        "kind": "queue",
+        "mode": "topic",
+        "provider": "unspecified"
+      },
+      "owner": {
+        "kind": "element",
+        "id": "uploads-a"
+      }
+    },
+    {
+      "id": "queue-d",
+      "name": "Queue D",
+      "definition": {
+        "id": "studio-queue",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "queue",
+      "settings": {
+        "kind": "queue",
+        "mode": "work-queue",
+        "provider": "unspecified"
+      },
+      "owner": {
+        "kind": "element",
+        "id": "worker-b"
+      }
+    },
+    {
+      "id": "queue-e",
+      "name": "Queue E",
+      "definition": {
+        "id": "studio-queue",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "queue",
+      "settings": {
+        "kind": "queue",
+        "mode": "work-queue",
+        "provider": "unspecified"
+      },
+      "owner": {
+        "kind": "element",
+        "id": "worker-b"
+      }
+    },
+    {
+      "id": "search-a",
+      "name": "Search A",
+      "definition": {
+        "id": "studio-search",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "search",
+      "settings": {
+        "kind": "search",
+        "engine": "unspecified",
+        "provider": "unspecified"
+      },
+      "owner": {
+        "kind": "element",
+        "id": "worker-c"
+      }
+    }
+  ],
+  "externals": [
+    {
+      "source": "element",
+      "id": "external-b",
+      "name": "External B",
+      "definition": {
+        "id": "studio-external-api",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "category": "generic",
+      "provider": "unspecified"
+    },
+    {
+      "source": "element",
+      "id": "external-c",
+      "name": "External C",
+      "definition": {
+        "id": "studio-external-api",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "category": "generic",
+      "provider": "unspecified"
+    }
+  ],
+  "groups": [],
+  "connections": [
+    {
+      "id": "cdn-a-object-a",
+      "source": "design",
+      "from": {
+        "kind": "resource",
+        "id": "cdn-a"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "object-a"
+      },
+      "action": "Uses",
+      "protocol": "HTTP",
+      "interaction": "Request / response",
+      "security": "Private network",
+      "access": "read"
+    },
+    {
+      "id": "cdn-a-service-c",
+      "source": "design",
+      "from": {
+        "kind": "resource",
+        "id": "cdn-a"
+      },
+      "to": {
+        "kind": "service",
+        "id": "service-c"
+      },
+      "action": "Calls",
+      "protocol": "HTTP",
+      "interaction": "Request / response",
+      "security": "Private network"
+    },
+    {
+      "id": "external-b-service-d",
+      "source": "design",
+      "from": {
+        "kind": "external",
+        "id": "external-b"
+      },
+      "to": {
+        "kind": "service",
+        "id": "service-d"
+      },
+      "action": "Calls",
+      "protocol": "HTTP",
+      "interaction": "Request / response",
+      "security": "Private network"
+    },
+    {
+      "id": "external-c-billing-a",
+      "source": "design",
+      "from": {
+        "kind": "external",
+        "id": "external-c"
+      },
+      "to": {
+        "kind": "service",
+        "id": "billing-a"
+      },
+      "action": "Calls",
+      "protocol": "HTTP",
+      "interaction": "Request / response",
+      "security": "Private network"
+    },
+    {
+      "id": "gateway-a-service-c",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "gateway-a"
+      },
+      "to": {
+        "kind": "service",
+        "id": "service-c"
+      },
+      "action": "Calls",
+      "protocol": "HTTP",
+      "interaction": "Request / response",
+      "security": "Private network",
+      "retry": {
+        "mode": "fixed",
+        "attempts": 1,
+        "delayMs": 50
+      }
+    },
+    {
+      "id": "queue-c-worker-b",
+      "source": "design",
+      "from": {
+        "kind": "resource",
+        "id": "queue-c"
+      },
+      "to": {
+        "kind": "service",
+        "id": "worker-b"
+      },
+      "action": "Consumes",
+      "protocol": "Messaging",
+      "interaction": "Asynchronous",
+      "security": "Private network",
+      "channelUse": "consume"
+    },
+    {
+      "id": "queue-c-worker-c",
+      "source": "design",
+      "from": {
+        "kind": "resource",
+        "id": "queue-c"
+      },
+      "to": {
+        "kind": "service",
+        "id": "worker-c"
+      },
+      "action": "Consumes",
+      "protocol": "Messaging",
+      "interaction": "Asynchronous",
+      "security": "Private network",
+      "channelUse": "consume"
+    },
+    {
+      "id": "queue-d-worker-c",
+      "source": "design",
+      "from": {
+        "kind": "resource",
+        "id": "queue-d"
+      },
+      "to": {
+        "kind": "service",
+        "id": "worker-c"
+      },
+      "action": "Consumes",
+      "protocol": "Messaging",
+      "interaction": "Asynchronous",
+      "security": "Private network",
+      "channelUse": "consume"
+    },
+    {
+      "id": "queue-e-notification-a",
+      "source": "design",
+      "from": {
+        "kind": "resource",
+        "id": "queue-e"
+      },
+      "to": {
+        "kind": "service",
+        "id": "notification-a"
+      },
+      "action": "Consumes",
+      "protocol": "Messaging",
+      "interaction": "Asynchronous",
+      "security": "Private network",
+      "channelUse": "consume"
+    },
+    {
+      "id": "service-c-cache-b",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "service-c"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "cache-b"
+      },
+      "action": "Reads & writes",
+      "protocol": "Redis",
+      "interaction": "Request / response",
+      "security": "Private network",
+      "access": "write"
+    },
+    {
+      "id": "service-c-external-b",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "service-c"
+      },
+      "to": {
+        "kind": "external",
+        "id": "external-b"
+      },
+      "action": "Calls",
+      "protocol": "HTTP",
+      "interaction": "Request / response",
+      "security": "Private network",
+      "retry": {
+        "mode": "fixed",
+        "attempts": 3,
+        "delayMs": 100
+      }
+    },
+    {
+      "id": "service-c-identity-b",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "service-c"
+      },
+      "to": {
+        "kind": "service",
+        "id": "identity-b"
+      },
+      "action": "Calls",
+      "protocol": "HTTP",
+      "interaction": "Request / response",
+      "security": "Private network"
+    },
+    {
+      "id": "service-c-queue-b",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "service-c"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "queue-b"
+      },
+      "action": "Publishes",
+      "protocol": "Messaging",
+      "interaction": "Asynchronous",
+      "security": "Private network",
+      "channelUse": "publish"
+    },
+    {
+      "id": "service-c-search-a",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "service-c"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "search-a"
+      },
+      "action": "Uses",
+      "protocol": "HTTP",
+      "interaction": "Request / response",
+      "security": "Private network",
+      "access": "read"
+    },
+    {
+      "id": "service-d-cache-c",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "service-d"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "cache-c"
+      },
+      "action": "Reads & writes",
+      "protocol": "Redis",
+      "interaction": "Request / response",
+      "security": "Private network",
+      "access": "write"
+    },
+    {
+      "id": "service-d-database-c",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "service-d"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "database-c"
+      },
+      "action": "Reads & writes",
+      "protocol": "SQL",
+      "interaction": "Request / response",
+      "security": "Private network",
+      "access": "write"
+    },
+    {
+      "id": "service-d-identity-b",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "service-d"
+      },
+      "to": {
+        "kind": "service",
+        "id": "identity-b"
+      },
+      "action": "Calls",
+      "protocol": "HTTP",
+      "interaction": "Request / response",
+      "security": "Private network"
+    },
+    {
+      "id": "uploads-a-database-d",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "uploads-a"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "database-d"
+      },
+      "action": "Reads & writes",
+      "protocol": "SQL",
+      "interaction": "Request / response",
+      "security": "Private network",
+      "access": "write"
+    },
+    {
+      "id": "uploads-a-external-c",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "uploads-a"
+      },
+      "to": {
+        "kind": "external",
+        "id": "external-c"
+      },
+      "action": "Calls",
+      "protocol": "HTTP",
+      "interaction": "Request / response",
+      "security": "Private network"
+    },
+    {
+      "id": "uploads-a-object-b",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "uploads-a"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "object-b"
+      },
+      "action": "Uses",
+      "protocol": "HTTP",
+      "interaction": "Request / response",
+      "security": "Private network",
+      "access": "write"
+    },
+    {
+      "id": "uploads-a-queue-c",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "uploads-a"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "queue-c"
+      },
+      "action": "Publishes",
+      "protocol": "Messaging",
+      "interaction": "Asynchronous",
+      "security": "Private network",
+      "channelUse": "publish"
+    },
+    {
+      "id": "worker-b-external-c",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "worker-b"
+      },
+      "to": {
+        "kind": "external",
+        "id": "external-c"
+      },
+      "action": "Calls",
+      "protocol": "HTTP",
+      "interaction": "Request / response",
+      "security": "Private network"
+    },
+    {
+      "id": "worker-b-object-c",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "worker-b"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "object-c"
+      },
+      "action": "Uses",
+      "protocol": "HTTP",
+      "interaction": "Request / response",
+      "security": "Private network",
+      "access": "write"
+    },
+    {
+      "id": "worker-b-queue-d",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "worker-b"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "queue-d"
+      },
+      "action": "Publishes",
+      "protocol": "Messaging",
+      "interaction": "Asynchronous",
+      "security": "Private network",
+      "channelUse": "publish"
+    },
+    {
+      "id": "worker-b-queue-e",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "worker-b"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "queue-e"
+      },
+      "action": "Publishes",
+      "protocol": "Messaging",
+      "interaction": "Asynchronous",
+      "security": "Private network",
+      "channelUse": "publish"
+    },
+    {
+      "id": "worker-c-database-d",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "worker-c"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "database-d"
+      },
+      "action": "Reads & writes",
+      "protocol": "SQL",
+      "interaction": "Request / response",
+      "security": "Private network",
+      "access": "read"
+    },
+    {
+      "id": "worker-c-search-a",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "worker-c"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "search-a"
+      },
+      "action": "Uses",
+      "protocol": "HTTP",
+      "interaction": "Request / response",
+      "security": "Private network",
+      "access": "write"
+    }
+  ],
+  "componentLinks": [
+    {
+      "id": "consumer-b-queue-c",
+      "service": "worker-b",
+      "from": "consumer-b",
+      "to": {
+        "kind": "element",
+        "id": "queue-c",
+        "via": "queue-c-worker-b"
+      }
+    },
+    {
+      "id": "guard-b-identity-b",
+      "service": "service-c",
+      "from": "guard-b",
+      "to": {
+        "kind": "element",
+        "id": "identity-b",
+        "via": "service-c-identity-b"
+      }
+    },
+    {
+      "id": "indexer-a-search-a",
+      "service": "worker-c",
+      "from": "indexer-a",
+      "to": {
+        "kind": "element",
+        "id": "search-a",
+        "via": "worker-c-search-a"
+      }
+    },
+    {
+      "id": "kept-a-database-c",
+      "service": "service-d",
+      "from": "kept-a",
+      "to": {
+        "kind": "element",
+        "id": "database-c",
+        "via": "service-d-database-c"
+      }
+    },
+    {
+      "id": "limiter-a-cache-b",
+      "service": "service-c",
+      "from": "limiter-a",
+      "to": {
+        "kind": "element",
+        "id": "cache-b",
+        "via": "service-c-cache-b"
+      }
+    },
+    {
+      "id": "loader-c-database-c",
+      "service": "service-d",
+      "from": "loader-c",
+      "to": {
+        "kind": "element",
+        "id": "database-c",
+        "via": "service-d-database-c"
+      }
+    },
+    {
+      "id": "logic-a-external-c",
+      "service": "uploads-a",
+      "from": "logic-a",
+      "to": {
+        "kind": "element",
+        "id": "external-c",
+        "via": "uploads-a-external-c"
+      }
+    },
+    {
+      "id": "logic-b-external-c",
+      "service": "worker-b",
+      "from": "logic-b",
+      "to": {
+        "kind": "element",
+        "id": "external-c",
+        "via": "worker-b-external-c"
+      }
+    },
+    {
+      "id": "logic-c-reader-b",
+      "service": "service-d",
+      "from": "logic-c",
+      "to": {
+        "kind": "component",
+        "id": "reader-b"
+      }
+    },
+    {
+      "id": "logic-d-limiter-a",
+      "service": "service-c",
+      "from": "logic-d",
+      "to": {
+        "kind": "component",
+        "id": "limiter-a"
+      }
+    },
+    {
+      "id": "numbers-b-cache-c",
+      "service": "service-d",
+      "from": "numbers-b",
+      "to": {
+        "kind": "element",
+        "id": "cache-c",
+        "via": "service-d-cache-c"
+      }
+    },
+    {
+      "id": "parts-a-object-b",
+      "service": "uploads-a",
+      "from": "parts-a",
+      "to": {
+        "kind": "element",
+        "id": "object-b",
+        "via": "uploads-a-object-b"
+      }
+    },
+    {
+      "id": "publisher-b-queue-b",
+      "service": "service-c",
+      "from": "publisher-b",
+      "to": {
+        "kind": "element",
+        "id": "queue-b",
+        "via": "service-c-queue-b"
+      }
+    },
+    {
+      "id": "publisher-c-queue-c",
+      "service": "uploads-a",
+      "from": "publisher-c",
+      "to": {
+        "kind": "element",
+        "id": "queue-c",
+        "via": "uploads-a-queue-c"
+      }
+    },
+    {
+      "id": "query-a-search-a",
+      "service": "service-c",
+      "from": "query-a",
+      "to": {
+        "kind": "element",
+        "id": "search-a",
+        "via": "service-c-search-a"
+      }
+    },
+    {
+      "id": "reader-b-cache-c",
+      "service": "service-d",
+      "from": "reader-b",
+      "to": {
+        "kind": "element",
+        "id": "cache-c",
+        "via": "service-d-cache-c"
+      }
+    },
+    {
+      "id": "reader-b-loader-c",
+      "service": "service-d",
+      "from": "reader-b",
+      "to": {
+        "kind": "component",
+        "id": "loader-c"
+      }
+    },
+    {
+      "id": "receiver-a-database-c",
+      "service": "service-d",
+      "from": "receiver-a",
+      "to": {
+        "kind": "element",
+        "id": "database-c",
+        "via": "service-d-database-c"
+      }
+    },
+    {
+      "id": "session-a-database-c",
+      "service": "service-d",
+      "from": "session-a",
+      "to": {
+        "kind": "element",
+        "id": "database-c",
+        "via": "service-d-database-c"
+      }
+    },
+    {
+      "id": "session-a-identity-b",
+      "service": "service-d",
+      "from": "session-a",
+      "to": {
+        "kind": "element",
+        "id": "identity-b",
+        "via": "service-d-identity-b"
+      }
+    },
+    {
+      "id": "states-a-database-d",
+      "service": "worker-c",
+      "from": "states-a",
+      "to": {
+        "kind": "element",
+        "id": "database-d",
+        "via": "worker-c-database-d"
+      }
+    },
+    {
+      "id": "store-c-database-d",
+      "service": "uploads-a",
+      "from": "store-c",
+      "to": {
+        "kind": "element",
+        "id": "database-d",
+        "via": "uploads-a-database-d"
+      }
+    }
+  ],
+  "omitted": [],
+  "findings": [
+    {
+      "code": "DESIGN_WARNING",
+      "severity": "warning",
+      "message": "Object Store A has no writer: it has no owner. Choose its owner, the tile that writes it.",
+      "target": {
+        "element": "object-a"
+      }
+    },
+    {
+      "code": "DESIGN_WARNING",
+      "severity": "warning",
+      "message": "Queue B has no consumer: nothing takes its messages. Add a worker after it.",
+      "target": {
+        "element": "queue-b"
+      }
+    },
+    {
+      "code": "DESIGN_WARNING",
+      "severity": "warning",
+      "message": "Nothing reads Object Store C: only its owner Worker B links to it. Link the service or API that reads it.",
+      "target": {
+        "element": "object-c"
+      }
+    }
+  ]
+}

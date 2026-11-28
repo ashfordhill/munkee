@@ -1,0 +1,3097 @@
+{
+  "blueprint": 3,
+  "revision": 52,
+  "system": {
+    "name": "Sample System",
+    "description": ""
+  },
+  "actions": [
+    {
+      "lane": "download",
+      "name": "Read"
+    },
+    {
+      "lane": "upload",
+      "name": "Write"
+    }
+  ],
+  "entries": [
+    {
+      "lane": "download",
+      "action": "Read",
+      "element": "service-b"
+    },
+    {
+      "lane": "upload",
+      "action": "Write",
+      "element": "service-a"
+    }
+  ],
+  "services": [
+    {
+      "id": "identity-a",
+      "name": "Identity A",
+      "definition": {
+        "id": "studio-identity",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "identity",
+      "settings": {
+        "kind": "identity",
+        "language": "typescript",
+        "exposure": "public",
+        "provider": "oidc",
+        "execution": "docker"
+      },
+      "components": []
+    },
+    {
+      "id": "service-a",
+      "name": "Service A",
+      "definition": {
+        "id": "studio-service",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "service",
+      "settings": {
+        "kind": "service",
+        "language": "typescript",
+        "exposure": "public",
+        "minReplicas": 2,
+        "maxReplicas": 4,
+        "requestTimeoutMs": 3000,
+        "concurrencyLimit": 200,
+        "execution": "docker"
+      },
+      "components": [
+        {
+          "id": "caller-a",
+          "name": "Caller A",
+          "kind": "external-call",
+          "settings": {
+            "kind": "external-call",
+            "circuitBreaker": "enabled"
+          },
+          "thirdParty": [
+            "Any API"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "external-api",
+                "application",
+                "identity"
+              ],
+              "reason": "An external call needs a target service or external system."
+            }
+          ]
+        },
+        {
+          "id": "guard-a",
+          "name": "Guard A",
+          "kind": "auth-guard",
+          "settings": {
+            "kind": "auth-guard",
+            "credential": "jwt",
+            "signIn": "required"
+          },
+          "thirdParty": [
+            "Identity service"
+          ],
+          "requires": []
+        },
+        {
+          "id": "publisher-a",
+          "name": "Publisher A",
+          "kind": "event-publisher",
+          "settings": {
+            "kind": "event-publisher",
+            "outbox": "enabled"
+          },
+          "thirdParty": [
+            "Kafka",
+            "Amazon SQS",
+            "Redis Streams"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "queue"
+              ],
+              "reason": "An event publisher needs a publish connection to a queue."
+            },
+            {
+              "kinds": [
+                "database"
+              ],
+              "reason": "A transactional outbox needs a database connection."
+            }
+          ]
+        },
+        {
+          "id": "rules-a",
+          "name": "Rules A",
+          "purpose": "Decides whether a change is allowed.",
+          "kind": "custom",
+          "settings": {
+            "kind": "custom"
+          },
+          "thirdParty": [],
+          "requires": []
+        },
+        {
+          "id": "store-a",
+          "name": "Store A",
+          "kind": "data-access",
+          "settings": {
+            "kind": "data-access",
+            "poolSize": 20,
+            "readRouting": "primary",
+            "statementTimeoutMs": 1500
+          },
+          "thirdParty": [
+            "PostgreSQL"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "database"
+              ],
+              "reason": "Data access needs a database connection."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "service-b",
+      "name": "Service B",
+      "definition": {
+        "id": "studio-service",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "service",
+      "settings": {
+        "kind": "service",
+        "language": "typescript",
+        "exposure": "public",
+        "requestTimeoutMs": 1000,
+        "concurrencyLimit": 1000,
+        "execution": "docker"
+      },
+      "components": [
+        {
+          "id": "loader-a",
+          "name": "Loader A",
+          "kind": "data-access",
+          "settings": {
+            "kind": "data-access",
+            "poolSize": 10,
+            "readRouting": "replica",
+            "statementTimeoutMs": 2000
+          },
+          "thirdParty": [
+            "PostgreSQL"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "database"
+              ],
+              "reason": "Data access needs a database connection."
+            }
+          ]
+        },
+        {
+          "id": "loader-b",
+          "name": "Loader B",
+          "kind": "data-access",
+          "settings": {
+            "kind": "data-access",
+            "readRouting": "primary"
+          },
+          "thirdParty": [
+            "PostgreSQL"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "database"
+              ],
+              "reason": "Data access needs a database connection."
+            }
+          ]
+        },
+        {
+          "id": "reader-a",
+          "name": "Reader A",
+          "kind": "cache-reader",
+          "settings": {
+            "kind": "cache-reader",
+            "pattern": "cache-aside",
+            "freshness": "versioned",
+            "transport": "in-process",
+            "l2TtlSeconds": 300,
+            "negativeTtlSeconds": 30,
+            "stampede": "single-flight"
+          },
+          "thirdParty": [
+            "Redis",
+            "Memcached"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "cache"
+              ],
+              "reason": "A cache reader needs a cache connection."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "worker-a",
+      "name": "Worker A",
+      "definition": {
+        "id": "studio-worker",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "worker",
+      "settings": {
+        "kind": "worker",
+        "language": "typescript",
+        "concurrency": 8,
+        "maxReplicas": 3,
+        "execution": "docker"
+      },
+      "components": [
+        {
+          "id": "consumer-a",
+          "name": "Consumer A",
+          "kind": "event-consumer",
+          "settings": {
+            "kind": "event-consumer",
+            "concurrency": 4,
+            "retryLimit": 5
+          },
+          "thirdParty": [
+            "Kafka",
+            "Amazon SQS",
+            "Redis Streams"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "queue"
+              ],
+              "reason": "An event consumer needs a consume connection from a queue."
+            }
+          ]
+        },
+        {
+          "id": "store-b",
+          "name": "Store B",
+          "kind": "data-access",
+          "settings": {
+            "kind": "data-access",
+            "readRouting": "primary"
+          },
+          "thirdParty": [
+            "PostgreSQL"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "database"
+              ],
+              "reason": "Data access needs a database connection."
+            }
+          ]
+        },
+        {
+          "id": "task-a",
+          "name": "Task A",
+          "kind": "scheduled-task",
+          "settings": {
+            "kind": "scheduled-task",
+            "intervalSeconds": 600
+          },
+          "thirdParty": [
+            "PostgreSQL"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "database"
+              ],
+              "reason": "A Scheduled task requires writable owned database state."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "cache-a",
+      "name": "Cache A",
+      "definition": {
+        "id": "studio-cache",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "cache",
+      "settings": {
+        "kind": "cache",
+        "engine": "redis-compatible",
+        "provider": "self-hosted",
+        "ttlSeconds": 300
+      },
+      "owner": {
+        "kind": "element",
+        "id": "service-b"
+      }
+    },
+    {
+      "id": "database-a",
+      "name": "Database A",
+      "definition": {
+        "id": "studio-database",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "database",
+      "settings": {
+        "kind": "database",
+        "engine": "postgresql",
+        "provider": "self-hosted",
+        "readReplicas": 1
+      },
+      "owner": {
+        "kind": "element",
+        "id": "service-a"
+      }
+    },
+    {
+      "id": "database-b",
+      "name": "Database B",
+      "definition": {
+        "id": "studio-database",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "database",
+      "settings": {
+        "kind": "database",
+        "engine": "postgresql",
+        "provider": "self-hosted"
+      },
+      "owner": {
+        "kind": "element",
+        "id": "worker-a"
+      }
+    },
+    {
+      "id": "queue-a",
+      "name": "Queue A",
+      "definition": {
+        "id": "studio-queue",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "queue",
+      "settings": {
+        "kind": "queue",
+        "mode": "topic",
+        "provider": "unspecified",
+        "retentionSeconds": 86400
+      },
+      "owner": {
+        "kind": "element",
+        "id": "service-a"
+      }
+    }
+  ],
+  "externals": [
+    {
+      "source": "element",
+      "id": "external-a",
+      "name": "External A",
+      "definition": {
+        "id": "studio-external-api",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "category": "generic",
+      "provider": "unspecified"
+    }
+  ],
+  "groups": [],
+  "connections": [
+    {
+      "id": "queue-a-worker-a",
+      "source": "design",
+      "from": {
+        "kind": "resource",
+        "id": "queue-a"
+      },
+      "to": {
+        "kind": "service",
+        "id": "worker-a"
+      },
+      "action": "Consumes",
+      "protocol": "Messaging",
+      "interaction": "Asynchronous",
+      "security": "Private network",
+      "channelUse": "consume"
+    },
+    {
+      "id": "service-a-database-a",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "service-a"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "database-a"
+      },
+      "action": "Reads & writes",
+      "protocol": "SQL",
+      "interaction": "Request / response",
+      "security": "Private network",
+      "access": "write"
+    },
+    {
+      "id": "service-a-external-a",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "service-a"
+      },
+      "to": {
+        "kind": "external",
+        "id": "external-a"
+      },
+      "action": "Calls",
+      "protocol": "HTTP",
+      "interaction": "Request / response",
+      "security": "Private network",
+      "timeoutMs": 800,
+      "retry": {
+        "mode": "fixed",
+        "attempts": 2,
+        "delayMs": 200
+      }
+    },
+    {
+      "id": "service-a-identity-a",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "service-a"
+      },
+      "to": {
+        "kind": "service",
+        "id": "identity-a"
+      },
+      "action": "Calls",
+      "protocol": "HTTP",
+      "interaction": "Request / response",
+      "security": "Private network"
+    },
+    {
+      "id": "service-a-queue-a",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "service-a"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "queue-a"
+      },
+      "action": "Publishes",
+      "protocol": "Messaging",
+      "interaction": "Asynchronous",
+      "security": "Private network",
+      "channelUse": "publish"
+    },
+    {
+      "id": "service-b-cache-a",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "service-b"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "cache-a"
+      },
+      "action": "Reads & writes",
+      "protocol": "Redis",
+      "interaction": "Request / response",
+      "security": "Private network",
+      "access": "write"
+    },
+    {
+      "id": "service-b-database-a",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "service-b"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "database-a"
+      },
+      "action": "Reads & writes",
+      "protocol": "SQL",
+      "interaction": "Request / response",
+      "security": "Private network",
+      "access": "read"
+    },
+    {
+      "id": "service-b-database-b",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "service-b"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "database-b"
+      },
+      "action": "Reads & writes",
+      "protocol": "SQL",
+      "interaction": "Request / response",
+      "security": "Private network",
+      "access": "read"
+    },
+    {
+      "id": "worker-a-database-b",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "worker-a"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "database-b"
+      },
+      "action": "Reads & writes",
+      "protocol": "SQL",
+      "interaction": "Request / response",
+      "security": "Private network",
+      "access": "write"
+    }
+  ],
+  "componentLinks": [
+    {
+      "id": "caller-a-external-a",
+      "service": "service-a",
+      "from": "caller-a",
+      "to": {
+        "kind": "element",
+        "id": "external-a",
+        "via": "service-a-external-a"
+      }
+    },
+    {
+      "id": "consumer-a-queue-a",
+      "service": "worker-a",
+      "from": "consumer-a",
+      "to": {
+        "kind": "element",
+        "id": "queue-a",
+        "via": "queue-a-worker-a"
+      }
+    },
+    {
+      "id": "guard-a-identity-a",
+      "service": "service-a",
+      "from": "guard-a",
+      "to": {
+        "kind": "element",
+        "id": "identity-a",
+        "via": "service-a-identity-a"
+      }
+    },
+    {
+      "id": "loader-a-database-a",
+      "service": "service-b",
+      "from": "loader-a",
+      "to": {
+        "kind": "element",
+        "id": "database-a",
+        "via": "service-b-database-a"
+      }
+    },
+    {
+      "id": "loader-b-database-b",
+      "service": "service-b",
+      "from": "loader-b",
+      "to": {
+        "kind": "element",
+        "id": "database-b",
+        "via": "service-b-database-b"
+      }
+    },
+    {
+      "id": "publisher-a-database-a",
+      "service": "service-a",
+      "from": "publisher-a",
+      "to": {
+        "kind": "element",
+        "id": "database-a",
+        "via": "service-a-database-a"
+      }
+    },
+    {
+      "id": "publisher-a-queue-a",
+      "service": "service-a",
+      "from": "publisher-a",
+      "to": {
+        "kind": "element",
+        "id": "queue-a",
+        "via": "service-a-queue-a"
+      }
+    },
+    {
+      "id": "reader-a-cache-a",
+      "service": "service-b",
+      "from": "reader-a",
+      "to": {
+        "kind": "element",
+        "id": "cache-a",
+        "via": "service-b-cache-a"
+      }
+    },
+    {
+      "id": "reader-a-loader-a",
+      "service": "service-b",
+      "from": "reader-a",
+      "to": {
+        "kind": "component",
+        "id": "loader-a"
+      }
+    },
+    {
+      "id": "store-a-database-a",
+      "service": "service-a",
+      "from": "store-a",
+      "to": {
+        "kind": "element",
+        "id": "database-a",
+        "via": "service-a-database-a"
+      }
+    },
+    {
+      "id": "store-b-database-b",
+      "service": "worker-a",
+      "from": "store-b",
+      "to": {
+        "kind": "element",
+        "id": "database-b",
+        "via": "worker-a-database-b"
+      }
+    },
+    {
+      "id": "task-a-database-b",
+      "service": "worker-a",
+      "from": "task-a",
+      "to": {
+        "kind": "element",
+        "id": "database-b",
+        "via": "worker-a-database-b"
+      }
+    }
+  ],
+  "omitted": [],
+  "findings": [
+    {
+      "code": "CONFIG_REQUIRED",
+      "severity": "error",
+      "message": "No exact behavior profile is selected; application behavior remains unspecified.",
+      "target": {
+        "path": [
+          "scope",
+          "profile",
+          "profile-unspecified"
+        ]
+      }
+    },
+    {
+      "code": "CONFIG_REQUIRED",
+      "severity": "error",
+      "message": "Included and excluded behavior requirements are unspecified.",
+      "target": {
+        "path": [
+          "scope",
+          "profile",
+          "requirements-unspecified"
+        ]
+      }
+    },
+    {
+      "code": "CONFIG_REQUIRED",
+      "severity": "error",
+      "message": "API and failure contracts are unspecified; explicit ownership declarations are reported separately. Names, labels and modules establish no behavior.",
+      "target": {
+        "path": [
+          "scope",
+          "contract",
+          "contracts-unspecified"
+        ]
+      }
+    },
+    {
+      "code": "CONFIG_REQUIRED",
+      "severity": "error",
+      "message": "Projection cache-a records source intent only; population, freshness and failure contracts are not specified.",
+      "target": {
+        "element": "cache-a",
+        "path": [
+          "ownership",
+          "resources",
+          2
+        ]
+      }
+    },
+    {
+      "code": "NEEDS_TEMPLATE",
+      "severity": "error",
+      "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+      "target": {
+        "element": "service-a",
+        "path": [
+          "generation",
+          "selections",
+          0,
+          "template"
+        ]
+      }
+    },
+    {
+      "code": "NEEDS_TEMPLATE",
+      "severity": "error",
+      "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+      "target": {
+        "element": "service-a",
+        "path": [
+          "generation",
+          "selections",
+          1,
+          "template"
+        ]
+      }
+    },
+    {
+      "code": "NEEDS_TEMPLATE",
+      "severity": "error",
+      "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+      "target": {
+        "element": "service-a",
+        "path": [
+          "generation",
+          "selections",
+          2,
+          "template"
+        ]
+      }
+    },
+    {
+      "code": "NEEDS_TEMPLATE",
+      "severity": "error",
+      "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+      "target": {
+        "element": "service-a",
+        "path": [
+          "generation",
+          "selections",
+          3,
+          "template"
+        ]
+      }
+    },
+    {
+      "code": "NEEDS_TEMPLATE",
+      "severity": "error",
+      "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+      "target": {
+        "element": "service-a",
+        "path": [
+          "generation",
+          "selections",
+          4,
+          "template"
+        ]
+      }
+    },
+    {
+      "code": "NEEDS_TEMPLATE",
+      "severity": "error",
+      "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+      "target": {
+        "element": "worker-a",
+        "path": [
+          "generation",
+          "selections",
+          5,
+          "template"
+        ]
+      }
+    },
+    {
+      "code": "NEEDS_TEMPLATE",
+      "severity": "error",
+      "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+      "target": {
+        "element": "worker-a",
+        "path": [
+          "generation",
+          "selections",
+          6,
+          "template"
+        ]
+      }
+    },
+    {
+      "code": "NEEDS_TEMPLATE",
+      "severity": "error",
+      "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+      "target": {
+        "element": "worker-a",
+        "path": [
+          "generation",
+          "selections",
+          7,
+          "template"
+        ]
+      }
+    },
+    {
+      "code": "NEEDS_TEMPLATE",
+      "severity": "error",
+      "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+      "target": {
+        "element": "service-b",
+        "path": [
+          "generation",
+          "selections",
+          8,
+          "template"
+        ]
+      }
+    },
+    {
+      "code": "NEEDS_TEMPLATE",
+      "severity": "error",
+      "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+      "target": {
+        "element": "service-b",
+        "path": [
+          "generation",
+          "selections",
+          9,
+          "template"
+        ]
+      }
+    }
+  ],
+  "sourceSchemaVersion": 3,
+  "scope": {
+    "profile": null,
+    "requirements": [],
+    "customRequirements": []
+  },
+  "profileStatus": "unspecified",
+  "ownership": {
+    "owners": [
+      {
+        "id": "identity-a-owner",
+        "name": "Identity A"
+      },
+      {
+        "id": "service-a-owner",
+        "name": "Service A"
+      },
+      {
+        "id": "service-b-owner",
+        "name": "Service B"
+      },
+      {
+        "id": "worker-a-owner",
+        "name": "Worker A"
+      }
+    ],
+    "roles": [
+      {
+        "element": "identity-a",
+        "owner": "identity-a-owner",
+        "kind": "api"
+      },
+      {
+        "element": "service-a",
+        "owner": "service-a-owner",
+        "kind": "api"
+      },
+      {
+        "element": "service-b",
+        "owner": "service-b-owner",
+        "kind": "api"
+      },
+      {
+        "element": "worker-a",
+        "owner": "worker-a-owner",
+        "kind": "worker"
+      }
+    ],
+    "resources": [
+      {
+        "element": "cache-a",
+        "authority": "service-b-owner",
+        "kind": "projection",
+        "source": "database-a"
+      },
+      {
+        "element": "database-a",
+        "authority": "service-a-owner",
+        "kind": "source",
+        "productNamespace": "owner"
+      },
+      {
+        "element": "database-b",
+        "authority": "worker-a-owner",
+        "kind": "source",
+        "productNamespace": "owner"
+      }
+    ],
+    "grants": [
+      {
+        "role": "service-a",
+        "resource": "database-a",
+        "access": "read-write",
+        "product": {
+          "tables": [
+            {
+              "name": "items",
+              "operations": [
+                "SELECT",
+                "INSERT",
+                "UPDATE"
+              ]
+            }
+          ],
+          "views": []
+        }
+      },
+      {
+        "role": "service-b",
+        "resource": "cache-a",
+        "access": "read-write"
+      },
+      {
+        "role": "service-b",
+        "resource": "database-a",
+        "access": "read",
+        "boundary": "published-read",
+        "product": {
+          "tables": [],
+          "views": [
+            "published_items"
+          ]
+        }
+      },
+      {
+        "role": "service-b",
+        "resource": "database-b",
+        "access": "read",
+        "boundary": "published-read",
+        "product": {
+          "tables": [],
+          "views": [
+            "published_totals"
+          ]
+        }
+      },
+      {
+        "role": "worker-a",
+        "resource": "database-b",
+        "access": "read-write",
+        "product": {
+          "tables": [
+            {
+              "name": "totals",
+              "operations": [
+                "SELECT",
+                "INSERT",
+                "UPDATE"
+              ]
+            }
+          ],
+          "views": []
+        }
+      }
+    ],
+    "dependencies": [
+      {
+        "connection": "service-a-database-a",
+        "access": "read-write"
+      },
+      {
+        "connection": "service-b-cache-a",
+        "access": "read-write"
+      },
+      {
+        "connection": "service-b-database-a",
+        "access": "read"
+      },
+      {
+        "connection": "service-b-database-b",
+        "access": "read"
+      },
+      {
+        "connection": "worker-a-database-b",
+        "access": "read-write"
+      }
+    ]
+  },
+  "ownershipStatus": "declared",
+  "ownershipFindings": [
+    {
+      "code": "CONFIG_REQUIRED",
+      "severity": "error",
+      "message": "Projection cache-a records source intent only; population, freshness and failure contracts are not specified.",
+      "target": {
+        "element": "cache-a",
+        "path": [
+          "ownership",
+          "resources",
+          2
+        ]
+      }
+    }
+  ],
+  "operations": {
+    "receivers": [],
+    "calls": []
+  },
+  "operationFindings": [],
+  "operationCatalog": [
+    {
+      "id": "links-create",
+      "version": "1.0.0",
+      "sha256": "bac402c10fbee06292b333d35b698fa96c9f6baa88062a7e53b11bdfad18612f"
+    },
+    {
+      "id": "links-resolve",
+      "version": "1.0.0",
+      "sha256": "d819c8a28719fbdde3dad24c480e8a8044d1f6fac012b59b104137b9eb36552a"
+    },
+    {
+      "id": "links-positive-cache",
+      "version": "1.0.0",
+      "sha256": "968a31ff6b9a2c93d9ceb800e9fe047ce9388b3c151f8bc5300849173fa6872a"
+    }
+  ],
+  "generation": {
+    "version": 1,
+    "runtime": {
+      "id": "local-runtime",
+      "version": "0.1.0",
+      "sha256": "71dcdadd55b30121d87b5fbf89c77494ac56146bd6333a22e473c3ff4555eaec"
+    },
+    "selections": [
+      {
+        "id": "guard-a",
+        "target": {
+          "kind": "component",
+          "component": "guard-a",
+          "host": "service-a"
+        },
+        "template": {
+          "id": "verified-identity",
+          "version": "0.1.0",
+          "sha256": "c321a5d7392e9a9a15cf73d8cf2db427b5533150e33d716c47c5edb49ad7e492"
+        },
+        "binding": {
+          "kind": "verified-identity",
+          "identity": {
+            "element": "identity-a",
+            "guard": "guard-a"
+          }
+        }
+      },
+      {
+        "id": "store-a",
+        "target": {
+          "kind": "component",
+          "component": "store-a",
+          "host": "service-a"
+        },
+        "template": {
+          "id": "module-stub",
+          "version": "0.1.0",
+          "sha256": "07c32da0ca7211cd86c35ec521a7dbca94ebe2654560601e275d88ce8720cb1d"
+        },
+        "binding": {
+          "kind": "module-stub"
+        }
+      },
+      {
+        "id": "publisher-a",
+        "target": {
+          "kind": "component",
+          "component": "publisher-a",
+          "host": "service-a"
+        },
+        "template": {
+          "id": "module-stub",
+          "version": "0.1.0",
+          "sha256": "07c32da0ca7211cd86c35ec521a7dbca94ebe2654560601e275d88ce8720cb1d"
+        },
+        "binding": {
+          "kind": "module-stub"
+        }
+      },
+      {
+        "id": "caller-a",
+        "target": {
+          "kind": "component",
+          "component": "caller-a",
+          "host": "service-a"
+        },
+        "template": {
+          "id": "module-stub",
+          "version": "0.1.0",
+          "sha256": "07c32da0ca7211cd86c35ec521a7dbca94ebe2654560601e275d88ce8720cb1d"
+        },
+        "binding": {
+          "kind": "module-stub"
+        }
+      },
+      {
+        "id": "rules-a",
+        "target": {
+          "kind": "component",
+          "component": "rules-a",
+          "host": "service-a"
+        },
+        "template": {
+          "id": "module-stub",
+          "version": "0.1.0",
+          "sha256": "07c32da0ca7211cd86c35ec521a7dbca94ebe2654560601e275d88ce8720cb1d"
+        },
+        "binding": {
+          "kind": "module-stub"
+        }
+      },
+      {
+        "id": "consumer-a",
+        "target": {
+          "kind": "component",
+          "component": "consumer-a",
+          "host": "worker-a"
+        },
+        "template": {
+          "id": "module-stub",
+          "version": "0.1.0",
+          "sha256": "07c32da0ca7211cd86c35ec521a7dbca94ebe2654560601e275d88ce8720cb1d"
+        },
+        "binding": {
+          "kind": "module-stub"
+        }
+      },
+      {
+        "id": "store-b",
+        "target": {
+          "kind": "component",
+          "component": "store-b",
+          "host": "worker-a"
+        },
+        "template": {
+          "id": "module-stub",
+          "version": "0.1.0",
+          "sha256": "07c32da0ca7211cd86c35ec521a7dbca94ebe2654560601e275d88ce8720cb1d"
+        },
+        "binding": {
+          "kind": "module-stub"
+        }
+      },
+      {
+        "id": "task-a",
+        "target": {
+          "kind": "component",
+          "component": "task-a",
+          "host": "worker-a"
+        },
+        "template": {
+          "id": "scheduled-task",
+          "version": "0.1.0",
+          "sha256": "cab15eb42e4a1e885afe656d3f4f5f98c1e839c6c618a5fb2fed8f76fc5ccbbf"
+        },
+        "binding": {
+          "kind": "scheduled-task",
+          "state": {
+            "resource": "database-b",
+            "connection": "worker-a-database-b"
+          }
+        }
+      },
+      {
+        "id": "reader-a",
+        "target": {
+          "kind": "component",
+          "component": "reader-a",
+          "host": "service-b"
+        },
+        "template": {
+          "id": "positive-cache-read",
+          "version": "0.1.0",
+          "sha256": "0b72d5a1dfb6789a7f46932f4faf9f11e2fb8e8baac03e02c2989271463c274c"
+        },
+        "binding": {
+          "kind": "positive-cache-read",
+          "source": {
+            "resource": "database-a",
+            "connection": "service-b-database-a"
+          },
+          "cache": {
+            "resource": "cache-a",
+            "connection": "service-b-cache-a"
+          }
+        }
+      },
+      {
+        "id": "loader-b",
+        "target": {
+          "kind": "component",
+          "component": "loader-b",
+          "host": "service-b"
+        },
+        "template": {
+          "id": "module-stub",
+          "version": "0.1.0",
+          "sha256": "07c32da0ca7211cd86c35ec521a7dbca94ebe2654560601e275d88ce8720cb1d"
+        },
+        "binding": {
+          "kind": "module-stub"
+        }
+      }
+    ]
+  },
+  "generationFindings": [
+    {
+      "code": "NEEDS_TEMPLATE",
+      "severity": "error",
+      "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+      "target": {
+        "element": "service-a",
+        "path": [
+          "generation",
+          "selections",
+          0,
+          "template"
+        ]
+      }
+    },
+    {
+      "code": "NEEDS_TEMPLATE",
+      "severity": "error",
+      "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+      "target": {
+        "element": "service-a",
+        "path": [
+          "generation",
+          "selections",
+          1,
+          "template"
+        ]
+      }
+    },
+    {
+      "code": "NEEDS_TEMPLATE",
+      "severity": "error",
+      "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+      "target": {
+        "element": "service-a",
+        "path": [
+          "generation",
+          "selections",
+          2,
+          "template"
+        ]
+      }
+    },
+    {
+      "code": "NEEDS_TEMPLATE",
+      "severity": "error",
+      "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+      "target": {
+        "element": "service-a",
+        "path": [
+          "generation",
+          "selections",
+          3,
+          "template"
+        ]
+      }
+    },
+    {
+      "code": "NEEDS_TEMPLATE",
+      "severity": "error",
+      "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+      "target": {
+        "element": "service-a",
+        "path": [
+          "generation",
+          "selections",
+          4,
+          "template"
+        ]
+      }
+    },
+    {
+      "code": "NEEDS_TEMPLATE",
+      "severity": "error",
+      "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+      "target": {
+        "element": "worker-a",
+        "path": [
+          "generation",
+          "selections",
+          5,
+          "template"
+        ]
+      }
+    },
+    {
+      "code": "NEEDS_TEMPLATE",
+      "severity": "error",
+      "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+      "target": {
+        "element": "worker-a",
+        "path": [
+          "generation",
+          "selections",
+          6,
+          "template"
+        ]
+      }
+    },
+    {
+      "code": "NEEDS_TEMPLATE",
+      "severity": "error",
+      "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+      "target": {
+        "element": "worker-a",
+        "path": [
+          "generation",
+          "selections",
+          7,
+          "template"
+        ]
+      }
+    },
+    {
+      "code": "NEEDS_TEMPLATE",
+      "severity": "error",
+      "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+      "target": {
+        "element": "service-b",
+        "path": [
+          "generation",
+          "selections",
+          8,
+          "template"
+        ]
+      }
+    },
+    {
+      "code": "NEEDS_TEMPLATE",
+      "severity": "error",
+      "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+      "target": {
+        "element": "service-b",
+        "path": [
+          "generation",
+          "selections",
+          9,
+          "template"
+        ]
+      }
+    }
+  ],
+  "unresolvedRequirements": [
+    {
+      "source": "contract",
+      "id": "contracts-unspecified",
+      "requirement": "API and failure contracts are unspecified; explicit ownership declarations are reported separately. Names, labels and modules establish no behavior.",
+      "criticality": "required"
+    },
+    {
+      "source": "profile",
+      "id": "profile-unspecified",
+      "requirement": "No exact behavior profile is selected; application behavior remains unspecified.",
+      "criticality": "required"
+    },
+    {
+      "source": "profile",
+      "id": "requirements-unspecified",
+      "requirement": "Included and excluded behavior requirements are unspecified.",
+      "criticality": "required"
+    }
+  ],
+  "legacyOwnership": "resources[].owner is the legacy inferred writer; ownership.resources[].authority is explicit logical authority",
+  "roleMeaning": "services contain canonical application tiles; declared roles are not independent logical owners or necessarily separate processes",
+  "legacyAccess": "inferred-from-ownership; not a declared operation grant",
+  "templateAvailability": "none",
+  "runtimeVerification": "none",
+  "readiness": {
+    "report": 1,
+    "composition": {
+      "domain": "jeeves.tinyurl.composition.v1",
+      "sha256": "e98aece0e5f381937daaf9a566684ae9d76dc68c2577592ae856bda6d9b40d38",
+      "profile": null,
+      "subject": {
+        "connections": [
+          {
+            "from": {
+              "element": "queue-a"
+            },
+            "id": "queue-a-worker-a",
+            "kind": "depends-on",
+            "planned": {
+              "interaction": "Asynchronous",
+              "label": "Consumes",
+              "protocol": "Messaging",
+              "security": "Private network"
+            },
+            "to": {
+              "element": "worker-a"
+            }
+          },
+          {
+            "from": {
+              "element": "service-a"
+            },
+            "id": "service-a-database-a",
+            "kind": "uses-database",
+            "planned": {
+              "interaction": "Request / response",
+              "label": "Reads & writes",
+              "protocol": "SQL",
+              "security": "Private network"
+            },
+            "to": {
+              "element": "database-a"
+            }
+          },
+          {
+            "from": {
+              "element": "service-a"
+            },
+            "id": "service-a-external-a",
+            "kind": "calls",
+            "planned": {
+              "interaction": "Request / response",
+              "label": "Calls",
+              "protocol": "HTTP",
+              "security": "Private network"
+            },
+            "to": {
+              "element": "external-a"
+            }
+          },
+          {
+            "from": {
+              "element": "service-a"
+            },
+            "id": "service-a-identity-a",
+            "kind": "calls",
+            "planned": {
+              "interaction": "Request / response",
+              "label": "Calls",
+              "protocol": "HTTP",
+              "security": "Private network"
+            },
+            "to": {
+              "element": "identity-a"
+            }
+          },
+          {
+            "from": {
+              "element": "service-a"
+            },
+            "id": "service-a-queue-a",
+            "kind": "depends-on",
+            "planned": {
+              "interaction": "Asynchronous",
+              "label": "Publishes",
+              "protocol": "Messaging",
+              "security": "Private network"
+            },
+            "to": {
+              "element": "queue-a"
+            }
+          },
+          {
+            "from": {
+              "element": "service-b"
+            },
+            "id": "service-b-cache-a",
+            "kind": "uses-database",
+            "planned": {
+              "interaction": "Request / response",
+              "label": "Reads & writes",
+              "protocol": "Redis",
+              "security": "Private network"
+            },
+            "to": {
+              "element": "cache-a"
+            }
+          },
+          {
+            "from": {
+              "element": "service-b"
+            },
+            "id": "service-b-database-a",
+            "kind": "uses-database",
+            "planned": {
+              "interaction": "Request / response",
+              "label": "Reads & writes",
+              "protocol": "SQL",
+              "security": "Private network"
+            },
+            "to": {
+              "element": "database-a"
+            }
+          },
+          {
+            "from": {
+              "element": "service-b"
+            },
+            "id": "service-b-database-b",
+            "kind": "uses-database",
+            "planned": {
+              "interaction": "Request / response",
+              "label": "Reads & writes",
+              "protocol": "SQL",
+              "security": "Private network"
+            },
+            "to": {
+              "element": "database-b"
+            }
+          },
+          {
+            "from": {
+              "element": "worker-a"
+            },
+            "id": "worker-a-database-b",
+            "kind": "uses-database",
+            "planned": {
+              "interaction": "Request / response",
+              "label": "Reads & writes",
+              "protocol": "SQL",
+              "security": "Private network"
+            },
+            "to": {
+              "element": "database-b"
+            }
+          }
+        ],
+        "context": {
+          "nodes": [],
+          "relationships": []
+        },
+        "contracts": [
+          {
+            "id": "links-create",
+            "sha256": "bac402c10fbee06292b333d35b698fa96c9f6baa88062a7e53b11bdfad18612f",
+            "version": "1.0.0"
+          },
+          {
+            "id": "links-positive-cache",
+            "sha256": "968a31ff6b9a2c93d9ceb800e9fe047ce9388b3c151f8bc5300849173fa6872a",
+            "version": "1.0.0"
+          },
+          {
+            "id": "links-resolve",
+            "sha256": "d819c8a28719fbdde3dad24c480e8a8044d1f6fac012b59b104137b9eb36552a",
+            "version": "1.0.0"
+          }
+        ],
+        "domain": "jeeves.tinyurl.composition.v1",
+        "elements": [
+          {
+            "classification": {
+              "kind": "Application"
+            },
+            "id": "identity-a",
+            "name": "Identity A"
+          },
+          {
+            "classification": {
+              "kind": "Application"
+            },
+            "id": "service-a",
+            "name": "Service A"
+          },
+          {
+            "classification": {
+              "kind": "Application"
+            },
+            "id": "service-b",
+            "name": "Service B"
+          },
+          {
+            "classification": {
+              "kind": "Application"
+            },
+            "id": "worker-a",
+            "name": "Worker A"
+          },
+          {
+            "classification": {
+              "kind": "Data store"
+            },
+            "id": "cache-a",
+            "name": "Cache A"
+          },
+          {
+            "classification": {
+              "kind": "Data store"
+            },
+            "id": "database-a",
+            "name": "Database A"
+          },
+          {
+            "classification": {
+              "kind": "Data store"
+            },
+            "id": "database-b",
+            "name": "Database B"
+          },
+          {
+            "classification": {
+              "kind": "Data store"
+            },
+            "id": "queue-a",
+            "name": "Queue A"
+          },
+          {
+            "classification": {
+              "kind": "External system"
+            },
+            "id": "external-a",
+            "name": "External A"
+          }
+        ],
+        "generation": {
+          "runtime": {
+            "id": "local-runtime",
+            "sha256": "71dcdadd55b30121d87b5fbf89c77494ac56146bd6333a22e473c3ff4555eaec",
+            "version": "0.1.0"
+          },
+          "selections": [
+            {
+              "binding": {
+                "identity": {
+                  "element": "identity-a",
+                  "guard": "guard-a"
+                },
+                "kind": "verified-identity"
+              },
+              "id": "guard-a",
+              "target": {
+                "component": "guard-a",
+                "host": "service-a",
+                "kind": "component"
+              },
+              "template": {
+                "id": "verified-identity",
+                "sha256": "c321a5d7392e9a9a15cf73d8cf2db427b5533150e33d716c47c5edb49ad7e492",
+                "version": "0.1.0"
+              }
+            },
+            {
+              "binding": {
+                "kind": "module-stub"
+              },
+              "id": "store-a",
+              "target": {
+                "component": "store-a",
+                "host": "service-a",
+                "kind": "component"
+              },
+              "template": {
+                "id": "module-stub",
+                "sha256": "07c32da0ca7211cd86c35ec521a7dbca94ebe2654560601e275d88ce8720cb1d",
+                "version": "0.1.0"
+              }
+            },
+            {
+              "binding": {
+                "kind": "module-stub"
+              },
+              "id": "publisher-a",
+              "target": {
+                "component": "publisher-a",
+                "host": "service-a",
+                "kind": "component"
+              },
+              "template": {
+                "id": "module-stub",
+                "sha256": "07c32da0ca7211cd86c35ec521a7dbca94ebe2654560601e275d88ce8720cb1d",
+                "version": "0.1.0"
+              }
+            },
+            {
+              "binding": {
+                "kind": "module-stub"
+              },
+              "id": "caller-a",
+              "target": {
+                "component": "caller-a",
+                "host": "service-a",
+                "kind": "component"
+              },
+              "template": {
+                "id": "module-stub",
+                "sha256": "07c32da0ca7211cd86c35ec521a7dbca94ebe2654560601e275d88ce8720cb1d",
+                "version": "0.1.0"
+              }
+            },
+            {
+              "binding": {
+                "kind": "module-stub"
+              },
+              "id": "rules-a",
+              "target": {
+                "component": "rules-a",
+                "host": "service-a",
+                "kind": "component"
+              },
+              "template": {
+                "id": "module-stub",
+                "sha256": "07c32da0ca7211cd86c35ec521a7dbca94ebe2654560601e275d88ce8720cb1d",
+                "version": "0.1.0"
+              }
+            },
+            {
+              "binding": {
+                "kind": "module-stub"
+              },
+              "id": "consumer-a",
+              "target": {
+                "component": "consumer-a",
+                "host": "worker-a",
+                "kind": "component"
+              },
+              "template": {
+                "id": "module-stub",
+                "sha256": "07c32da0ca7211cd86c35ec521a7dbca94ebe2654560601e275d88ce8720cb1d",
+                "version": "0.1.0"
+              }
+            },
+            {
+              "binding": {
+                "kind": "module-stub"
+              },
+              "id": "store-b",
+              "target": {
+                "component": "store-b",
+                "host": "worker-a",
+                "kind": "component"
+              },
+              "template": {
+                "id": "module-stub",
+                "sha256": "07c32da0ca7211cd86c35ec521a7dbca94ebe2654560601e275d88ce8720cb1d",
+                "version": "0.1.0"
+              }
+            },
+            {
+              "binding": {
+                "kind": "scheduled-task",
+                "state": {
+                  "connection": "worker-a-database-b",
+                  "resource": "database-b"
+                }
+              },
+              "id": "task-a",
+              "target": {
+                "component": "task-a",
+                "host": "worker-a",
+                "kind": "component"
+              },
+              "template": {
+                "id": "scheduled-task",
+                "sha256": "cab15eb42e4a1e885afe656d3f4f5f98c1e839c6c618a5fb2fed8f76fc5ccbbf",
+                "version": "0.1.0"
+              }
+            },
+            {
+              "binding": {
+                "cache": {
+                  "connection": "service-b-cache-a",
+                  "resource": "cache-a"
+                },
+                "kind": "positive-cache-read",
+                "source": {
+                  "connection": "service-b-database-a",
+                  "resource": "database-a"
+                }
+              },
+              "id": "reader-a",
+              "target": {
+                "component": "reader-a",
+                "host": "service-b",
+                "kind": "component"
+              },
+              "template": {
+                "id": "positive-cache-read",
+                "sha256": "0b72d5a1dfb6789a7f46932f4faf9f11e2fb8e8baac03e02c2989271463c274c",
+                "version": "0.1.0"
+              }
+            },
+            {
+              "binding": {
+                "kind": "module-stub"
+              },
+              "id": "loader-b",
+              "target": {
+                "component": "loader-b",
+                "host": "service-b",
+                "kind": "component"
+              },
+              "template": {
+                "id": "module-stub",
+                "sha256": "07c32da0ca7211cd86c35ec521a7dbca94ebe2654560601e275d88ce8720cb1d",
+                "version": "0.1.0"
+              }
+            }
+          ],
+          "version": 1
+        },
+        "operations": {
+          "calls": [],
+          "receivers": []
+        },
+        "ownership": {
+          "dependencies": [
+            {
+              "access": "read",
+              "connection": "service-b-database-a"
+            },
+            {
+              "access": "read",
+              "connection": "service-b-database-b"
+            },
+            {
+              "access": "read-write",
+              "connection": "service-a-database-a"
+            },
+            {
+              "access": "read-write",
+              "connection": "service-b-cache-a"
+            },
+            {
+              "access": "read-write",
+              "connection": "worker-a-database-b"
+            }
+          ],
+          "grants": [
+            {
+              "access": "read",
+              "boundary": "published-read",
+              "product": {
+                "tables": [],
+                "views": [
+                  "published_items"
+                ]
+              },
+              "resource": "database-a",
+              "role": "service-b"
+            },
+            {
+              "access": "read",
+              "boundary": "published-read",
+              "product": {
+                "tables": [],
+                "views": [
+                  "published_totals"
+                ]
+              },
+              "resource": "database-b",
+              "role": "service-b"
+            },
+            {
+              "access": "read-write",
+              "product": {
+                "tables": [
+                  {
+                    "name": "items",
+                    "operations": [
+                      "SELECT",
+                      "INSERT",
+                      "UPDATE"
+                    ]
+                  }
+                ],
+                "views": []
+              },
+              "resource": "database-a",
+              "role": "service-a"
+            },
+            {
+              "access": "read-write",
+              "product": {
+                "tables": [
+                  {
+                    "name": "totals",
+                    "operations": [
+                      "SELECT",
+                      "INSERT",
+                      "UPDATE"
+                    ]
+                  }
+                ],
+                "views": []
+              },
+              "resource": "database-b",
+              "role": "worker-a"
+            },
+            {
+              "access": "read-write",
+              "resource": "cache-a",
+              "role": "service-b"
+            }
+          ],
+          "owners": [
+            {
+              "id": "identity-a-owner",
+              "name": "Identity A"
+            },
+            {
+              "id": "service-a-owner",
+              "name": "Service A"
+            },
+            {
+              "id": "service-b-owner",
+              "name": "Service B"
+            },
+            {
+              "id": "worker-a-owner",
+              "name": "Worker A"
+            }
+          ],
+          "resources": [
+            {
+              "authority": "service-a-owner",
+              "element": "database-a",
+              "kind": "source",
+              "productNamespace": "owner"
+            },
+            {
+              "authority": "service-b-owner",
+              "element": "cache-a",
+              "kind": "projection",
+              "source": "database-a"
+            },
+            {
+              "authority": "worker-a-owner",
+              "element": "database-b",
+              "kind": "source",
+              "productNamespace": "owner"
+            }
+          ],
+          "roles": [
+            {
+              "element": "identity-a",
+              "kind": "api",
+              "owner": "identity-a-owner"
+            },
+            {
+              "element": "service-a",
+              "kind": "api",
+              "owner": "service-a-owner"
+            },
+            {
+              "element": "service-b",
+              "kind": "api",
+              "owner": "service-b-owner"
+            },
+            {
+              "element": "worker-a",
+              "kind": "worker",
+              "owner": "worker-a-owner"
+            }
+          ]
+        },
+        "resolvedProfile": null,
+        "scope": {
+          "customRequirements": [],
+          "profile": null,
+          "requirements": []
+        },
+        "sourceSchemaVersion": 3,
+        "studio": {
+          "actions": [
+            {
+              "lane": "download",
+              "name": "Read"
+            },
+            {
+              "lane": "upload",
+              "name": "Write"
+            }
+          ],
+          "componentConnections": [
+            {
+              "from": "caller-a",
+              "id": "caller-a-external-a",
+              "to": {
+                "id": "external-a",
+                "kind": "element",
+                "via": "service-a-external-a"
+              }
+            },
+            {
+              "from": "consumer-a",
+              "id": "consumer-a-queue-a",
+              "to": {
+                "id": "queue-a",
+                "kind": "element",
+                "via": "queue-a-worker-a"
+              }
+            },
+            {
+              "from": "guard-a",
+              "id": "guard-a-identity-a",
+              "to": {
+                "id": "identity-a",
+                "kind": "element",
+                "via": "service-a-identity-a"
+              }
+            },
+            {
+              "from": "loader-a",
+              "id": "loader-a-database-a",
+              "to": {
+                "id": "database-a",
+                "kind": "element",
+                "via": "service-b-database-a"
+              }
+            },
+            {
+              "from": "loader-b",
+              "id": "loader-b-database-b",
+              "to": {
+                "id": "database-b",
+                "kind": "element",
+                "via": "service-b-database-b"
+              }
+            },
+            {
+              "from": "publisher-a",
+              "id": "publisher-a-database-a",
+              "to": {
+                "id": "database-a",
+                "kind": "element",
+                "via": "service-a-database-a"
+              }
+            },
+            {
+              "from": "publisher-a",
+              "id": "publisher-a-queue-a",
+              "to": {
+                "id": "queue-a",
+                "kind": "element",
+                "via": "service-a-queue-a"
+              }
+            },
+            {
+              "from": "reader-a",
+              "id": "reader-a-cache-a",
+              "to": {
+                "id": "cache-a",
+                "kind": "element",
+                "via": "service-b-cache-a"
+              }
+            },
+            {
+              "from": "reader-a",
+              "id": "reader-a-loader-a",
+              "to": {
+                "id": "loader-a",
+                "kind": "component"
+              }
+            },
+            {
+              "from": "store-a",
+              "id": "store-a-database-a",
+              "to": {
+                "id": "database-a",
+                "kind": "element",
+                "via": "service-a-database-a"
+              }
+            },
+            {
+              "from": "store-b",
+              "id": "store-b-database-b",
+              "to": {
+                "id": "database-b",
+                "kind": "element",
+                "via": "worker-a-database-b"
+              }
+            },
+            {
+              "from": "task-a",
+              "id": "task-a-database-b",
+              "to": {
+                "id": "database-b",
+                "kind": "element",
+                "via": "worker-a-database-b"
+              }
+            }
+          ],
+          "components": [
+            {
+              "description": "Decides whether a change is allowed.",
+              "host": "service-a",
+              "id": "rules-a",
+              "name": "Rules A",
+              "settings": {
+                "kind": "custom"
+              }
+            },
+            {
+              "host": "service-a",
+              "id": "caller-a",
+              "name": "Caller A",
+              "settings": {
+                "circuitBreaker": "enabled",
+                "kind": "external-call"
+              }
+            },
+            {
+              "host": "service-a",
+              "id": "guard-a",
+              "name": "Guard A",
+              "settings": {
+                "credential": "jwt",
+                "kind": "auth-guard",
+                "signIn": "required"
+              }
+            },
+            {
+              "host": "service-a",
+              "id": "publisher-a",
+              "name": "Publisher A",
+              "settings": {
+                "kind": "event-publisher",
+                "outbox": "enabled"
+              }
+            },
+            {
+              "host": "service-a",
+              "id": "store-a",
+              "name": "Store A",
+              "settings": {
+                "kind": "data-access",
+                "poolSize": 20,
+                "readRouting": "primary",
+                "statementTimeoutMs": 1500
+              }
+            },
+            {
+              "host": "service-b",
+              "id": "loader-a",
+              "name": "Loader A",
+              "settings": {
+                "kind": "data-access",
+                "poolSize": 10,
+                "readRouting": "replica",
+                "statementTimeoutMs": 2000
+              }
+            },
+            {
+              "host": "service-b",
+              "id": "loader-b",
+              "name": "Loader B",
+              "settings": {
+                "kind": "data-access",
+                "readRouting": "primary"
+              }
+            },
+            {
+              "host": "service-b",
+              "id": "reader-a",
+              "name": "Reader A",
+              "settings": {
+                "freshness": "versioned",
+                "kind": "cache-reader",
+                "l2TtlSeconds": 300,
+                "negativeTtlSeconds": 30,
+                "pattern": "cache-aside",
+                "stampede": "single-flight",
+                "transport": "in-process"
+              }
+            },
+            {
+              "host": "worker-a",
+              "id": "consumer-a",
+              "name": "Consumer A",
+              "settings": {
+                "concurrency": 4,
+                "kind": "event-consumer",
+                "retryLimit": 5
+              }
+            },
+            {
+              "host": "worker-a",
+              "id": "store-b",
+              "name": "Store B",
+              "settings": {
+                "kind": "data-access",
+                "readRouting": "primary"
+              }
+            },
+            {
+              "host": "worker-a",
+              "id": "task-a",
+              "name": "Task A",
+              "settings": {
+                "intervalSeconds": 600,
+                "kind": "scheduled-task"
+              }
+            }
+          ],
+          "connections": [
+            {
+              "connection": "queue-a-worker-a",
+              "settings": {
+                "channelUse": "consume"
+              }
+            },
+            {
+              "connection": "service-a-database-a",
+              "settings": {}
+            },
+            {
+              "connection": "service-a-external-a",
+              "settings": {
+                "retry": {
+                  "attempts": 2,
+                  "delayMs": 200,
+                  "mode": "fixed"
+                },
+                "timeoutMs": 800
+              }
+            },
+            {
+              "connection": "service-a-identity-a",
+              "settings": {}
+            },
+            {
+              "connection": "service-a-queue-a",
+              "settings": {
+                "channelUse": "publish"
+              }
+            },
+            {
+              "connection": "service-b-cache-a",
+              "settings": {}
+            },
+            {
+              "connection": "service-b-database-a",
+              "settings": {}
+            },
+            {
+              "connection": "service-b-database-b",
+              "settings": {}
+            },
+            {
+              "connection": "worker-a-database-b",
+              "settings": {}
+            }
+          ],
+          "elements": [
+            {
+              "definition": {
+                "id": "studio-cache",
+                "version": "1.0.0"
+              },
+              "element": "cache-a",
+              "owner": {
+                "id": "service-b",
+                "kind": "element"
+              },
+              "settings": {
+                "engine": "redis-compatible",
+                "kind": "cache",
+                "provider": "self-hosted",
+                "ttlSeconds": 300
+              }
+            },
+            {
+              "definition": {
+                "id": "studio-database",
+                "version": "1.0.0"
+              },
+              "element": "database-a",
+              "owner": {
+                "id": "service-a",
+                "kind": "element"
+              },
+              "settings": {
+                "engine": "postgresql",
+                "kind": "database",
+                "provider": "self-hosted",
+                "readReplicas": 1
+              }
+            },
+            {
+              "definition": {
+                "id": "studio-database",
+                "version": "1.0.0"
+              },
+              "element": "database-b",
+              "owner": {
+                "id": "worker-a",
+                "kind": "element"
+              },
+              "settings": {
+                "engine": "postgresql",
+                "kind": "database",
+                "provider": "self-hosted"
+              }
+            },
+            {
+              "definition": {
+                "id": "studio-external-api",
+                "version": "1.0.0"
+              },
+              "element": "external-a",
+              "settings": {
+                "category": "generic",
+                "kind": "external-api",
+                "provider": "unspecified"
+              }
+            },
+            {
+              "definition": {
+                "id": "studio-identity",
+                "version": "1.0.0"
+              },
+              "element": "identity-a",
+              "settings": {
+                "execution": "docker",
+                "exposure": "public",
+                "kind": "identity",
+                "language": "typescript",
+                "provider": "oidc"
+              }
+            },
+            {
+              "definition": {
+                "id": "studio-queue",
+                "version": "1.0.0"
+              },
+              "element": "queue-a",
+              "owner": {
+                "id": "service-a",
+                "kind": "element"
+              },
+              "settings": {
+                "kind": "queue",
+                "mode": "topic",
+                "provider": "unspecified",
+                "retentionSeconds": 86400
+              }
+            },
+            {
+              "definition": {
+                "id": "studio-service",
+                "version": "1.0.0"
+              },
+              "element": "service-a",
+              "settings": {
+                "concurrencyLimit": 200,
+                "execution": "docker",
+                "exposure": "public",
+                "kind": "service",
+                "language": "typescript",
+                "maxReplicas": 4,
+                "minReplicas": 2,
+                "requestTimeoutMs": 3000
+              }
+            },
+            {
+              "definition": {
+                "id": "studio-service",
+                "version": "1.0.0"
+              },
+              "element": "service-b",
+              "settings": {
+                "concurrencyLimit": 1000,
+                "execution": "docker",
+                "exposure": "public",
+                "kind": "service",
+                "language": "typescript",
+                "requestTimeoutMs": 1000
+              }
+            },
+            {
+              "definition": {
+                "id": "studio-worker",
+                "version": "1.0.0"
+              },
+              "element": "worker-a",
+              "settings": {
+                "concurrency": 8,
+                "execution": "docker",
+                "kind": "worker",
+                "language": "typescript",
+                "maxReplicas": 3
+              }
+            }
+          ],
+          "entries": [
+            {
+              "element": "service-a",
+              "id": "upload-service-a",
+              "lane": "upload"
+            },
+            {
+              "element": "service-b",
+              "id": "download-service-b",
+              "lane": "download"
+            }
+          ],
+          "packages": [],
+          "version": 1
+        },
+        "system": {
+          "description": "",
+          "name": "Sample System"
+        }
+      }
+    },
+    "designValidity": {
+      "status": "valid",
+      "blockers": []
+    },
+    "contractCompleteness": {
+      "status": "incomplete",
+      "blockers": [
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Behavior of cache-a is outside the finite Create/Resolve composition; a generic tile supplies no contract.",
+          "target": {
+            "element": "cache-a"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Behavior of database-a is outside the finite Create/Resolve composition; a generic tile supplies no contract.",
+          "target": {
+            "element": "database-a"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Behavior of database-b is outside the finite Create/Resolve composition; a generic tile supplies no contract.",
+          "target": {
+            "element": "database-b"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Behavior of external-a is outside the finite Create/Resolve composition; a generic tile supplies no contract.",
+          "target": {
+            "element": "external-a"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Behavior of identity-a is outside the finite Create/Resolve composition; a generic tile supplies no contract.",
+          "target": {
+            "element": "identity-a"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Behavior of queue-a is outside the finite Create/Resolve composition; a generic tile supplies no contract.",
+          "target": {
+            "element": "queue-a"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Behavior of service-a is outside the finite Create/Resolve composition; a generic tile supplies no contract.",
+          "target": {
+            "element": "service-a"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Behavior of service-b is outside the finite Create/Resolve composition; a generic tile supplies no contract.",
+          "target": {
+            "element": "service-b"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Behavior of worker-a is outside the finite Create/Resolve composition; a generic tile supplies no contract.",
+          "target": {
+            "element": "worker-a"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Connection queue-a-worker-a has no exact represented operation or bound store dependency.",
+          "target": {
+            "connection": "queue-a-worker-a"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Connection service-a-database-a has no exact represented operation or bound store dependency.",
+          "target": {
+            "connection": "service-a-database-a"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Connection service-a-external-a has no exact represented operation or bound store dependency.",
+          "target": {
+            "connection": "service-a-external-a"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Connection service-a-identity-a has no exact represented operation or bound store dependency.",
+          "target": {
+            "connection": "service-a-identity-a"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Connection service-a-queue-a has no exact represented operation or bound store dependency.",
+          "target": {
+            "connection": "service-a-queue-a"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Connection service-b-cache-a has no exact represented operation or bound store dependency.",
+          "target": {
+            "connection": "service-b-cache-a"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Connection service-b-database-a has no exact represented operation or bound store dependency.",
+          "target": {
+            "connection": "service-b-database-a"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Connection service-b-database-b has no exact represented operation or bound store dependency.",
+          "target": {
+            "connection": "service-b-database-b"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Connection worker-a-database-b has no exact represented operation or bound store dependency.",
+          "target": {
+            "connection": "worker-a-database-b"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Entry download-service-b has no exact operation expectation.",
+          "target": {
+            "element": "service-b",
+            "path": [
+              "architecture",
+              "studio",
+              "entries",
+              "download-service-b"
+            ]
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Entry upload-service-a has no exact operation expectation.",
+          "target": {
+            "element": "service-a",
+            "path": [
+              "architecture",
+              "studio",
+              "entries",
+              "upload-service-a"
+            ]
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Generation declarations are outside the strict finite TinyURL Create/Resolve composition.",
+          "target": {
+            "path": [
+              "generation"
+            ]
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Logical owner identity-a-owner has no represented operation responsibilities.",
+          "target": {
+            "owner": "identity-a-owner"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Logical owner service-a-owner has no represented operation responsibilities.",
+          "target": {
+            "owner": "service-a-owner"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Logical owner service-b-owner has no represented operation responsibilities.",
+          "target": {
+            "owner": "service-b-owner"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Logical owner worker-a-owner has no represented operation responsibilities.",
+          "target": {
+            "owner": "worker-a-owner"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Module caller-a has no represented finite behavior on its bound operation dependency.",
+          "target": {
+            "element": "service-a",
+            "path": [
+              "architecture",
+              "studio",
+              "components",
+              "caller-a"
+            ]
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Module consumer-a has no represented finite behavior on its bound operation dependency.",
+          "target": {
+            "element": "worker-a",
+            "path": [
+              "architecture",
+              "studio",
+              "components",
+              "consumer-a"
+            ]
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Module guard-a has no represented finite behavior on its bound operation dependency.",
+          "target": {
+            "element": "service-a",
+            "path": [
+              "architecture",
+              "studio",
+              "components",
+              "guard-a"
+            ]
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Module loader-a has no represented finite behavior on its bound operation dependency.",
+          "target": {
+            "element": "service-b",
+            "path": [
+              "architecture",
+              "studio",
+              "components",
+              "loader-a"
+            ]
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Module loader-b has no represented finite behavior on its bound operation dependency.",
+          "target": {
+            "element": "service-b",
+            "path": [
+              "architecture",
+              "studio",
+              "components",
+              "loader-b"
+            ]
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Module publisher-a has no represented finite behavior on its bound operation dependency.",
+          "target": {
+            "element": "service-a",
+            "path": [
+              "architecture",
+              "studio",
+              "components",
+              "publisher-a"
+            ]
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Module reader-a has no represented finite behavior on its bound operation dependency.",
+          "target": {
+            "element": "service-b",
+            "path": [
+              "architecture",
+              "studio",
+              "components",
+              "reader-a"
+            ]
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Module rules-a has no represented finite behavior on its bound operation dependency.",
+          "target": {
+            "element": "service-a",
+            "path": [
+              "architecture",
+              "studio",
+              "components",
+              "rules-a"
+            ]
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Module store-a has no represented finite behavior on its bound operation dependency.",
+          "target": {
+            "element": "service-a",
+            "path": [
+              "architecture",
+              "studio",
+              "components",
+              "store-a"
+            ]
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Module store-b has no represented finite behavior on its bound operation dependency.",
+          "target": {
+            "element": "worker-a",
+            "path": [
+              "architecture",
+              "studio",
+              "components",
+              "store-b"
+            ]
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Module task-a has no represented finite behavior on its bound operation dependency.",
+          "target": {
+            "element": "worker-a",
+            "path": [
+              "architecture",
+              "studio",
+              "components",
+              "task-a"
+            ]
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Resource cache-a has no supported source/cache dependency.",
+          "target": {
+            "element": "cache-a",
+            "owner": "service-b-owner"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Resource database-a has no supported source/cache dependency.",
+          "target": {
+            "element": "database-a",
+            "owner": "service-a-owner"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Resource database-b has no supported source/cache dependency.",
+          "target": {
+            "element": "database-b",
+            "owner": "worker-a-owner"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Role identity-a has no supported operation behavior.",
+          "target": {
+            "element": "identity-a",
+            "owner": "identity-a-owner"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Role service-a has no supported operation behavior.",
+          "target": {
+            "element": "service-a",
+            "owner": "service-a-owner"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Role service-b has no supported operation behavior.",
+          "target": {
+            "element": "service-b",
+            "owner": "service-b-owner"
+          }
+        },
+        {
+          "code": "BEHAVIOR_UNREPRESENTED",
+          "message": "Role worker-a has no supported operation behavior.",
+          "target": {
+            "element": "worker-a",
+            "owner": "worker-a-owner"
+          }
+        },
+        {
+          "code": "CONFIG_REQUIRED",
+          "message": "Projection cache-a records source intent only; population, freshness and failure contracts are not specified.",
+          "target": {
+            "element": "cache-a",
+            "path": [
+              "ownership",
+              "resources",
+              2
+            ]
+          }
+        },
+        {
+          "code": "REQUIREMENT_UNRESOLVED",
+          "message": "API and failure contracts are unspecified; explicit ownership declarations are reported separately. Names, labels and modules establish no behavior.",
+          "target": {
+            "path": [
+              "scope",
+              "contract",
+              "contracts-unspecified"
+            ]
+          }
+        },
+        {
+          "code": "REQUIREMENT_UNRESOLVED",
+          "message": "Included and excluded behavior requirements are unspecified.",
+          "target": {
+            "path": [
+              "scope",
+              "profile",
+              "requirements-unspecified"
+            ]
+          }
+        },
+        {
+          "code": "REQUIREMENT_UNRESOLVED",
+          "message": "No exact behavior profile is selected; application behavior remains unspecified.",
+          "target": {
+            "path": [
+              "scope",
+              "profile",
+              "profile-unspecified"
+            ]
+          }
+        }
+      ]
+    },
+    "implementationAvailability": {
+      "status": "unavailable",
+      "blockers": [
+        {
+          "code": "MANIFEST_UNAVAILABLE",
+          "message": "No trusted pinned template manifest is available. Product templates, dependencies and auth verifiers have no registry.",
+          "target": {
+            "path": [
+              "artifacts"
+            ]
+          }
+        },
+        {
+          "code": "NEEDS_TEMPLATE",
+          "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+          "target": {
+            "element": "service-a",
+            "path": [
+              "generation",
+              "selections",
+              0,
+              "template"
+            ]
+          }
+        },
+        {
+          "code": "NEEDS_TEMPLATE",
+          "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+          "target": {
+            "element": "service-a",
+            "path": [
+              "generation",
+              "selections",
+              1,
+              "template"
+            ]
+          }
+        },
+        {
+          "code": "NEEDS_TEMPLATE",
+          "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+          "target": {
+            "element": "service-a",
+            "path": [
+              "generation",
+              "selections",
+              2,
+              "template"
+            ]
+          }
+        },
+        {
+          "code": "NEEDS_TEMPLATE",
+          "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+          "target": {
+            "element": "service-a",
+            "path": [
+              "generation",
+              "selections",
+              3,
+              "template"
+            ]
+          }
+        },
+        {
+          "code": "NEEDS_TEMPLATE",
+          "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+          "target": {
+            "element": "service-a",
+            "path": [
+              "generation",
+              "selections",
+              4,
+              "template"
+            ]
+          }
+        },
+        {
+          "code": "NEEDS_TEMPLATE",
+          "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+          "target": {
+            "element": "service-b",
+            "path": [
+              "generation",
+              "selections",
+              8,
+              "template"
+            ]
+          }
+        },
+        {
+          "code": "NEEDS_TEMPLATE",
+          "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+          "target": {
+            "element": "service-b",
+            "path": [
+              "generation",
+              "selections",
+              9,
+              "template"
+            ]
+          }
+        },
+        {
+          "code": "NEEDS_TEMPLATE",
+          "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+          "target": {
+            "element": "worker-a",
+            "path": [
+              "generation",
+              "selections",
+              5,
+              "template"
+            ]
+          }
+        },
+        {
+          "code": "NEEDS_TEMPLATE",
+          "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+          "target": {
+            "element": "worker-a",
+            "path": [
+              "generation",
+              "selections",
+              6,
+              "template"
+            ]
+          }
+        },
+        {
+          "code": "NEEDS_TEMPLATE",
+          "message": "Declared template only; an installed implementation must be resolved by the generation host.",
+          "target": {
+            "element": "worker-a",
+            "path": [
+              "generation",
+              "selections",
+              7,
+              "template"
+            ]
+          }
+        }
+      ]
+    },
+    "runtimeEvidence": {
+      "status": "none",
+      "blockers": [
+        {
+          "code": "RUNTIME_EVIDENCE_NONE",
+          "message": "No trusted evidence for an exact generated output is available. Declarations and generation eligibility do not verify runtime behavior.",
+          "target": {
+            "path": [
+              "artifacts"
+            ]
+          }
+        }
+      ]
+    },
+    "generationEligible": false,
+    "advisories": [],
+    "limits": [
+      "Static declaration checks do not execute HTTP, auth, storage, cache, clocks, concurrency or cancellation.",
+      "Product has no template, dependency, auth-verifier or evidence registry, no generated output and no runtime runner. Trusted positive artifact resolution is exercised only in isolated tests.",
+      "A manifest supports one exact pinned semantic composition. It does not certify all settings or deployments of reusable templates.",
+      "Names, labels and prose do not establish behavior. Required custom or excluded-profile behavior remains unresolved; advisory requirements are listed separately.",
+      "Evidence time is evaluated against the independently pinned receipt window; this deterministic report does not read the current clock."
+    ]
+  }
+}

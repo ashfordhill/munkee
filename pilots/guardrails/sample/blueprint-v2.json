@@ -1,0 +1,713 @@
+{
+  "blueprint": 2,
+  "revision": 50,
+  "system": {
+    "name": "Sample System",
+    "description": ""
+  },
+  "actions": [
+    {
+      "lane": "download",
+      "name": "Read"
+    },
+    {
+      "lane": "upload",
+      "name": "Write"
+    }
+  ],
+  "entries": [
+    {
+      "lane": "download",
+      "action": "Read",
+      "element": "service-b"
+    },
+    {
+      "lane": "upload",
+      "action": "Write",
+      "element": "service-a"
+    }
+  ],
+  "services": [
+    {
+      "id": "identity-a",
+      "name": "Identity A",
+      "definition": {
+        "id": "studio-identity",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "identity",
+      "settings": {
+        "kind": "identity",
+        "language": "typescript",
+        "exposure": "internal",
+        "provider": "oidc",
+        "execution": "docker"
+      },
+      "components": []
+    },
+    {
+      "id": "service-a",
+      "name": "Service A",
+      "definition": {
+        "id": "studio-service",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "service",
+      "settings": {
+        "kind": "service",
+        "language": "typescript",
+        "exposure": "public",
+        "minReplicas": 2,
+        "maxReplicas": 4,
+        "requestTimeoutMs": 3000,
+        "concurrencyLimit": 200,
+        "execution": "docker"
+      },
+      "components": [
+        {
+          "id": "caller-a",
+          "name": "Caller A",
+          "kind": "external-call",
+          "settings": {
+            "kind": "external-call",
+            "circuitBreaker": "enabled"
+          },
+          "thirdParty": [
+            "Any API"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "external-api",
+                "application",
+                "identity"
+              ],
+              "reason": "An external call needs a target service or external system."
+            }
+          ]
+        },
+        {
+          "id": "guard-a",
+          "name": "Guard A",
+          "kind": "auth-guard",
+          "settings": {
+            "kind": "auth-guard",
+            "credential": "jwt"
+          },
+          "thirdParty": [
+            "Identity service"
+          ],
+          "requires": []
+        },
+        {
+          "id": "publisher-a",
+          "name": "Publisher A",
+          "kind": "event-publisher",
+          "settings": {
+            "kind": "event-publisher",
+            "outbox": "enabled"
+          },
+          "thirdParty": [
+            "Kafka",
+            "Amazon SQS",
+            "Redis Streams"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "queue"
+              ],
+              "reason": "An event publisher needs a publish connection to a queue."
+            },
+            {
+              "kinds": [
+                "database"
+              ],
+              "reason": "A transactional outbox needs a database connection."
+            }
+          ]
+        },
+        {
+          "id": "rules-a",
+          "name": "Rules A",
+          "purpose": "Decides whether a change is allowed.",
+          "kind": "custom",
+          "settings": {
+            "kind": "custom"
+          },
+          "thirdParty": [],
+          "requires": []
+        },
+        {
+          "id": "store-a",
+          "name": "Store A",
+          "kind": "data-access",
+          "settings": {
+            "kind": "data-access",
+            "poolSize": 20,
+            "readRouting": "primary",
+            "statementTimeoutMs": 1500
+          },
+          "thirdParty": [
+            "PostgreSQL"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "database"
+              ],
+              "reason": "Data access needs a database connection."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "service-b",
+      "name": "Service B",
+      "definition": {
+        "id": "studio-service",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "service",
+      "settings": {
+        "kind": "service",
+        "language": "typescript",
+        "exposure": "public",
+        "requestTimeoutMs": 1000,
+        "execution": "docker"
+      },
+      "components": [
+        {
+          "id": "loader-a",
+          "name": "Loader A",
+          "kind": "data-access",
+          "settings": {
+            "kind": "data-access",
+            "readRouting": "replica"
+          },
+          "thirdParty": [
+            "PostgreSQL"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "database"
+              ],
+              "reason": "Data access needs a database connection."
+            }
+          ]
+        },
+        {
+          "id": "loader-b",
+          "name": "Loader B",
+          "kind": "data-access",
+          "settings": {
+            "kind": "data-access",
+            "readRouting": "primary"
+          },
+          "thirdParty": [
+            "PostgreSQL"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "database"
+              ],
+              "reason": "Data access needs a database connection."
+            }
+          ]
+        },
+        {
+          "id": "reader-a",
+          "name": "Reader A",
+          "kind": "cache-reader",
+          "settings": {
+            "kind": "cache-reader",
+            "pattern": "cache-aside",
+            "freshness": "versioned",
+            "transport": "in-process",
+            "l2TtlSeconds": 300,
+            "negativeTtlSeconds": 30,
+            "stampede": "single-flight"
+          },
+          "thirdParty": [
+            "Redis",
+            "Memcached"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "cache"
+              ],
+              "reason": "A cache reader needs a cache connection."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "worker-a",
+      "name": "Worker A",
+      "definition": {
+        "id": "studio-worker",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "worker",
+      "settings": {
+        "kind": "worker",
+        "language": "typescript",
+        "concurrency": 8,
+        "maxReplicas": 3,
+        "execution": "docker"
+      },
+      "components": [
+        {
+          "id": "consumer-a",
+          "name": "Consumer A",
+          "kind": "event-consumer",
+          "settings": {
+            "kind": "event-consumer",
+            "concurrency": 4,
+            "retryLimit": 5
+          },
+          "thirdParty": [
+            "Kafka",
+            "Amazon SQS",
+            "Redis Streams"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "queue"
+              ],
+              "reason": "An event consumer needs a consume connection from a queue."
+            }
+          ]
+        },
+        {
+          "id": "store-b",
+          "name": "Store B",
+          "kind": "data-access",
+          "settings": {
+            "kind": "data-access",
+            "readRouting": "primary"
+          },
+          "thirdParty": [
+            "PostgreSQL"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "database"
+              ],
+              "reason": "Data access needs a database connection."
+            }
+          ]
+        },
+        {
+          "id": "task-a",
+          "name": "Task A",
+          "kind": "scheduled-task",
+          "settings": {
+            "kind": "scheduled-task",
+            "intervalSeconds": 600
+          },
+          "thirdParty": [
+            "PostgreSQL"
+          ],
+          "requires": [
+            {
+              "kinds": [
+                "database"
+              ],
+              "reason": "A Scheduled task requires writable owned database state."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "cache-a",
+      "name": "Cache A",
+      "definition": {
+        "id": "studio-cache",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "cache",
+      "settings": {
+        "kind": "cache",
+        "engine": "unspecified",
+        "provider": "unspecified",
+        "ttlSeconds": 300
+      },
+      "owner": {
+        "kind": "element",
+        "id": "service-b"
+      }
+    },
+    {
+      "id": "database-a",
+      "name": "Database A",
+      "definition": {
+        "id": "studio-database",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "database",
+      "settings": {
+        "kind": "database",
+        "engine": "unspecified",
+        "provider": "unspecified",
+        "readReplicas": 1
+      },
+      "owner": {
+        "kind": "element",
+        "id": "service-a"
+      }
+    },
+    {
+      "id": "database-b",
+      "name": "Database B",
+      "definition": {
+        "id": "studio-database",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "database",
+      "settings": {
+        "kind": "database",
+        "engine": "unspecified",
+        "provider": "unspecified"
+      },
+      "owner": {
+        "kind": "element",
+        "id": "worker-a"
+      }
+    },
+    {
+      "id": "queue-a",
+      "name": "Queue A",
+      "definition": {
+        "id": "studio-queue",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "kind": "queue",
+      "settings": {
+        "kind": "queue",
+        "mode": "topic",
+        "provider": "unspecified",
+        "retentionSeconds": 86400
+      },
+      "owner": {
+        "kind": "element",
+        "id": "service-a"
+      }
+    }
+  ],
+  "externals": [
+    {
+      "source": "element",
+      "id": "external-a",
+      "name": "External A",
+      "definition": {
+        "id": "studio-external-api",
+        "version": "1.0.0",
+        "status": "known"
+      },
+      "category": "generic",
+      "provider": "unspecified"
+    }
+  ],
+  "groups": [],
+  "connections": [
+    {
+      "id": "queue-a-worker-a",
+      "source": "design",
+      "from": {
+        "kind": "resource",
+        "id": "queue-a"
+      },
+      "to": {
+        "kind": "service",
+        "id": "worker-a"
+      },
+      "action": "Consumes",
+      "protocol": "Messaging",
+      "interaction": "Asynchronous",
+      "security": "Private network",
+      "channelUse": "consume"
+    },
+    {
+      "id": "service-a-database-a",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "service-a"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "database-a"
+      },
+      "action": "Reads & writes",
+      "protocol": "SQL",
+      "interaction": "Request / response",
+      "security": "Private network",
+      "access": "write"
+    },
+    {
+      "id": "service-a-external-a",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "service-a"
+      },
+      "to": {
+        "kind": "external",
+        "id": "external-a"
+      },
+      "action": "Calls",
+      "protocol": "HTTP",
+      "interaction": "Request / response",
+      "security": "Private network",
+      "timeoutMs": 800,
+      "retry": {
+        "mode": "fixed",
+        "attempts": 2,
+        "delayMs": 200
+      }
+    },
+    {
+      "id": "service-a-identity-a",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "service-a"
+      },
+      "to": {
+        "kind": "service",
+        "id": "identity-a"
+      },
+      "action": "Calls",
+      "protocol": "HTTP",
+      "interaction": "Request / response",
+      "security": "Private network"
+    },
+    {
+      "id": "service-a-queue-a",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "service-a"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "queue-a"
+      },
+      "action": "Publishes",
+      "protocol": "Messaging",
+      "interaction": "Asynchronous",
+      "security": "Private network",
+      "channelUse": "publish"
+    },
+    {
+      "id": "service-b-cache-a",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "service-b"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "cache-a"
+      },
+      "action": "Reads & writes",
+      "protocol": "Redis",
+      "interaction": "Request / response",
+      "security": "Private network",
+      "access": "write"
+    },
+    {
+      "id": "service-b-database-a",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "service-b"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "database-a"
+      },
+      "action": "Reads & writes",
+      "protocol": "SQL",
+      "interaction": "Request / response",
+      "security": "Private network",
+      "access": "read"
+    },
+    {
+      "id": "service-b-database-b",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "service-b"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "database-b"
+      },
+      "action": "Reads & writes",
+      "protocol": "SQL",
+      "interaction": "Request / response",
+      "security": "Private network",
+      "access": "read"
+    },
+    {
+      "id": "worker-a-database-b",
+      "source": "design",
+      "from": {
+        "kind": "service",
+        "id": "worker-a"
+      },
+      "to": {
+        "kind": "resource",
+        "id": "database-b"
+      },
+      "action": "Reads & writes",
+      "protocol": "SQL",
+      "interaction": "Request / response",
+      "security": "Private network",
+      "access": "write"
+    }
+  ],
+  "componentLinks": [
+    {
+      "id": "caller-a-external-a",
+      "service": "service-a",
+      "from": "caller-a",
+      "to": {
+        "kind": "element",
+        "id": "external-a",
+        "via": "service-a-external-a"
+      }
+    },
+    {
+      "id": "consumer-a-queue-a",
+      "service": "worker-a",
+      "from": "consumer-a",
+      "to": {
+        "kind": "element",
+        "id": "queue-a",
+        "via": "queue-a-worker-a"
+      }
+    },
+    {
+      "id": "guard-a-identity-a",
+      "service": "service-a",
+      "from": "guard-a",
+      "to": {
+        "kind": "element",
+        "id": "identity-a",
+        "via": "service-a-identity-a"
+      }
+    },
+    {
+      "id": "loader-a-database-a",
+      "service": "service-b",
+      "from": "loader-a",
+      "to": {
+        "kind": "element",
+        "id": "database-a",
+        "via": "service-b-database-a"
+      }
+    },
+    {
+      "id": "loader-b-database-b",
+      "service": "service-b",
+      "from": "loader-b",
+      "to": {
+        "kind": "element",
+        "id": "database-b",
+        "via": "service-b-database-b"
+      }
+    },
+    {
+      "id": "publisher-a-database-a",
+      "service": "service-a",
+      "from": "publisher-a",
+      "to": {
+        "kind": "element",
+        "id": "database-a",
+        "via": "service-a-database-a"
+      }
+    },
+    {
+      "id": "publisher-a-queue-a",
+      "service": "service-a",
+      "from": "publisher-a",
+      "to": {
+        "kind": "element",
+        "id": "queue-a",
+        "via": "service-a-queue-a"
+      }
+    },
+    {
+      "id": "reader-a-cache-a",
+      "service": "service-b",
+      "from": "reader-a",
+      "to": {
+        "kind": "element",
+        "id": "cache-a",
+        "via": "service-b-cache-a"
+      }
+    },
+    {
+      "id": "reader-a-loader-a",
+      "service": "service-b",
+      "from": "reader-a",
+      "to": {
+        "kind": "component",
+        "id": "loader-a"
+      }
+    },
+    {
+      "id": "store-a-database-a",
+      "service": "service-a",
+      "from": "store-a",
+      "to": {
+        "kind": "element",
+        "id": "database-a",
+        "via": "service-a-database-a"
+      }
+    },
+    {
+      "id": "store-b-database-b",
+      "service": "worker-a",
+      "from": "store-b",
+      "to": {
+        "kind": "element",
+        "id": "database-b",
+        "via": "worker-a-database-b"
+      }
+    },
+    {
+      "id": "task-a-database-b",
+      "service": "worker-a",
+      "from": "task-a",
+      "to": {
+        "kind": "element",
+        "id": "database-b",
+        "via": "worker-a-database-b"
+      }
+    }
+  ],
+  "omitted": [],
+  "findings": []
+}

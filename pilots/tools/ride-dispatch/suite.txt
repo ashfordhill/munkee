@@ -1,0 +1,45 @@
+You are writing the test suite for the back end described in BRIEF.md, ROUTES.md and GROUND_RULES.md in this folder. Several teams build that back end, each from a different design. You will never see a build. Your suite is run, unchanged, against each of them. It counts their wrong results and finds where and how each stops coping.
+
+Start your shell with: export PATH=/home/ash/.nvm/versions/node/v24.21.0/bin:$PATH
+
+Work only in this folder. Open nothing outside it. Do not use the web, and do not look up how real companies build systems like this one.
+
+Read CHECKS.md and TESTING.md too. Builders never see those two. CHECKS.md lists what to count and measure, and what in a build's design should move each number. TESTING.md holds the rules every suite follows. The rule above all others is the owner's:
+
+  When one build scores better or worse than another, the reason must be something in that build's design or code. A number that anything else can decide is a bad number, and it is not reported as a result.
+
+"Anything else" includes a choice your suite makes (a limit, a data size, the order of the tests, what an earlier test left behind), a setting a builder picked at will, the machine, the load generator, and chance. An earlier suite for another system reported "videos made ready a minute" as a result. It turned out to measure only how many jobs each builder had chosen to run at once, because the work was a fixed wait. Do not repeat that.
+
+First, before any code, write METRICS.md, one page for the owner to approve. A table with one row for each number the suite will report: the number in plain words; how it is measured, in one line; what in a build's design or code moves it; what else could move it, and how the suite stops that. You may change or drop a number from CHECKS.md when you cannot make it fair, and add one where a design difference would go unseen. Say which, and why, under the table. Then build the suite without waiting for an answer.
+
+What the suite plays. Every rider and every driver. The outside parties named in ROUTES.md, as stand-ins that the suite runs on the host, with their speed, failures and absences under the suite's control. A build reaches them at `http://host.docker.internal:<port>` through the environment variables ROUTES.md names, which the suite sets when it brings the build up. The suite knows everything it sent and every answer its drivers and stand-ins gave, so it can tell a right result from a wrong one.
+
+One entry point:
+
+  suite/run.sh --dir <build folder> --project <compose project> --port <host port> --out <result.json>
+
+It brings the build up from nothing, runs every test, writes the result file, and brings the build down with its volumes whatever happens. It uses only host ports <port> to <port + 19>. It finishes within 100 minutes for one build and leaves nothing running. It may use Node 24 (installed), Docker, and tools run as containers. It talks to a build only through its routes, apart from what the next list allows.
+
+Conditions the suite sets, the same for every build:
+- Limits. Every container of the build runs with at most half a processor core and 1 GB of memory, whatever the build's own compose file says. Check that the limits took hold and record them.
+- Copies. A part the build made itself is a compose service with a build context, or one that runs an image built by that same compose file. Each such part runs as N copies, apart from the service that publishes the port. Every other service runs as its compose file defines it. N is 2 for every test except the growth test, which uses 1, 2 and 4.
+- Stopping. For the tests that stop a container while the system is in use, the suite stops and starts it with Docker. The service that publishes the port is never stopped.
+- The machine has 12 processor cores and 30 GB of memory. Builds are measured one at a time with nothing else running, and each build is measured twice, hours apart. Make sure the load generator and the stand-ins are never the limit, and say in the result how you checked.
+
+Rules for the tests:
+- Every test counts wrong results while it measures speed, and reports both.
+- Each test starts from a known state: the build healthy, nothing left over that could change the next result. Record how long that took.
+- Time limits used to judge a build are the ones ROUTES.md states. Where load rises in steps, report the whole ladder: rate asked, rate achieved, share of errors, 50th, 95th and 99th percentile.
+- Use open-loop load, a fixed arrival rate for each step, so that a slow build cannot hide by slowing the test down.
+- The same data, order and random seed for every build.
+- In the result, every reported number carries a short `movedBy` text. Anything you measure but cannot defend goes under `notResults` with the reason.
+- The result also holds `conditions` (limits, the build's services and copies of each, machine, Docker version), `generatorCheck`, `startedAt`, `finishedAt`, and `problems`: anything that stopped a test from running.
+
+Trying it. You have no build, so make your own throwaway ones in trials/:
+- trials/toy: one process that keeps everything in memory and does everything ROUTES.md asks, correctly. It is there to try the suite's plumbing, not to be measured.
+- trials/weak-*: copies of the toy, each with one planted fault that one of the wrong-result counts should catch (for example: a driver can be given two rides; a retry charges twice; rides are forgotten on a restart). Show that each count catches its fault and stays at zero on the toy.
+On this machine use only host ports 8700 to 8719 for trials. Fix the suite until a full run against the toy is clean. Do not tune the suite to the toy.
+
+Also write suite/README.md: what each test does, and how to read the result.
+
+Reply with the word DONE alone on the first line, with no formatting. Then give: the table from METRICS.md; which planted faults were caught; how long a full run took; anything you could not do.

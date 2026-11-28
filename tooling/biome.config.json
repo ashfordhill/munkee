@@ -7,7 +7,7 @@
     "root": "."
   },
   "files": {
-    "includes": ["**", "!**/pnpm-lock.yaml"]
+    "includes": ["**", "!**/pnpm-lock.yaml", "!pilots/**"]
   },
   "formatter": {
     "indentStyle": "space",

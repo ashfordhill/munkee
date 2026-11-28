@@ -1,0 +1,36 @@
+You are writing generic guardrails for designs drawn in Munkee.
+
+Munkee is a diagram studio for the back end of a web application. Its code is in /home/ash/github/munkee, which you may read and must not change. A design is made from a fixed catalogue: tiles (services, stores, queues and so on), modules inside services, links between them, and settings on each. A design can be read as JSON, called the blueprint. Find the catalogue and the blueprint's shape in the code, mainly under studio/packages/spec.
+
+Work in this folder, /home/ash/github/munkee-pilot-lanes/guardrails. Apart from reading the Munkee repository, open nothing outside it. Do not use the web.
+
+The idea. When a design is handed to an agent that will write a build plan and the code, a diagram alone leaves out what experienced engineers would insist on. Guardrails are that missing part, as text: lessons that hold for any system drawn with these pieces. Each one attaches to a kind of piece, or to a pattern of pieces, so the right ones can be picked out for any design automatically and handed over with it. Later they will also seed tests that do not depend on the language a system is written in.
+
+You know nothing about which systems will be drawn, and you must not look for them. A guardrail may not mention a product or a line of business.
+
+The form of a guardrail. One of:
+- "When <edge case> happens, <what must happen>."
+- "Because <piece A> must <coordinate what> with <piece B>, <the behaviour>."
+
+For each guardrail give:
+- an id;
+- what it attaches to: a kind of piece, or a pattern (for example, a module that publishes to a queue inside a service that also writes a store), stated so that a script can match it on the blueprint JSON;
+- the text, with placeholders for the names of the pieces it is about;
+- why: the failure it prevents, in one sentence;
+- how it shows from outside the system: one sentence a tester could act on without seeing the code.
+
+What to cover, wherever the catalogue has a piece for it: several copies of one service running at once; a part stopping and starting; an outside party that is slow, fails or is away; a message delivered twice, late or out of order; a state change that must also send a message; timers and deadlines; a cache that goes stale; many requests for one key at the same instant; overload and bursts; a request sent twice by its caller; reads that must stay fast while writes are heavy.
+
+The bar:
+- Specific enough to change what a builder does. "Handle errors properly" is worthless.
+- No number a designer did not choose. A guardrail may say that a limit must be chosen and written down. It may not invent one.
+- Nothing about deployment, hosting or which product to use.
+- Fewer good guardrails beat many weak ones. Leave a kind of piece without one if there is nothing worth saying, and say which.
+
+Deliver, in this folder:
+- rules.json: the guardrails.
+- apply.mjs: `node apply.mjs <blueprint.json>` prints the guardrails for that design as Markdown, with the real names of its pieces, grouped by piece and then by flow where the blueprint has flows. A guardrail appears once for each place it applies, and a pattern's guardrail only where the pattern is present. `node apply.mjs <blueprint.json> --unmatched` lists the kinds in the design that no guardrail matched.
+- sample/: a small blueprint of your own, in the real format, with abstract names such as "Service A", and the output for it. Check it against the real format by reading the code, not by guessing.
+- README.md: how matching works, which kinds have no guardrail and why.
+
+Reply with the word DONE alone on the first line, with no formatting, then: how many guardrails, the patterns you matched on, and anything in the blueprint format that made matching hard.

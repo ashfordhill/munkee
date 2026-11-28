@@ -1,0 +1,24 @@
+You are reviewing the drafts for an experiment before anything is built. Revise them where they need it.
+
+Work only in this folder, /home/ash/github/munkee-pilots. Open nothing outside it. Do not use the web, and do not look up how real companies build systems like these.
+
+The experiment. Three small back-end systems (ride dispatch, card payments, social feed) will each be built several times by agents. Every build of one system gets the same brief, routes and ground rules. The builds differ only in the design help they get. Afterwards one hidden test suite is run against every build of a system. The question is whether better design help makes a measurably better build. So each pilot has to be a system where design decides the result: a poor design must show up in the numbers, and a good one must show up as better.
+
+Read README.md, GROUND_RULES.md, TESTING.md, and BRIEF.md, ROUTES.md and CHECKS.md in each of the three pilot folders. Builders see GROUND_RULES.md and a pilot's BRIEF.md and ROUTES.md. They never see CHECKS.md or TESTING.md.
+
+Look for these, and fix what you find by editing the files:
+
+1. Brief and routes that disagree, and anything in the routes that a builder or a tester could read in two ways.
+2. A rule whose right result cannot be checked from outside the system, or depends on timing or chance. Either make it checkable or say plainly which answers are allowed.
+3. Anything that needs a fixed wait standing in for work. There must be none.
+4. A demand that cannot be met in small containers on one machine, or that no build could meet in a few hours of work.
+5. A pilot where one process and one database would do well on every check. That pilot does not press on design. Say so, and strengthen what presses, keeping the rules few. A person who reads the brief should still take it in within a couple of minutes.
+6. A number in CHECKS.md that something other than a build's design or code could decide: a setting a builder picks at will, a limit the tests invent, the machine, the order of tests, chance. Fix it or remove it. Add a number where a design difference would otherwise go unseen.
+7. Any hint of architecture in what builders see. A brief says what the system must do and cope with, never how. No names of brokers, databases or patterns.
+8. Rules that are fussy without pressing on design. Cut them.
+
+Keep the shape: the same files, each brief about one page, plain words, short sentences. Keep the title line of each brief as it is, without "(draft for the owner to check)".
+
+Then write REVIEW.md: for each pilot, what you changed and why, in a few lines each, and what you left for the owner to decide. Do not build anything.
+
+Reply with the word DONE alone on the first line, with no formatting, then a short list of the changes that matter most.
