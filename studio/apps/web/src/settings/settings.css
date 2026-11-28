@@ -1,0 +1,290 @@
+.settings-view {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 16px 48px;
+  color: var(--ink);
+}
+
+.settings-title {
+  width: min(40rem, 100%);
+  margin: 0;
+  font-size: 24px;
+  font-weight: 900;
+}
+
+.settings-section {
+  width: min(40rem, 100%);
+  box-sizing: border-box;
+}
+
+.settings-section h2 {
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.settings-providers {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+/* One card per provider, as the preview's `.prov`, on the rails' and menus' --panel. */
+.settings-provider {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 13px 14px;
+  border: 2px solid var(--hairline);
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.settings-provider-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-provider-name {
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.settings-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+  font-size: 11.5px;
+  font-weight: 900;
+}
+
+.settings-status[data-ready="false"] {
+  background: var(--off-bg);
+  color: var(--off-ink);
+}
+
+.settings-status-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--plus);
+}
+
+.settings-status[data-ready="false"] .settings-status-dot {
+  background: var(--minus);
+}
+
+.settings-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.settings-key-input {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.settings-key-input .mantine-Input-input,
+.settings-key-saved {
+  height: 32px;
+  min-height: 32px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--control-line);
+  border-radius: 8px;
+  background: var(--control);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.settings-key-input .mantine-PasswordInput-innerInput::placeholder,
+.settings-key-input .mantine-TextInput-input::placeholder,
+.settings-key-input .mantine-Autocomplete-input::placeholder {
+  color: var(--ink-soft);
+}
+
+.settings-key-input .mantine-Input-input:focus-within {
+  border-color: var(--blue);
+}
+
+.settings-key-saved {
+  display: flex;
+  flex: 1 1 180px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 10px;
+  overflow: hidden;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.settings-key-dots {
+  color: var(--ink);
+  letter-spacing: 0.04em;
+}
+
+/* The custom endpoint: its name and base URL on one row, then the key's row. */
+.settings-endpoint {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.settings-endpoint-name {
+  flex: 0 1 34%;
+  min-width: 0;
+}
+
+.settings-endpoint-url {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.settings-endpoint-value {
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+}
+
+.settings-key-env {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+/* The preview's `.btn`: Save key is the yellow one, Remove reads in red. */
+.settings-button {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1.5px solid var(--control-line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.settings-button:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+
+.settings-button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.settings-button[data-tone="primary"] {
+  border-color: var(--on-yellow);
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+
+.settings-button[data-tone="danger"] {
+  color: var(--minus);
+}
+
+.settings-button:disabled {
+  cursor: progress;
+}
+
+.settings-help,
+.settings-note {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.settings-connection-help {
+  margin: 0;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--ink-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Codex's sign-in: the button row, then the sign-in page's link or why it failed. */
+.settings-login {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* The preview's `.chip`: a login waiting for the browser. */
+.settings-login-wait {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1.5px solid var(--control-line);
+  border-radius: 999px;
+  background: var(--control);
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.settings-login-fallback {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.settings-login-link {
+  overflow: hidden;
+  color: var(--blue-deep);
+  font-size: 12px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-login-link:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.settings-login-error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--minus);
+}
+
+.settings-note {
+  margin-bottom: 10px;
+}
+
+.settings-error {
+  font-size: 13px;
+  color: var(--minus);
+}
+
+.settings-view code {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}

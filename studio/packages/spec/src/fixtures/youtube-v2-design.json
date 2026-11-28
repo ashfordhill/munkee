@@ -1,0 +1,1147 @@
+{
+  "architecture": {
+    "nodes": [],
+    "relationships": [],
+    "studio": {
+      "actions": [{ "lane": "download", "name": "Watch" }, { "lane": "upload", "name": "Publish" }],
+      "componentConnections": [
+        {
+          "from": "watch-cache-reader",
+          "id": "details-cache-redis",
+          "to": { "id": "metadata-cache", "kind": "element", "via": "watch-cache" }
+        },
+        {
+          "from": "watch-details",
+          "id": "details-reader-db",
+          "to": { "id": "metadata-db", "kind": "element", "via": "watch-metadata" }
+        },
+        {
+          "from": "watch-counts",
+          "id": "count-reader-db",
+          "to": { "id": "view-counts", "kind": "element", "via": "watch-counts-read" }
+        },
+        {
+          "from": "watch-views",
+          "id": "view-publisher-events",
+          "to": { "id": "view-events", "kind": "element", "via": "watch-views-publish" }
+        },
+        {
+          "from": "counter-consumer",
+          "id": "view-consumer-events",
+          "to": { "id": "view-events", "kind": "element", "via": "views-counter" }
+        },
+        {
+          "from": "counter-writer",
+          "id": "count-writer-db",
+          "to": { "id": "view-counts", "kind": "element", "via": "counter-write" }
+        },
+        {
+          "from": "search-query",
+          "id": "video-search-index",
+          "to": { "id": "search-index", "kind": "element", "via": "search-read" }
+        },
+        {
+          "from": "upload-multipart",
+          "id": "multipart-originals",
+          "to": { "id": "originals", "kind": "element", "via": "upload-originals" }
+        },
+        {
+          "from": "upload-jobs",
+          "id": "job-publisher-queue",
+          "to": { "id": "upload-queue", "kind": "element", "via": "upload-publish" }
+        },
+        {
+          "from": "transcoder-consumer",
+          "id": "job-consumer-queue",
+          "to": { "id": "upload-queue", "kind": "element", "via": "jobs-transcoder" }
+        },
+        {
+          "from": "transcoder-encoder",
+          "id": "encoder-originals",
+          "to": { "id": "originals", "kind": "element", "via": "transcoder-read" }
+        },
+        {
+          "from": "transcoder-packager",
+          "id": "packager-transcoded",
+          "to": { "id": "transcoded", "kind": "element", "via": "transcoder-write" }
+        },
+        {
+          "from": "transcoder-thumbnails",
+          "id": "thumbnails-transcoded",
+          "to": { "id": "transcoded", "kind": "element", "via": "transcoder-write" }
+        },
+        {
+          "from": "transcoder-done",
+          "id": "done-events",
+          "to": { "id": "completion-events", "kind": "element", "via": "transcoder-publish" }
+        },
+        {
+          "from": "handler-consumer",
+          "id": "handler-consumer-events",
+          "to": { "id": "completion-events", "kind": "element", "via": "completions-handler" }
+        },
+        {
+          "from": "handler-writer",
+          "id": "video-writer-db",
+          "to": { "id": "metadata-db", "kind": "element", "via": "handler-metadata" }
+        },
+        {
+          "from": "indexer-consumer",
+          "id": "indexer-consumer-events",
+          "to": { "id": "publication-events", "kind": "element", "via": "publications-indexer" }
+        },
+        {
+          "from": "indexer-writer",
+          "id": "index-writer-search",
+          "to": { "id": "search-index", "kind": "element", "via": "indexer-write" }
+        },
+        {
+          "from": "upload-state-writer",
+          "id": "upload-state-db",
+          "to": { "id": "metadata-db", "kind": "element", "via": "upload-state" }
+        },
+        {
+          "from": "handler-publications",
+          "id": "publication-publisher-events",
+          "to": { "id": "publication-events", "kind": "element", "via": "handler-publication" }
+        },
+        {
+          "from": "upload-jobs",
+          "id": "job-outbox-db",
+          "to": { "id": "metadata-db", "kind": "element", "via": "upload-state" }
+        },
+        {
+          "from": "handler-publications",
+          "id": "publication-outbox-db",
+          "to": { "id": "metadata-db", "kind": "element", "via": "handler-metadata" }
+        }
+      ],
+      "components": [
+        {
+          "description": "Caches only positive ready-public metadata for one hour; single-flight fill, primary fallback and separately fresh counts.",
+          "host": "watch",
+          "id": "watch-cache-reader",
+          "name": "Details cache",
+          "settings": {
+            "kind": "cache-reader",
+            "l2TtlSeconds": 3601,
+            "pattern": "cache-aside",
+            "stampede": "single-flight"
+          }
+        },
+        {
+          "description": "Reads only ready-public metadata from the primary public view.",
+          "host": "watch",
+          "id": "watch-details",
+          "name": "Details reader",
+          "settings": {
+            "kind": "data-access",
+            "poolSize": 50,
+            "readRouting": "primary",
+            "statementTimeoutMs": 500
+          }
+        },
+        {
+          "description": "Reads a video's view count.",
+          "host": "watch",
+          "id": "watch-counts",
+          "name": "View count reader",
+          "settings": {
+            "kind": "data-access",
+            "poolSize": 20,
+            "readRouting": "primary",
+            "statementTimeoutMs": 500
+          }
+        },
+        {
+          "description": "Immediately confirms one ready-video played event; no SQL outbox or buffering.",
+          "host": "watch",
+          "id": "watch-views",
+          "name": "View publisher",
+          "settings": {
+            "batchSize": 1,
+            "kind": "event-publisher",
+            "lingerMs": 0,
+            "outbox": "disabled"
+          }
+        },
+        {
+          "description": "Consumes one event per callback with bounded retries.",
+          "host": "view-counter",
+          "id": "counter-consumer",
+          "name": "View consumer",
+          "settings": {
+            "batchSize": 1,
+            "concurrency": 8,
+            "kind": "event-consumer",
+            "retryLimit": 5
+          }
+        },
+        {
+          "description": "Deduplicates each event receipt and increments by one in the same transaction.",
+          "host": "view-counter",
+          "id": "counter-sum",
+          "name": "Receipt and increment",
+          "settings": { "kind": "custom" }
+        },
+        {
+          "description": "Writes private receipts/totals as counts_writer; exposes only public totals to Watch.",
+          "host": "view-counter",
+          "id": "counter-writer",
+          "name": "Count writer",
+          "settings": {
+            "kind": "data-access",
+            "poolSize": 10,
+            "readRouting": "primary",
+            "statementTimeoutMs": 2000
+          }
+        },
+        {
+          "description": "Queries the index by title, description and channel, a page at a time.",
+          "host": "search",
+          "id": "search-query",
+          "name": "Video search",
+          "settings": { "kind": "custom" }
+        },
+        {
+          "description": "Accepts only signed-in creators, by Identity's token.",
+          "host": "upload",
+          "id": "upload-auth",
+          "name": "Creator check",
+          "settings": { "credential": "jwt", "kind": "auth-guard" }
+        },
+        {
+          "description": "Starts a multipart upload, signs a URL for each part, lists the parts that arrived so the creator can resume, and completes it.",
+          "host": "upload",
+          "id": "upload-multipart",
+          "name": "Multipart uploads",
+          "settings": { "kind": "custom" }
+        },
+        {
+          "description": "Relays the stable processing job committed with pending state; confirms before marking sent.",
+          "host": "upload",
+          "id": "upload-jobs",
+          "name": "Job outbox publisher",
+          "settings": { "kind": "event-publisher", "outbox": "enabled" }
+        },
+        {
+          "description": "Takes one upload job at a time with bounded retries.",
+          "host": "transcoder",
+          "id": "transcoder-consumer",
+          "name": "Job consumer",
+          "settings": { "concurrency": 1, "kind": "event-consumer", "retryLimit": 3 }
+        },
+        {
+          "description": "Checks original size/hash then runs fixed CPU H.264/AAC 360p and 720p HLS encoding; no speculative task DAG.",
+          "host": "transcoder",
+          "id": "transcoder-encoder",
+          "name": "Segmenter and encoder",
+          "settings": { "kind": "custom" }
+        },
+        {
+          "description": "Stores the segments with an HLS playlist per rendition and one master playlist.",
+          "host": "transcoder",
+          "id": "transcoder-packager",
+          "name": "Packager",
+          "settings": { "kind": "custom" }
+        },
+        {
+          "description": "Picks frames and stores them as the video's thumbnails, at full size.",
+          "host": "transcoder",
+          "id": "transcoder-thumbnails",
+          "name": "Thumbnailer",
+          "settings": { "kind": "custom" }
+        },
+        {
+          "description": "Confirms bounded started/succeeded/failed results with stable job/attempt/type event identities; no SQL outbox.",
+          "host": "transcoder",
+          "id": "transcoder-done",
+          "name": "Processing result publisher",
+          "settings": { "kind": "event-publisher", "outbox": "disabled" }
+        },
+        {
+          "description": "Consumes processing results; inbox receipt, conditional transition and publication intent commit before ack.",
+          "host": "completion-handler",
+          "id": "handler-consumer",
+          "name": "Processing consumer",
+          "settings": { "concurrency": 4, "kind": "event-consumer", "retryLimit": 10 }
+        },
+        {
+          "description": "Reads and conditionally transitions private Video state; writes inbox and committed-ready publication outbox atomically.",
+          "host": "completion-handler",
+          "id": "handler-writer",
+          "name": "Lifecycle writer",
+          "settings": {
+            "kind": "data-access",
+            "poolSize": 10,
+            "readRouting": "primary",
+            "statementTimeoutMs": 2000
+          }
+        },
+        {
+          "description": "Consumes committed VideoPublished events only, with bounded retries.",
+          "host": "search-indexer",
+          "id": "indexer-consumer",
+          "name": "Publication consumer",
+          "settings": {
+            "batchSize": 1,
+            "concurrency": 4,
+            "kind": "event-consumer",
+            "retryLimit": 5
+          }
+        },
+        {
+          "description": "Adds the playable video's title, description and channel to the search index.",
+          "host": "search-indexer",
+          "id": "indexer-writer",
+          "name": "Index writer",
+          "settings": { "kind": "custom" }
+        },
+        {
+          "description": "Video runtime metadata_upload credential; allocates private upload state and commits verified pending plus job outbox. No owner password.",
+          "host": "upload",
+          "id": "upload-state-writer",
+          "name": "Upload state writer",
+          "settings": {
+            "kind": "data-access",
+            "poolSize": 10,
+            "readRouting": "primary",
+            "statementTimeoutMs": 2000
+          }
+        },
+        {
+          "description": "Relays only publication-events rows from committed ready state; confirms before marking sent, duplicate delivery permitted.",
+          "host": "completion-handler",
+          "id": "handler-publications",
+          "name": "Publication outbox publisher",
+          "settings": { "kind": "event-publisher", "outbox": "enabled" }
+        }
+      ],
+      "connections": [
+        { "connection": "watch-cache", "settings": {} },
+        { "connection": "watch-metadata", "settings": {} },
+        { "connection": "watch-counts-read", "settings": {} },
+        { "connection": "watch-views-publish", "settings": { "channelUse": "publish" } },
+        { "connection": "views-counter", "settings": { "channelUse": "consume" } },
+        { "connection": "counter-write", "settings": {} },
+        { "connection": "search-read", "settings": {} },
+        { "connection": "cdn-transcoded", "settings": {} },
+        { "connection": "upload-publish", "settings": { "channelUse": "publish" } },
+        { "connection": "upload-originals", "settings": {} },
+        { "connection": "jobs-transcoder", "settings": { "channelUse": "consume" } },
+        { "connection": "transcoder-read", "settings": {} },
+        { "connection": "transcoder-write", "settings": {} },
+        { "connection": "transcoder-publish", "settings": { "channelUse": "publish" } },
+        { "connection": "completions-handler", "settings": { "channelUse": "consume" } },
+        { "connection": "handler-metadata", "settings": {} },
+        { "connection": "indexer-write", "settings": {} },
+        { "connection": "upload-state", "settings": {} },
+        { "connection": "handler-publication", "settings": { "channelUse": "publish" } },
+        { "connection": "publications-indexer", "settings": { "channelUse": "consume" } }
+      ],
+      "elements": [
+        {
+          "definition": { "id": "studio-service", "version": "1.0.0" },
+          "element": "watch",
+          "settings": {
+            "concurrencyLimit": 2000,
+            "execution": "docker",
+            "exposure": "public",
+            "kind": "service",
+            "language": "typescript",
+            "maxReplicas": 1,
+            "minReplicas": 1,
+            "requestTimeoutMs": 1000
+          }
+        },
+        {
+          "definition": { "id": "studio-cache", "version": "1.0.0" },
+          "element": "metadata-cache",
+          "owner": { "id": "watch", "kind": "element" },
+          "settings": {
+            "engine": "redis-compatible",
+            "eviction": "lru",
+            "kind": "cache",
+            "provider": "self-hosted",
+            "topology": "standalone",
+            "ttlSeconds": 3601
+          }
+        },
+        {
+          "definition": { "id": "studio-database", "version": "1.0.0" },
+          "element": "metadata-db",
+          "owner": { "id": "completion-handler", "kind": "element" },
+          "settings": {
+            "engine": "postgresql",
+            "kind": "database",
+            "provider": "self-hosted",
+            "readReplicas": 0
+          }
+        },
+        {
+          "definition": { "id": "studio-database", "version": "1.0.0" },
+          "element": "view-counts",
+          "owner": { "id": "view-counter", "kind": "element" },
+          "settings": {
+            "engine": "postgresql",
+            "kind": "database",
+            "provider": "self-hosted",
+            "readReplicas": 0
+          }
+        },
+        {
+          "definition": { "id": "studio-queue", "version": "1.0.0" },
+          "element": "view-events",
+          "owner": { "id": "watch", "kind": "element" },
+          "settings": { "kind": "queue", "mode": "topic", "provider": "self-hosted" }
+        },
+        {
+          "definition": { "id": "studio-worker", "version": "1.0.0" },
+          "element": "view-counter",
+          "settings": {
+            "concurrency": 8,
+            "execution": "docker",
+            "kind": "worker",
+            "language": "typescript",
+            "maxReplicas": 1,
+            "minReplicas": 1
+          }
+        },
+        {
+          "definition": { "id": "studio-service", "version": "1.0.0" },
+          "element": "search",
+          "settings": {
+            "concurrencyLimit": 1000,
+            "execution": "docker",
+            "exposure": "public",
+            "kind": "service",
+            "language": "typescript",
+            "maxReplicas": 1,
+            "minReplicas": 1,
+            "requestTimeoutMs": 1000
+          }
+        },
+        {
+          "definition": { "id": "studio-search", "version": "1.0.0" },
+          "element": "search-index",
+          "owner": { "id": "search-indexer", "kind": "element" },
+          "settings": { "engine": "opensearch", "kind": "search", "provider": "self-hosted" }
+        },
+        {
+          "definition": { "id": "studio-cdn", "version": "1.0.0" },
+          "element": "video-cdn",
+          "settings": {
+            "imageResizing": "disabled",
+            "kind": "cdn",
+            "origin": "transcoded",
+            "provider": "external"
+          }
+        },
+        {
+          "definition": { "id": "studio-object-store", "version": "1.0.0" },
+          "element": "transcoded",
+          "owner": { "id": "transcoder", "kind": "element" },
+          "settings": { "access": "public", "kind": "object-store", "provider": "self-hosted" }
+        },
+        {
+          "definition": { "id": "studio-identity", "version": "1.0.0" },
+          "element": "identity",
+          "settings": {
+            "execution": "docker",
+            "exposure": "public",
+            "kind": "identity",
+            "language": "typescript",
+            "maxReplicas": 1,
+            "minReplicas": 1,
+            "provider": "oidc"
+          }
+        },
+        {
+          "definition": { "id": "studio-uploads", "version": "1.0.0" },
+          "element": "upload",
+          "settings": {
+            "concurrencyLimit": 500,
+            "execution": "docker",
+            "exposure": "public",
+            "kind": "uploads",
+            "language": "typescript",
+            "maxReplicas": 1,
+            "minReplicas": 1,
+            "requestTimeoutMs": 5000,
+            "transfer": "signed-url"
+          }
+        },
+        {
+          "definition": { "id": "studio-object-store", "version": "1.0.0" },
+          "element": "originals",
+          "owner": { "id": "upload", "kind": "element" },
+          "settings": { "access": "private", "kind": "object-store", "provider": "self-hosted" }
+        },
+        {
+          "definition": { "id": "studio-queue", "version": "1.0.0" },
+          "element": "upload-queue",
+          "owner": { "id": "upload", "kind": "element" },
+          "settings": { "kind": "queue", "mode": "work-queue", "provider": "self-hosted" }
+        },
+        {
+          "definition": { "id": "studio-worker", "version": "1.0.0" },
+          "element": "transcoder",
+          "settings": {
+            "concurrency": 1,
+            "execution": "docker",
+            "kind": "worker",
+            "language": "typescript",
+            "maxReplicas": 1,
+            "minReplicas": 1
+          }
+        },
+        {
+          "definition": { "id": "studio-queue", "version": "1.0.0" },
+          "element": "completion-events",
+          "owner": { "id": "transcoder", "kind": "element" },
+          "settings": { "kind": "queue", "mode": "topic", "provider": "self-hosted" }
+        },
+        {
+          "definition": { "id": "studio-worker", "version": "1.0.0" },
+          "element": "completion-handler",
+          "settings": {
+            "concurrency": 4,
+            "execution": "docker",
+            "kind": "worker",
+            "language": "typescript",
+            "maxReplicas": 1,
+            "minReplicas": 1
+          }
+        },
+        {
+          "definition": { "id": "studio-worker", "version": "1.0.0" },
+          "element": "search-indexer",
+          "settings": {
+            "concurrency": 4,
+            "execution": "docker",
+            "kind": "worker",
+            "language": "typescript",
+            "maxReplicas": 1,
+            "minReplicas": 1
+          }
+        },
+        {
+          "definition": { "id": "studio-queue", "version": "1.0.0" },
+          "element": "publication-events",
+          "owner": { "id": "completion-handler", "kind": "element" },
+          "settings": { "kind": "queue", "mode": "topic", "provider": "self-hosted" }
+        }
+      ],
+      "entries": [
+        { "element": "watch", "id": "download-watch", "lane": "download" },
+        { "element": "search", "id": "download-search", "lane": "download" },
+        { "element": "video-cdn", "id": "download-video-cdn", "lane": "download" },
+        { "element": "identity", "id": "upload-identity", "lane": "upload" },
+        { "element": "upload", "id": "upload-service", "lane": "upload" }
+      ],
+      "origin": {
+        "example": { "id": "studio-youtube", "version": "2.1.0" },
+        "goalManifestSha256": "4e8ea30c860ba3b1fa32e75ec6f293e2d65ba6646248425427012053785de312"
+      },
+      "packages": [],
+      "version": 1
+    },
+    "system": {
+      "description": "Creators upload videos that are transcoded for streaming; viewers find them by search, watch them at a bitrate that suits their connection and see how many times each was viewed.",
+      "name": "YouTube"
+    }
+  },
+  "connections": [
+    {
+      "from": { "element": "watch" },
+      "id": "watch-cache",
+      "kind": "uses-database",
+      "planned": {
+        "interaction": "Request / response",
+        "label": "Reads video details, fills on miss",
+        "protocol": "Redis",
+        "security": "Private network"
+      },
+      "to": { "element": "metadata-cache" }
+    },
+    {
+      "from": { "element": "watch" },
+      "id": "watch-metadata",
+      "kind": "uses-database",
+      "planned": {
+        "interaction": "Request / response",
+        "label": "Reads ready-public view on miss",
+        "protocol": "SQL",
+        "security": "Private network"
+      },
+      "to": { "element": "metadata-db" }
+    },
+    {
+      "from": { "element": "watch" },
+      "id": "watch-counts-read",
+      "kind": "uses-database",
+      "planned": {
+        "interaction": "Request / response",
+        "label": "Reads view counts",
+        "protocol": "SQL",
+        "security": "Private network"
+      },
+      "to": { "element": "view-counts" }
+    },
+    {
+      "from": { "element": "watch" },
+      "id": "watch-views-publish",
+      "kind": "depends-on",
+      "planned": {
+        "interaction": "Asynchronous",
+        "label": "Publishes views",
+        "protocol": "Messaging",
+        "security": "Private network"
+      },
+      "to": { "element": "view-events" }
+    },
+    {
+      "from": { "element": "view-events" },
+      "id": "views-counter",
+      "kind": "depends-on",
+      "planned": {
+        "interaction": "Asynchronous",
+        "label": "Delivers views",
+        "protocol": "Messaging",
+        "security": "Private network"
+      },
+      "to": { "element": "view-counter" }
+    },
+    {
+      "from": { "element": "view-counter" },
+      "id": "counter-write",
+      "kind": "uses-database",
+      "planned": {
+        "interaction": "Request / response",
+        "label": "Deduplicates and increments each view",
+        "protocol": "SQL",
+        "security": "Private network"
+      },
+      "to": { "element": "view-counts" }
+    },
+    {
+      "from": { "element": "search" },
+      "id": "search-read",
+      "kind": "depends-on",
+      "planned": {
+        "interaction": "Request / response",
+        "label": "Searches videos",
+        "protocol": "HTTP",
+        "security": "Private network"
+      },
+      "to": { "element": "search-index" }
+    },
+    {
+      "from": { "element": "video-cdn" },
+      "id": "cdn-transcoded",
+      "kind": "depends-on",
+      "planned": {
+        "interaction": "Request / response",
+        "label": "Reads segments and thumbnails",
+        "protocol": "HTTP",
+        "security": "Private network"
+      },
+      "to": { "element": "transcoded" }
+    },
+    {
+      "from": { "element": "upload" },
+      "id": "upload-publish",
+      "kind": "depends-on",
+      "planned": {
+        "interaction": "Asynchronous",
+        "label": "Publishes upload jobs",
+        "protocol": "Messaging",
+        "security": "Private network"
+      },
+      "to": { "element": "upload-queue" }
+    },
+    {
+      "from": { "element": "upload" },
+      "id": "upload-originals",
+      "kind": "depends-on",
+      "planned": {
+        "interaction": "Request / response",
+        "label": "Starts, signs and completes uploads",
+        "protocol": "HTTP",
+        "security": "Private network"
+      },
+      "to": { "element": "originals" }
+    },
+    {
+      "from": { "element": "upload-queue" },
+      "id": "jobs-transcoder",
+      "kind": "depends-on",
+      "planned": {
+        "interaction": "Asynchronous",
+        "label": "Delivers upload jobs",
+        "protocol": "Messaging",
+        "security": "Private network"
+      },
+      "to": { "element": "transcoder" }
+    },
+    {
+      "from": { "element": "transcoder" },
+      "id": "transcoder-read",
+      "kind": "depends-on",
+      "planned": {
+        "interaction": "Request / response",
+        "label": "Reads originals",
+        "protocol": "HTTP",
+        "security": "Private network"
+      },
+      "to": { "element": "originals" }
+    },
+    {
+      "from": { "element": "transcoder" },
+      "id": "transcoder-write",
+      "kind": "depends-on",
+      "planned": {
+        "interaction": "Request / response",
+        "label": "Stores segments, playlists and thumbnails",
+        "protocol": "HTTP",
+        "security": "Private network"
+      },
+      "to": { "element": "transcoded" }
+    },
+    {
+      "from": { "element": "transcoder" },
+      "id": "transcoder-publish",
+      "kind": "depends-on",
+      "planned": {
+        "interaction": "Asynchronous",
+        "label": "Publishes processing results",
+        "protocol": "Messaging",
+        "security": "Private network"
+      },
+      "to": { "element": "completion-events" }
+    },
+    {
+      "from": { "element": "completion-events" },
+      "id": "completions-handler",
+      "kind": "depends-on",
+      "planned": {
+        "interaction": "Asynchronous",
+        "label": "Delivers processing results",
+        "protocol": "Messaging",
+        "security": "Private network"
+      },
+      "to": { "element": "completion-handler" }
+    },
+    {
+      "from": { "element": "completion-handler" },
+      "id": "handler-metadata",
+      "kind": "uses-database",
+      "planned": {
+        "interaction": "Request / response",
+        "label": "Transitions lifecycle and records publication intent",
+        "protocol": "SQL",
+        "security": "Private network"
+      },
+      "to": { "element": "metadata-db" }
+    },
+    {
+      "from": { "element": "search-indexer" },
+      "id": "indexer-write",
+      "kind": "depends-on",
+      "planned": {
+        "interaction": "Request / response",
+        "label": "Indexes playable videos",
+        "protocol": "HTTP",
+        "security": "Private network"
+      },
+      "to": { "element": "search-index" }
+    },
+    {
+      "from": { "element": "upload" },
+      "id": "upload-state",
+      "kind": "uses-database",
+      "planned": {
+        "interaction": "Request / response",
+        "label": "Reads and writes owned upload/lifecycle state",
+        "protocol": "SQL",
+        "security": "Private network"
+      },
+      "to": { "element": "metadata-db" }
+    },
+    {
+      "from": { "element": "completion-handler" },
+      "id": "handler-publication",
+      "kind": "depends-on",
+      "planned": {
+        "interaction": "Asynchronous",
+        "label": "Publishes committed ready videos",
+        "protocol": "Messaging",
+        "security": "Private network"
+      },
+      "to": { "element": "publication-events" }
+    },
+    {
+      "from": { "element": "publication-events" },
+      "id": "publications-indexer",
+      "kind": "depends-on",
+      "planned": {
+        "interaction": "Asynchronous",
+        "label": "Delivers committed publications",
+        "protocol": "Messaging",
+        "security": "Private network"
+      },
+      "to": { "element": "search-indexer" }
+    }
+  ],
+  "elements": [
+    {
+      "classification": { "kind": "Application" },
+      "description": "Gives the player a video's details, playlist and view count, and records each view.",
+      "id": "watch",
+      "name": "Watch API"
+    },
+    {
+      "classification": { "kind": "Data store" },
+      "description": "Videos' details by video ID, filled by the Watch API on a miss and kept an hour.",
+      "id": "metadata-cache",
+      "name": "Metadata cache"
+    },
+    {
+      "classification": { "kind": "Data store" },
+      "description": "Private Video lifecycle, uploads, processing inbox and job/publication outbox. Watch reads only the ready-public view; runtime writer roles are explicit and owners are migration-only.",
+      "id": "metadata-db",
+      "name": "Metadata database"
+    },
+    {
+      "classification": { "kind": "Data store" },
+      "description": "Private receipt deduplication and immediate asynchronous transactional increments. Watch reads only public totals.",
+      "id": "view-counts",
+      "name": "View counts"
+    },
+    {
+      "classification": { "kind": "Data store" },
+      "description": "Views, from the Watch API to the View counter, keyed by video.",
+      "id": "view-events",
+      "name": "View events"
+    },
+    {
+      "classification": { "kind": "Application" },
+      "description": "Deduplicates each accepted played event and increments its video total in one transaction, without buffering.",
+      "id": "view-counter",
+      "name": "View counter"
+    },
+    {
+      "classification": { "kind": "Application" },
+      "description": "Finds videos by title, description and channel.",
+      "id": "search",
+      "name": "Search API"
+    },
+    {
+      "classification": { "kind": "Data store" },
+      "description": "Playable videos by title, description and channel.",
+      "id": "search-index",
+      "name": "Search index"
+    },
+    {
+      "classification": { "kind": "External system" },
+      "description": "Local reverse proxy/cache serving video segments, playlists and full-size thumbnails from Transcoded videos. This local substitute is not a globally distributed CDN; thumbnail resizing is disabled.",
+      "id": "video-cdn",
+      "name": "Local video edge"
+    },
+    {
+      "classification": { "kind": "Data store" },
+      "description": "Each video's segments at every resolution, its HLS playlists and its thumbnails.",
+      "id": "transcoded",
+      "name": "Transcoded videos"
+    },
+    {
+      "classification": { "kind": "Application" },
+      "description": "Signs creators and viewers in and issues the tokens the services verify.",
+      "id": "identity",
+      "name": "Identity"
+    },
+    {
+      "classification": { "kind": "Application" },
+      "description": "Creator-authorized resumable uploads and private status. Video authority allocates lifecycle state and commits pending plus one processing-job outbox intent after verified object completion.",
+      "id": "upload",
+      "name": "Upload API"
+    },
+    {
+      "classification": { "kind": "Data store" },
+      "description": "Each video as the creator uploaded it, kept to transcode again.",
+      "id": "originals",
+      "name": "Original videos"
+    },
+    {
+      "classification": { "kind": "Data store" },
+      "description": "Stable video/job/logical-attempt identities and private original fingerprint, committed with pending state through Upload outbox; no user text is trusted from worker results.",
+      "id": "upload-queue",
+      "name": "Upload jobs"
+    },
+    {
+      "classification": { "kind": "Application" },
+      "description": "Media worker with no SQL credential. Checks the original fingerprint, runs a fixed CPU 360p/720p HLS ladder and thumbnail, then confirms started/succeeded/failed processing events.",
+      "id": "transcoder",
+      "name": "Transcoder"
+    },
+    {
+      "classification": { "kind": "Data store" },
+      "description": "Started, succeeded or failed results from Transcoder to Video lifecycle only; runtime processing-events. Results do not authorize search publication.",
+      "id": "completion-events",
+      "name": "Processing events"
+    },
+    {
+      "classification": { "kind": "Application" },
+      "description": "Video authority consumes processing events, conditionally records lifecycle state and commits ready plus publication outbox together. Fixed deadlines fail overdue jobs; terminal states never reopen.",
+      "id": "completion-handler",
+      "name": "Video lifecycle worker"
+    },
+    {
+      "classification": { "kind": "Application" },
+      "description": "Discovery projection consumes committed VideoPublished events and indexes ready-public videos with monotonic publication versions.",
+      "id": "search-indexer",
+      "name": "Search indexer"
+    },
+    {
+      "classification": { "kind": "Data store" },
+      "description": "Committed ready-public VideoPublished projection, sent by lifecycle outbox after the owner transaction; runtime publication-events feeds only Search indexer.",
+      "id": "publication-events",
+      "name": "Publication events"
+    }
+  ],
+  "generation": {
+    "preset": {
+      "id": "youtube-core",
+      "sha256": "d4c66f03133f8f27de09e94b879b5f731dba42c988ef6dddb04a91da25718ad5",
+      "version": "0.1.0"
+    },
+    "runtime": {
+      "id": "local-runtime",
+      "sha256": "71dcdadd55b30121d87b5fbf89c77494ac56146bd6333a22e473c3ff4555eaec",
+      "version": "0.1.0"
+    },
+    "selections": [
+      {
+        "binding": {
+          "identity": { "element": "identity", "guard": "upload-auth" },
+          "jobs": { "connection": "upload-publish", "resource": "upload-queue" },
+          "kind": "owned-multipart",
+          "objects": { "connection": "upload-originals", "resource": "originals" },
+          "state": { "connection": "upload-state", "resource": "metadata-db" }
+        },
+        "id": "owned-upload",
+        "target": { "element": "upload", "kind": "element" },
+        "template": {
+          "id": "owned-multipart",
+          "sha256": "c5c035bbf4f6a75edb612506f8d26aca03e90df528647f999362a97142e3b2c7",
+          "version": "0.1.0"
+        }
+      },
+      {
+        "binding": {
+          "kind": "asset-lifecycle",
+          "publication": { "connection": "handler-publication", "resource": "publication-events" },
+          "results": { "connection": "completions-handler", "resource": "completion-events" },
+          "state": { "connection": "handler-metadata", "resource": "metadata-db" },
+          "upload": "owned-upload"
+        },
+        "id": "lifecycle",
+        "target": { "element": "completion-handler", "kind": "element" },
+        "template": {
+          "id": "asset-lifecycle",
+          "sha256": "01f968341b295c089bc200a0528559d5d4522fcf0dd76fbcd7929340c5d0d186",
+          "version": "0.1.0"
+        }
+      },
+      {
+        "binding": {
+          "jobs": { "connection": "jobs-transcoder", "resource": "upload-queue" },
+          "kind": "video-hls",
+          "originals": { "connection": "transcoder-read", "resource": "originals" },
+          "outputs": { "connection": "transcoder-write", "resource": "transcoded" },
+          "results": { "connection": "transcoder-publish", "resource": "completion-events" }
+        },
+        "id": "hls",
+        "target": { "element": "transcoder", "kind": "element" },
+        "template": {
+          "id": "video-hls",
+          "sha256": "4af9b570774b6d4c590806b3fd66fe0492dc18651d73c464544f26a78340acdb",
+          "version": "0.1.0"
+        }
+      },
+      {
+        "binding": {
+          "cache": { "connection": "watch-cache", "resource": "metadata-cache" },
+          "kind": "positive-cache-read",
+          "source": { "connection": "watch-metadata", "resource": "metadata-db" }
+        },
+        "id": "ready-reader",
+        "target": { "element": "watch", "kind": "element" },
+        "template": {
+          "id": "positive-cache-read",
+          "sha256": "0b72d5a1dfb6789a7f46932f4faf9f11e2fb8e8baac03e02c2989271463c274c",
+          "version": "0.1.0"
+        }
+      },
+      {
+        "binding": {
+          "events": { "connection": "views-counter", "resource": "view-events" },
+          "kind": "event-counter",
+          "state": { "connection": "counter-write", "resource": "view-counts" }
+        },
+        "id": "counter",
+        "target": { "element": "view-counter", "kind": "element" },
+        "template": {
+          "id": "event-counter",
+          "sha256": "ecd5f9cc6abcee0fa0c73dfc2422550ee19c6676f0e09b20ef1e4ab3e17e1635",
+          "version": "0.1.0"
+        }
+      },
+      {
+        "binding": {
+          "events": { "connection": "publications-indexer", "resource": "publication-events" },
+          "index": { "connection": "indexer-write", "resource": "search-index" },
+          "kind": "search-projection"
+        },
+        "id": "projection",
+        "target": { "element": "search-indexer", "kind": "element" },
+        "template": {
+          "id": "search-projection",
+          "sha256": "5e81e6a9752692577618d092e301b79aa6131679605e8cccf409cf26d2616ae3",
+          "version": "0.1.0"
+        }
+      },
+      {
+        "binding": {
+          "index": { "connection": "search-read", "resource": "search-index" },
+          "kind": "search-query"
+        },
+        "id": "query",
+        "target": { "element": "search", "kind": "element" },
+        "template": {
+          "id": "search-query",
+          "sha256": "013de6d4c984a46be6ee1b26ad43ce240b42cd9fe96dbe086f72749e63abb624",
+          "version": "0.1.0"
+        }
+      },
+      {
+        "binding": { "kind": "youtube-upload", "lifecycle": "lifecycle", "upload": "owned-upload" },
+        "id": "upload-api",
+        "target": { "element": "upload", "kind": "element" },
+        "template": {
+          "id": "youtube-upload",
+          "sha256": "6af0ec7de3d2c6b9571d2a09e8b04db65b86fde110d3717fc7df57a873915ddb",
+          "version": "0.1.0"
+        }
+      },
+      {
+        "binding": {
+          "counts": { "connection": "watch-counts-read", "resource": "view-counts" },
+          "events": { "connection": "watch-views-publish", "resource": "view-events" },
+          "kind": "youtube-watch",
+          "reader": "ready-reader"
+        },
+        "id": "watch-api",
+        "target": { "element": "watch", "kind": "element" },
+        "template": {
+          "id": "youtube-watch",
+          "sha256": "4f1ce70fef43c19310fa49377ee47698df6134cbf81d78fab076508df3c062bb",
+          "version": "0.1.0"
+        }
+      },
+      {
+        "binding": { "kind": "youtube-search", "query": "query" },
+        "id": "search-api",
+        "target": { "element": "search", "kind": "element" },
+        "template": {
+          "id": "youtube-search",
+          "sha256": "6b8073708255beba56cf3e81d217d011204b0a1d8820a9cab4993009f20ecb1e",
+          "version": "0.1.0"
+        }
+      }
+    ],
+    "version": 1
+  },
+  "ownership": {
+    "dependencies": [
+      { "access": "read-write", "connection": "upload-state" },
+      { "access": "read-write", "connection": "handler-metadata" },
+      { "access": "read", "connection": "watch-metadata" },
+      { "access": "read-write", "connection": "upload-originals" },
+      { "access": "read", "connection": "transcoder-read" },
+      { "access": "read-write", "connection": "transcoder-write" },
+      { "access": "read-write", "connection": "watch-cache" },
+      { "access": "read-write", "connection": "counter-write" },
+      { "access": "read", "connection": "watch-counts-read" },
+      { "access": "read-write", "connection": "indexer-write" },
+      { "access": "read", "connection": "search-read" }
+    ],
+    "grants": [
+      { "access": "read-write", "resource": "metadata-db", "role": "upload" },
+      { "access": "read-write", "resource": "metadata-db", "role": "completion-handler" },
+      {
+        "access": "read",
+        "boundary": "published-read",
+        "resource": "metadata-db",
+        "role": "watch"
+      },
+      { "access": "read-write", "resource": "originals", "role": "upload" },
+      {
+        "access": "read",
+        "boundary": "published-read",
+        "resource": "originals",
+        "role": "transcoder"
+      },
+      { "access": "read-write", "resource": "transcoded", "role": "transcoder" },
+      { "access": "read-write", "resource": "metadata-cache", "role": "watch" },
+      { "access": "read-write", "resource": "view-counts", "role": "view-counter" },
+      {
+        "access": "read",
+        "boundary": "published-read",
+        "resource": "view-counts",
+        "role": "watch"
+      },
+      { "access": "read-write", "resource": "search-index", "role": "search-indexer" },
+      { "access": "read", "resource": "search-index", "role": "search" }
+    ],
+    "owners": [
+      { "id": "video", "name": "Video" },
+      { "id": "media", "name": "Media" },
+      { "id": "watch-owner", "name": "Watch" },
+      { "id": "discovery", "name": "Discovery" },
+      { "id": "counts", "name": "Counts" },
+      { "id": "identity-owner", "name": "Identity" }
+    ],
+    "resources": [
+      { "authority": "video", "element": "metadata-db", "kind": "source" },
+      { "authority": "video", "element": "originals", "kind": "source" },
+      { "authority": "media", "element": "transcoded", "kind": "source" },
+      {
+        "authority": "watch-owner",
+        "element": "metadata-cache",
+        "kind": "projection",
+        "source": "metadata-db"
+      },
+      { "authority": "counts", "element": "view-counts", "kind": "source" },
+      {
+        "authority": "discovery",
+        "element": "search-index",
+        "kind": "projection",
+        "source": "metadata-db"
+      }
+    ],
+    "roles": [
+      { "element": "upload", "kind": "api", "owner": "video" },
+      { "element": "completion-handler", "kind": "worker", "owner": "video" },
+      { "element": "transcoder", "kind": "worker", "owner": "media" },
+      { "element": "watch", "kind": "api", "owner": "watch-owner" },
+      { "element": "search", "kind": "api", "owner": "discovery" },
+      { "element": "search-indexer", "kind": "worker", "owner": "discovery" },
+      { "element": "view-counter", "kind": "worker", "owner": "counts" },
+      { "element": "identity", "kind": "api", "owner": "identity-owner" }
+    ]
+  },
+  "revision": 2,
+  "schemaVersion": 3,
+  "scope": { "customRequirements": [], "profile": null, "requirements": [] }
+}

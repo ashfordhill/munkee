@@ -1,0 +1,580 @@
+/* Ported from automation-illustrator src/board/Board.css and the board rules of
+   src/app/styles/tokens.css (0803c4a).
+   The theme is a set of --board-* variables with automation-illustrator's light values as
+   defaults. `:where()` keeps the defaults at zero specificity, so an app sets its own on `.board`
+   and `.board-overlay` (the pull layer, which lives on <body>), light and dark, without fighting
+   the order of stylesheets. */
+:where(.board, .board-overlay) {
+  --board-paper: #e8f4fa;
+  --board-dot: #aabec8;
+  --board-line: #123a50;
+  --board-wire-ink: #071c28;
+  --board-ink: #071c28;
+  --board-tile: #f7fcfe;
+  /* Panels over the board: the removal HUD and the line chooser. */
+  --board-panel: #f7fcfe;
+  --board-shadow: rgba(7, 28, 40, 0.16);
+  --board-select: #1a8fd4;
+  --board-plus: #1e8a62;
+  --board-link: color-mix(in srgb, #1db8a8 55%, color-mix(in srgb, #e8f4fa 88%, #0c3349));
+  /* Pull tabs: glyph ink on the plus and link fills, size and how far they peek off the tile. */
+  --board-plus-ink: #f4fff6;
+  --board-link-ink: #071c28;
+  --board-tab-size: 40px;
+  --board-tab-peek: 18px;
+  --board-scrim: rgba(7, 28, 40, 0.38);
+  --board-refuse: #b23a30;
+  /* The removal red (the dashed ring on tiles a removal takes), a deeper shade and its ink, which
+     a caller's confirm button may use. */
+  --board-remove: #c4453a;
+  --board-remove-active: #9e3229;
+  --board-remove-ink: #fff5f5;
+  /* Windows has no native grab cursor; a white hand with a black outline matches the OS pointer. */
+  --board-grab-cursor:
+    url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath fill='%23fff' stroke='%23fff' stroke-width='3.25' stroke-linejoin='round' stroke-linecap='round' d='M8.2 16.2V8.6a1.85 1.85 0 0 1 3.7 0v5.6h.35V6.8a1.85 1.85 0 0 1 3.7 0v7.4h.35V8.2a1.75 1.75 0 0 1 3.5 0v6.8h.3v-4.4a1.6 1.6 0 0 1 3.2 0v7.8a5.5 5.5 0 0 1-5.5 5.5h-3.6A5.5 5.5 0 0 1 8.2 19.6v-2.2c-1.6-.5-3.2-1.5-3.8-2.1a1.7 1.7 0 0 1 2.35-2.45c.7.55 1.7 1.4 2.65 1.95z'/%3E%3Cpath fill='%23fff' stroke='%23111' stroke-width='1.35' stroke-linejoin='round' stroke-linecap='round' d='M8.2 16.2V8.6a1.85 1.85 0 0 1 3.7 0v5.6h.35V6.8a1.85 1.85 0 0 1 3.7 0v7.4h.35V8.2a1.75 1.75 0 0 1 3.5 0v6.8h.3v-4.4a1.6 1.6 0 0 1 3.2 0v7.8a5.5 5.5 0 0 1-5.5 5.5h-3.6A5.5 5.5 0 0 1 8.2 19.6v-2.2c-1.6-.5-3.2-1.5-3.8-2.1a1.7 1.7 0 0 1 2.35-2.45c.7.55 1.7 1.4 2.65 1.95z'/%3E%3C/svg%3E")
+    12 9,
+    grab;
+  --board-grabbing-cursor:
+    url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath fill='%23fff' stroke='%23fff' stroke-width='3.25' stroke-linejoin='round' stroke-linecap='round' d='M8.2 16.2V8.6a1.85 1.85 0 0 1 3.7 0v5.6h.35V6.8a1.85 1.85 0 0 1 3.7 0v7.4h.35V8.2a1.75 1.75 0 0 1 3.5 0v6.8h.3v-4.4a1.6 1.6 0 0 1 3.2 0v7.8a5.5 5.5 0 0 1-5.5 5.5h-3.6A5.5 5.5 0 0 1 8.2 19.6v-2.2c-1.6-.5-3.2-1.5-3.8-2.1a1.7 1.7 0 0 1 2.35-2.45c.7.55 1.7 1.4 2.65 1.95z'/%3E%3Cpath fill='%23fff' stroke='%23111' stroke-width='1.35' stroke-linejoin='round' stroke-linecap='round' d='M8.2 16.2V8.6a1.85 1.85 0 0 1 3.7 0v5.6h.35V6.8a1.85 1.85 0 0 1 3.7 0v7.4h.35V8.2a1.75 1.75 0 0 1 3.5 0v6.8h.3v-4.4a1.6 1.6 0 0 1 3.2 0v7.8a5.5 5.5 0 0 1-5.5 5.5h-3.6A5.5 5.5 0 0 1 8.2 19.6v-2.2c-1.6-.5-3.2-1.5-3.8-2.1a1.7 1.7 0 0 1 2.35-2.45c.7.55 1.7 1.4 2.65 1.95z'/%3E%3C/svg%3E")
+    12 9,
+    grabbing;
+}
+
+/* `--board-zoom` follows the camera (set on the host); `--board-handle-hit` is the smallest hit
+   area an end's handle keeps on screen, whatever the zoom (Board.tsx, Hit areas). */
+.board {
+  --board-zoom: 1;
+  --board-handle-hit: 16px;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--board-paper);
+  color: var(--board-ink);
+}
+
+.board .react-flow__pane {
+  cursor: var(--board-grab-cursor);
+}
+
+.board .react-flow__pane.dragging {
+  cursor: var(--board-grabbing-cursor);
+}
+
+/* A tile takes the arrow, not a hand: the hand is for the paper (it pans). */
+.board .react-flow__node {
+  cursor: default;
+  overflow: visible;
+}
+
+/* Nothing to draw until the first layout and its camera land. */
+.board[data-layout="initial"] .react-flow__viewport,
+.board[data-board="loading"] .react-flow__viewport,
+.board[data-board="loading"] .react-flow__edgelabel-renderer {
+  visibility: hidden;
+}
+
+.board-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  font-weight: 800;
+  font-size: 16px;
+  color: var(--board-ink);
+}
+
+/* Tile frame: a rounded rectangle, or a pill. The face inside is the app's. */
+.board-tile {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border: 3px solid var(--board-line);
+  border-radius: 14px;
+  background: var(--board-tile);
+  color: var(--board-ink);
+  box-shadow: 0 5px 0 var(--board-shadow);
+  overflow: hidden;
+}
+
+.board-tile[data-shape="pill"] {
+  border-radius: 32px;
+}
+
+.board-tile[data-selected] {
+  box-shadow: 0 0 0 4px var(--board-select);
+}
+
+/* Lines are drawn from ELK routes; the handles only anchor the fallback route. */
+.board .react-flow__handle {
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.board-chip {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  background: var(--board-tile);
+  border: 3px solid var(--board-line);
+  border-radius: 10px;
+  color: var(--board-ink);
+  box-shadow: 0 3px 0 var(--board-shadow);
+  font: inherit;
+  cursor: pointer;
+  pointer-events: all;
+}
+
+.board-chip[data-selected] {
+  outline: 2px dashed var(--board-line);
+  outline-offset: 1px;
+}
+
+/* Connect mode: a drag from a tile draws a line, so tiles take a crosshair, as does the whole
+   board while a drag is under way. */
+.board[data-connecting],
+.board[data-connecting] * {
+  cursor: crosshair;
+}
+
+.board[data-mode="connect"] .react-flow__node,
+.board[data-mode="connect"] .react-flow__node * {
+  cursor: crosshair;
+}
+
+/* Ported from automation-illustrator src/app/styles/tokens.css, `.remove-picker-hud` (0803c4a).
+   A panel about a tile (a removal's confirmation): a HUD at the bottom centre of the board (no
+   status bar under it here). */
+.board-hud {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  box-sizing: border-box;
+  width: min(420px, calc(100% - 32px));
+  background: var(--board-panel);
+  color: var(--board-ink);
+  border: 3px solid var(--board-line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: 0 6px 0 var(--board-shadow);
+  cursor: default;
+}
+
+/* Tiles the panel is about (those a removal takes). */
+.board .react-flow__node.is-marked .board-tile {
+  outline: 3px dashed var(--board-remove);
+  outline-offset: 6px;
+}
+
+/* Ported from automation-illustrator src/app/styles/tokens.css, the tile chrome rules (0803c4a).
+   The selected tile's tabs, and the fan layer: band, fan and the tab ghost. */
+.board-tile-host {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.board-chrome {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* 40px tabs peeking 18px off the face's right side, one above the other. More than two sit
+   closer, centred on the tile. */
+.board-tabs {
+  position: absolute;
+  top: 50%;
+  right: calc(-1 * var(--board-tab-peek));
+  transform: translateY(-50%);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  pointer-events: none;
+}
+
+.board-tabs[data-many] {
+  gap: 14px;
+}
+
+.board-tab,
+.board-tab-ghost {
+  position: relative;
+  box-sizing: border-box;
+  width: var(--board-tab-size);
+  height: var(--board-tab-size);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 12px;
+  border: 3px solid var(--board-line);
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 27px;
+  line-height: 1;
+  box-shadow: 0 3px 0 var(--board-shadow);
+}
+
+.board-tab {
+  cursor: var(--board-grab-cursor);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.board-tab:active {
+  cursor: var(--board-grabbing-cursor);
+}
+
+.board-tab[data-glyph="plus"],
+.board-tab-ghost[data-glyph="plus"] {
+  background: var(--board-plus);
+  color: var(--board-plus-ink);
+}
+
+.board-tab[data-glyph="link"],
+.board-tab-ghost[data-glyph="link"] {
+  background: var(--board-link);
+  color: var(--board-link-ink);
+}
+
+.board-tab:focus-visible {
+  outline: 3px solid var(--board-select);
+  outline-offset: 2px;
+}
+
+/* A tab whose fan a click opened stays pressed until it closes. */
+.board-tab[aria-expanded="true"] {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--board-shadow);
+}
+
+/* While one tab is pulled, the tile's tabs hide; the ghost stands in for the pulled one. */
+.board-tab[data-hidden],
+.board-chrome[data-pulling] .board-tab {
+  visibility: hidden;
+}
+
+.board-pull {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  pointer-events: none;
+}
+
+.board-scrim,
+.board-ribbon {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.board-scrim-fill {
+  fill: var(--board-scrim);
+}
+
+.board-tab-ghost {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* A connect drag: the scrim (as `.board-pull`), the provisional line with its arrowhead at the
+   pointer, in the refusal colour over a tile it can't end on, and that tile's reason. */
+.board-connect {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  pointer-events: none;
+}
+
+.board-connect-line {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.board-connect-line g {
+  stroke: var(--board-select);
+  stroke-width: 4px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.board-connect-line g[data-refused] {
+  stroke: var(--board-refuse);
+}
+
+/* An allowed end inside a tile (a container's row, say): the tiles' dashed ring, drawn on the
+   overlay because the end is the caller's content. */
+.board-connect-ends {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.board-connect-ends rect {
+  fill: none;
+  stroke: color-mix(in srgb, var(--board-select) 55%, transparent);
+  stroke-width: 3px;
+  stroke-dasharray: 7 5;
+}
+
+.board-connect-ends rect[data-over] {
+  stroke: var(--board-select);
+  stroke-width: 4px;
+}
+
+.board-connect-tip {
+  position: absolute;
+  transform: translate(14px, 18px);
+  width: max-content;
+  max-width: 260px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--board-line);
+  color: var(--board-tile);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* Fan items: icons; the name shows under the one the pointer is on (a grid fan captions each
+   too). Data tiles are round.
+   The 60px box is `FAN_ITEM_SIZE` in fan.ts, which keeps the items on the board. A disabled item
+   is greyed in its slot, and its tip adds the reason. */
+.board-fan-item {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  width: 60px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 3px solid var(--board-line);
+  border-radius: 14px;
+  background: var(--board-tile);
+  box-shadow: 0 4px 0 var(--board-shadow);
+  color: var(--board-ink);
+  font-family: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: opacity 120ms ease;
+}
+
+.board-fan-item[data-shape="pill"] {
+  border-radius: 999px;
+}
+
+.board-fan-item[data-hover] {
+  z-index: 1;
+  background: var(--board-tile);
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+.board-fan-content {
+  display: flex;
+}
+
+/* Greyed: the dots' colour for its frame, the paper for its face. */
+.board-fan-item[aria-disabled="true"] {
+  border-color: var(--board-dot);
+  background: var(--board-paper);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.board-fan-item[aria-disabled="true"][data-hover] {
+  transform: translate(-50%, -50%);
+}
+
+.board-fan-item[aria-disabled="true"] .board-fan-content {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+
+/* A grid fan's panel: one surface under its cells, so the items read over the tiles it covers.
+   Opened by a click, it takes the pointer, so a click between its items is still on the fan. */
+.board-fan-panel {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--board-dot);
+  border-radius: 18px;
+  background: var(--board-paper);
+  box-shadow: 0 8px 24px var(--board-shadow);
+  pointer-events: none;
+}
+
+.board-pull[data-clicked] .board-fan-panel {
+  pointer-events: auto;
+}
+
+.board-fan-item:focus-visible {
+  outline: 3px solid var(--board-select);
+  outline-offset: 2px;
+}
+
+/* A grid fan captions every item: its name under the box, on the tile's solid fill so it reads
+   over the board. The cell is `FAN_CELL` (104 × 92) and the caption line `FAN_CAPTION_H` in
+   fan.ts. */
+.board-fan-caption {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 100px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--board-tile);
+  color: var(--board-ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.board-fan-item[aria-disabled="true"] .board-fan-caption {
+  color: color-mix(in srgb, var(--board-ink) 45%, transparent);
+}
+
+/* The tip never takes the pointer: it may cover the item below, which must stay pickable. */
+.board-fan-tip {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--board-line);
+  color: var(--board-tile);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* A longer tip: the name, then why it can't be added here. */
+.board-fan-tip[data-wrap] {
+  z-index: 2;
+  width: max-content;
+  max-width: 240px;
+  white-space: normal;
+  text-align: center;
+}
+
+.board-fan-reason {
+  display: block;
+  margin-top: 2px;
+  font-weight: 600;
+}
+
+/* A connect drag's allowed ends show through the scrim; the one under the pointer gets the
+   stronger dashed ring. */
+.board .react-flow__node.is-drop-target .board-tile {
+  outline: 3px dashed color-mix(in srgb, var(--board-select) 55%, transparent);
+  outline-offset: 6px;
+}
+
+.board .react-flow__node.is-drop-target.is-drop-over .board-tile {
+  outline: 4px dashed var(--board-select);
+  outline-offset: 8px;
+}
+
+.board-line-chooser {
+  position: absolute;
+  z-index: 10;
+  box-sizing: border-box;
+  width: 324px;
+  max-width: calc(100% - 16px);
+  max-height: 250px;
+  overflow: auto;
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--board-line);
+  border-radius: 8px;
+  background: var(--board-panel);
+  box-shadow: 0 4px 12px var(--board-shadow);
+  font-size: 13px;
+}
+.board-line-chooser button {
+  display: grid;
+  gap: 3px;
+  padding: 8px;
+  border: 1px solid var(--board-dot);
+  border-radius: 5px;
+  background: var(--board-paper);
+  color: var(--board-ink);
+  text-align: left;
+  font: inherit;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.board-line-chooser button span {
+  font-size: 12px;
+}
+
+/* Wires (`BoardLine`): the colour and its outline come from the line, light or dark; the caller's
+   theme picks. A line without an outline of its own takes the wire ink. */
+.board-wire,
+.board-tile-dot {
+  --wire: var(--wire-light);
+  --wire-edge: var(--wire-edge-light, var(--board-wire-ink));
+}
+.board-wire-fill {
+  stroke: var(--wire);
+}
+.board-wire-head {
+  stroke: var(--wire);
+  fill: var(--wire);
+}
+.board-tile-dot {
+  position: absolute;
+  top: 50%;
+  right: -6px;
+  width: 11px;
+  height: 11px;
+  margin-top: -5.5px;
+  box-sizing: border-box;
+  border: 1.7px solid var(--wire-edge);
+  border-radius: 50%;
+  background: var(--wire);
+  pointer-events: none;
+}
+
+/* The pointer over a tile, or an end inside it, picks out its wires: the rest fade
+   (`Board.tsx`, `over`). */
+.board-wire {
+  transition: opacity 120ms;
+}
+.board-wire[data-faded] {
+  opacity: 0.13;
+}
+@media (prefers-reduced-motion: reduce) {
+  .board-wire {
+    transition: none;
+  }
+}

@@ -1,0 +1,598 @@
+/* The project menu, rename dialog and browser, and the design chat. */
+
+/* Header project menu */
+.project-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 260px;
+  padding: 5px 10px;
+  border: 2.5px solid var(--chrome-line);
+  border-radius: 10px;
+  background: var(--chrome-well);
+  color: var(--chrome-ink);
+  font-weight: 800;
+}
+
+.project-menu-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Design chat: the transcript scrolls; the composer stays at the bottom. */
+.chat-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.chat-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 14px;
+}
+
+.chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* The person's message, as the preview's `.msg-u`: light type on the bars' --chrome. */
+.chat-user {
+  align-self: flex-end;
+  max-width: 88%;
+  padding: 8px 10px;
+  border: 2px solid var(--chrome);
+  border-radius: 12px 12px 4px 12px;
+  background: var(--chrome);
+  color: var(--chrome-ink);
+  box-shadow: var(--chip-shadow);
+}
+
+.chat-assistant {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chat-text {
+  margin: 0;
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat-activity {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.chat-activity li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.chat-activity li:not([data-ok]) {
+  color: var(--minus);
+}
+
+.chat-changed,
+.chat-choices,
+.chat-files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-changed-all,
+.chat-chip {
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.chat-changed-all {
+  border-color: transparent;
+  background: transparent;
+  padding: 1px 2px;
+}
+
+/* A changed tile: the yellow family's solid --sfam (the row is `data-family="data"`). */
+.chat-chip {
+  padding: 1px 9px;
+  background: var(--sfam);
+}
+
+.chat-file-remove:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 1px;
+}
+
+.chat-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 1px 8px;
+  border: 2px solid var(--row-line);
+  border-radius: 8px;
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.chat-file[data-status="error"] {
+  border-color: var(--minus);
+  flex-wrap: wrap;
+}
+
+.chat-file-error {
+  flex-basis: 100%;
+  color: var(--minus);
+  font-weight: 600;
+}
+
+.chat-file-remove {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+/* The model's question: a yellow edge on the yellow family's solid --sfam (`data-family="data"`). */
+.chat-question {
+  margin: 0;
+  padding: 8px 10px 10px;
+  border: 2px solid var(--yellow);
+  border-radius: 10px;
+  background: var(--sfam);
+}
+
+.chat-question legend {
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.chat-question[disabled] {
+  opacity: 0.75;
+}
+
+.chat-turn-actions {
+  display: flex;
+  gap: 6px;
+}
+
+/* Token usage, as the preview's `.chip` and `.meter`: chips under a reply, and a panel on
+   --well above the composer. The chips are Mantine Badges, restyled. */
+.chat-usage,
+.chat-meter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.chat-meter {
+  margin: 0 14px 10px;
+  padding: 9px 11px;
+  border: 1.5px solid var(--hairline);
+  border-radius: 10px;
+  background: var(--well);
+}
+
+.chat-usage-chip.chat-usage-chip {
+  height: auto;
+  padding: 2px 8px;
+  border: 1.5px solid var(--control-line);
+  background: var(--control);
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+  line-height: 1.45;
+  text-transform: none;
+}
+
+.chat-usage-chip b {
+  color: var(--ink);
+  font-weight: 900;
+}
+
+/* The context ring: the used share in blue over a hairline track. */
+.chat-usage-ring {
+  display: block;
+}
+
+.chat-usage-ring circle {
+  fill: none;
+  stroke-width: 3.2;
+}
+
+.chat-usage-ring-track {
+  stroke: var(--hairline);
+}
+
+.chat-usage-ring-used {
+  stroke: var(--blue);
+}
+
+.chat-hint,
+.chat-working {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.chat-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--minus);
+}
+
+.chat-send-error {
+  padding: 6px 14px;
+}
+
+.chat-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.chat-empty p {
+  margin: 0;
+}
+
+.chat-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px 12px;
+  border-top: 2px solid var(--hairline);
+}
+
+/* The model button on the left; Attach and Send on the right. */
+.chat-composer-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chat-composer-actions .chat-attach {
+  flex: none;
+  margin-left: auto;
+}
+
+.chat-composer-actions .chat-send {
+  flex: none;
+}
+
+/* The preview's `.btn.model`: a dot and the model's name (the provider is in its tooltip). It
+   gives up width before Attach and Send do. */
+.chat-model-button {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 30px;
+  box-sizing: border-box;
+  padding: 0 8px 0 10px;
+  border: 1.5px solid var(--control-line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.chat-model-button:hover {
+  border-color: var(--ink);
+}
+
+.chat-model-button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* A long name ends in an ellipsis. */
+.chat-model-name {
+  flex: 0 1 auto;
+  min-width: 3ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-model-chevron {
+  flex: none;
+}
+
+/* Green when the provider can be used, red when not, as the Settings pills' dots. */
+.chat-model-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--plus);
+}
+
+.chat-model-dot[data-ready="false"] {
+  background: var(--minus);
+}
+
+/* The preview's `.picker`: a section per provider, a row per model, the selected one yellow. */
+.chat-model-menu.chat-model-menu {
+  box-sizing: border-box;
+  max-height: min(560px, 70vh);
+  overflow-y: auto;
+  padding: 6px;
+  border: 2px solid var(--row-line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 8px 24px var(--btn-shadow);
+}
+
+.chat-model-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.chat-model-menu .chat-model-section {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 8px 2px;
+  padding: 0;
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.chat-model-menu .chat-model-option {
+  padding: 6px 8px;
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.chat-model-menu .chat-model-option .mantine-Menu-itemLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-model-menu
+  .chat-model-option:is(:hover, :focus-visible, [data-menu-active]):not([data-disabled]) {
+  background: var(--banner);
+}
+
+.chat-model-menu .chat-model-option[data-checked] {
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+
+/* Dimmed as the preview's `.opt.dim`: the row has no fill, so only its words fade. */
+.chat-model-menu .chat-model-option[data-disabled] {
+  color: var(--ink-soft);
+  opacity: 0.5;
+}
+
+.chat-model-menu .chat-model-indicator {
+  display: none;
+}
+
+.chat-model-facts {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.chat-model-fact {
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.chat-model-menu .chat-model-option[data-checked] .chat-model-fact {
+  color: var(--on-yellow);
+}
+
+.chat-model-custom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 6px;
+}
+
+.chat-model-custom-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.chat-model-custom-input .mantine-Input-input {
+  border: 1.5px solid var(--control-line);
+  background: var(--control);
+  color: var(--ink);
+}
+
+.chat-model-use {
+  height: 30px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1.5px solid var(--on-yellow);
+  border-radius: 8px;
+  background: var(--yellow);
+  color: var(--on-yellow);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.chat-model-use:disabled {
+  border-color: var(--control-line);
+  background: var(--control);
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+.chat-model-error,
+.chat-model-note {
+  margin: 4px 8px;
+  font-size: 12px;
+}
+
+.chat-model-error {
+  color: var(--minus);
+}
+
+.chat-model-note {
+  color: var(--ink-soft);
+}
+
+.project-rename {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.project-rename-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Project browser: searchable list of every project with open and delete. */
+.project-browser {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.project-browser-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 55vh;
+  overflow: auto;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 10px;
+}
+.project-browser-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 0;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+.project-browser-row:last-child {
+  border-bottom: 0;
+}
+.project-browser-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: var(--mantine-color-text);
+  text-align: left;
+  cursor: pointer;
+  border-radius: 8px;
+}
+.project-browser-open:hover:not(:disabled) {
+  background: var(--mantine-color-default-hover);
+}
+.project-browser-open:disabled {
+  cursor: default;
+}
+.project-browser-open[aria-current="true"] strong::after {
+  content: " · open";
+  font-weight: 500;
+  color: var(--mantine-color-dimmed);
+}
+.project-browser-open strong {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.project-browser-open small {
+  font-size: 11px;
+  color: var(--mantine-color-dimmed);
+}
+.project-browser-empty {
+  padding: 16px;
+  font-size: 13px;
+  color: var(--mantine-color-dimmed);
+}
+
+.chat-review-details {
+  margin-top: 8px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.chat-review-details summary {
+  cursor: pointer;
+}
+.chat-review-details ul {
+  padding-left: 18px;
+}
+.chat-review-details li {
+  margin-top: 8px;
+}

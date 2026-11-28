@@ -1,0 +1,594 @@
+/**
+ * Light/dark tokens and shell chrome, adapted from automation-pitch
+ * (src/app/styles/tokens.css, StatusBar.css). App sets document.documentElement.dataset.theme.
+ * --chrome is the header and status bar (blue steel); --paper is the icy board stage; --panel is
+ * the rails, menus, popovers, the canvas toolbar, the legend and dialogs; --cream is tiles and
+ * cards. In the dark theme the four make one ramp, each step lighter than the last.
+ * --ink is board copy. --chrome-ink is ice type on the steel frame.
+ */
+:root,
+:root[data-theme="light"] {
+  --paper: #e0eef6;
+  --paper-deep: color-mix(in srgb, var(--paper) 88%, var(--chrome));
+  --ink: #071c28;
+  --ink-soft: #123a50;
+  --line: #123a50;
+  --panel: #f7fcfe;
+  --cream: #f7fcfe;
+  --chrome: #0c3349;
+  --chrome-btn: #f7fcfe;
+  --chrome-well: #07202d;
+  --chrome-line: #5ec8e8;
+  --chrome-ink: #f3fbfe;
+  --chrome-ink-soft: color-mix(in srgb, var(--chrome-ink) 72%, var(--chrome-line));
+  --on-yellow: #071c28;
+  --shadow: 0 6px 0 rgba(7, 28, 40, 0.1), 0 1px 0 rgba(7, 28, 40, 0.14);
+  --chip-shadow: 0 3px 0 rgba(7, 28, 40, 0.1);
+  --btn-shadow: rgba(7, 28, 40, 0.16);
+  --yellow: #e8c14a;
+  --data: #1db8a8;
+  --blue: #1a8fd4;
+  --blue-deep: #0e6ca8;
+  --grid-dot: #aabec8;
+  --plus: #1e8a62;
+  --minus: #b23a30;
+  /* A connected status (a provider's pill); a missing status, and a menu's Remove item: ink on
+     its fill. */
+  --ok-bg: #d3efe0;
+  --ok-ink: #135c41;
+  --off-bg: #f8dcd8;
+  --off-ink: #8f2a22;
+  /* A design warning: its mark on a tile and the edge of its row in an inspector, with dark ink
+     on the mark. */
+  --warn: #f28f3d;
+  --on-warn: #071c28;
+  /* Tile faces: the top band of a tile that takes modules and of every other tile, the User tile
+     and its figure, Consume and Produce and their word, the borders inside a tile (the band,
+     module rows) and around menus. Icons: the glyphs' outline and their light fill, which is also
+     an action's badge. */
+  --cap-host: #b4d9f6;
+  --cap-plain: #bfe8dc;
+  --user-fill: #e3d9f8;
+  --user-ink: #071c28;
+  --action-fill: #f6c945;
+  --action-ink: #071c28;
+  --row-line: #8fa5b1;
+  --ic-ink: #071c28;
+  --ic-fill: #fdfeff;
+  /* Behind a dot or a small pill on a coloured card; dividers inside rails and menus. */
+  --badge: #ffffff;
+  --hairline: #cfe0e8;
+  /* Text boxes and rows you can click (an inspector's connections), and their borders. */
+  --control: #ffffff;
+  --control-line: #9db6c3;
+  /* The chat's usage panel above the composer. */
+  --well: #edf6fa;
+  --select-ring: rgba(26, 143, 212, 0.5);
+  --banner: #d4f0f8;
+  --header-height: 56px;
+  --status-bar-height: 36px;
+  --mantine-color-dimmed: var(--ink-soft);
+  --grab-cursor:
+    url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath fill='%23fff' stroke='%23fff' stroke-width='3.25' stroke-linejoin='round' stroke-linecap='round' d='M8.2 16.2V8.6a1.85 1.85 0 0 1 3.7 0v5.6h.35V6.8a1.85 1.85 0 0 1 3.7 0v7.4h.35V8.2a1.75 1.75 0 0 1 3.5 0v6.8h.3v-4.4a1.6 1.6 0 0 1 3.2 0v7.8a5.5 5.5 0 0 1-5.5 5.5h-3.6A5.5 5.5 0 0 1 8.2 19.6v-2.2c-1.6-.5-3.2-1.5-3.8-2.1a1.7 1.7 0 0 1 2.35-2.45c.7.55 1.7 1.4 2.65 1.95z'/%3E%3Cpath fill='%23fff' stroke='%23111' stroke-width='1.35' stroke-linejoin='round' stroke-linecap='round' d='M8.2 16.2V8.6a1.85 1.85 0 0 1 3.7 0v5.6h.35V6.8a1.85 1.85 0 0 1 3.7 0v7.4h.35V8.2a1.75 1.75 0 0 1 3.5 0v6.8h.3v-4.4a1.6 1.6 0 0 1 3.2 0v7.8a5.5 5.5 0 0 1-5.5 5.5h-3.6A5.5 5.5 0 0 1 8.2 19.6v-2.2c-1.6-.5-3.2-1.5-3.8-2.1a1.7 1.7 0 0 1 2.35-2.45c.7.55 1.7 1.4 2.65 1.95z'/%3E%3C/svg%3E")
+    12 9,
+    grab;
+  --grabbing-cursor:
+    url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath fill='%23fff' stroke='%23fff' stroke-width='3.25' stroke-linejoin='round' stroke-linecap='round' d='M8.2 16.2V8.6a1.85 1.85 0 0 1 3.7 0v5.6h.35V6.8a1.85 1.85 0 0 1 3.7 0v7.4h.35V8.2a1.75 1.75 0 0 1 3.5 0v6.8h.3v-4.4a1.6 1.6 0 0 1 3.2 0v7.8a5.5 5.5 0 0 1-5.5 5.5h-3.6A5.5 5.5 0 0 1 8.2 19.6v-2.2c-1.6-.5-3.2-1.5-3.8-2.1a1.7 1.7 0 0 1 2.35-2.45c.7.55 1.7 1.4 2.65 1.95z'/%3E%3Cpath fill='%23fff' stroke='%23111' stroke-width='1.35' stroke-linejoin='round' stroke-linecap='round' d='M8.2 16.2V8.6a1.85 1.85 0 0 1 3.7 0v5.6h.35V6.8a1.85 1.85 0 0 1 3.7 0v7.4h.35V8.2a1.75 1.75 0 0 1 3.5 0v6.8h.3v-4.4a1.6 1.6 0 0 1 3.2 0v7.8a5.5 5.5 0 0 1-5.5 5.5h-3.6A5.5 5.5 0 0 1 8.2 19.6v-2.2c-1.6-.5-3.2-1.5-3.8-2.1a1.7 1.7 0 0 1 2.35-2.45c.7.55 1.7 1.4 2.65 1.95z'/%3E%3C/svg%3E")
+    12 9,
+    grabbing;
+}
+
+:root[data-theme="dark"] {
+  --paper: #0f1d26;
+  --paper-deep: color-mix(in srgb, var(--paper) 88%, var(--chrome));
+  --ink: #eaf5fa;
+  --ink-soft: #a8c5d2;
+  --line: #7ea8bc;
+  --panel: #172a35;
+  --cream: #213a48;
+  --chrome: #071219;
+  --chrome-btn: #213a48;
+  --chrome-well: #03090d;
+  --chrome-line: #3db8d9;
+  --chrome-ink: #f3fbfe;
+  --chrome-ink-soft: color-mix(in srgb, var(--chrome-ink) 72%, var(--chrome-line));
+  --on-yellow: #071c28;
+  --shadow: 0 6px 0 rgba(0, 0, 0, 0.28);
+  --chip-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
+  --btn-shadow: rgba(0, 0, 0, 0.38);
+  --yellow: #e6bb4a;
+  --data: #3ee0d0;
+  --blue: #3d9cf0;
+  --blue-deep: #a8d0ee;
+  --grid-dot: #27414f;
+  --plus: #46b877;
+  --minus: #ee7b6f;
+  --ok-bg: #1d5a3c;
+  --ok-ink: #c4f2d8;
+  --off-bg: #5d2823;
+  --off-ink: #ffcdc6;
+  --warn: #f5a05e;
+  --on-warn: #071c28;
+  --cap-host: #2a6690;
+  --cap-plain: #27695c;
+  --user-fill: #b9a8ef;
+  --user-ink: #071c28;
+  --action-fill: #e6bb4a;
+  --action-ink: #071c28;
+  --row-line: #4f7285;
+  --ic-ink: #071c28;
+  --ic-fill: #dcebf2;
+  --badge: #0f1d26;
+  --hairline: #2a4554;
+  --control: #0f1d26;
+  --control-line: #3d5d6d;
+  --well: #0f1d26;
+  --select-ring: rgba(126, 182, 224, 0.65);
+  --banner: #1e3f4e;
+}
+
+[data-mantine-color-scheme="light"],
+[data-mantine-color-scheme="dark"] {
+  --mantine-color-dimmed: var(--ink-soft);
+}
+
+/* Mantine's dialogs and dropdowns (menus, popovers, a combobox's list) are --panel, as the rails. */
+.mantine-Modal-content,
+.mantine-Modal-header,
+.mantine-Popover-dropdown {
+  background-color: var(--panel);
+}
+
+/* Mantine's text boxes are --control with a --control-line edge in both themes, so they read as
+   inset. Set through Mantine's own input variables, so focus and an error still colour the edge. */
+[data-mantine-color-scheme] .mantine-Input-wrapper[data-variant="default"] {
+  --input-bg: var(--control);
+  --input-bd: var(--control-line);
+}
+
+/* A diagram export is always light, whatever the studio's theme: the tile faces' and the warning
+   mark's light values on its capture surface (diagram-export.css sets the rest of its light
+   tokens). */
+:root .diagram-capture-host .board.board-snapshot {
+  --warn: #f28f3d;
+  --on-warn: #071c28;
+  --cap-host: #b4d9f6;
+  --cap-plain: #bfe8dc;
+  --user-fill: #e3d9f8;
+  --user-ink: #071c28;
+  --action-fill: #f6c945;
+  --action-ink: #071c28;
+  --row-line: #8fa5b1;
+  --ic-ink: #071c28;
+  --ic-fill: #fdfeff;
+}
+
+/* Mantine's default error red is below 4.5:1 on cream; use the theme's own. Set on body so it
+   wins over Mantine's :root variables for everything, portaled dropdowns included. */
+body {
+  --mantine-color-error: var(--minus);
+}
+
+html,
+body,
+#root {
+  height: 100dvh;
+  margin: 0;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Nunito Variable", Nunito, system-ui, sans-serif;
+  font-weight: 600;
+}
+
+.chrome-bar {
+  background: var(--chrome) !important;
+  border-color: var(--chrome-line) !important;
+  color: var(--chrome-ink);
+  --mantine-color-text: var(--chrome-ink);
+  --mantine-color-dimmed: var(--chrome-ink-soft);
+  overflow: visible;
+}
+
+.mantine-AppShell-header.chrome-bar {
+  overflow: visible !important;
+}
+
+.chrome-bar .mantine-ActionIcon-root {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  border: 2.5px solid var(--chrome-line) !important;
+  background: var(--chrome-btn) !important;
+  color: var(--ink) !important;
+  box-shadow: 0 3px 0 var(--btn-shadow);
+}
+
+.chrome-bar .mantine-ActionIcon-root:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+}
+
+.chrome-bar .mantine-ActionIcon-root:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+}
+
+.status-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 150;
+  box-sizing: border-box;
+  height: var(--status-bar-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 12px;
+  border-top: 3px solid var(--chrome-line) !important;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.status-toggle {
+  margin: 0;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 12px;
+  line-height: 1;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.status-toggle {
+  padding: 5px 10px;
+  border: 2.5px solid var(--ink);
+  background: var(--chrome-well);
+  color: var(--chrome-ink);
+}
+
+.status-toggle.is-on {
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+
+.status-toggle:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+}
+
+/* Frame follows the theme Well so the switch reads as one dark block. */
+.view-switch {
+  display: inline-flex;
+  box-sizing: border-box;
+  border: 4px solid var(--chrome-well);
+  border-radius: 14px;
+  background: var(--chrome-well);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.28);
+}
+
+.view-switch-track {
+  display: inline-flex;
+  align-items: stretch;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--chrome-well);
+}
+
+.view-switch-btn {
+  margin: 0;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.03em;
+  padding: 7px 18px;
+  border: none;
+  border-right: 3px solid var(--ink);
+  border-radius: 0;
+  background: var(--chrome-well);
+  color: var(--chrome-ink);
+  cursor: pointer;
+  min-width: 5.4rem;
+}
+
+.view-switch-btn:first-child {
+  border-top-left-radius: 10px;
+  border-bottom-left-radius: 10px;
+}
+
+.view-switch-btn:last-child {
+  border-right: none;
+  border-top-right-radius: 10px;
+  border-bottom-right-radius: 10px;
+}
+
+.view-switch-btn.is-on {
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+
+.view-switch-btn:focus-visible {
+  outline: 3px solid var(--cream);
+  outline-offset: -3px;
+  z-index: 1;
+}
+
+.status-end {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.status-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Munkee shell: header brand, view stage, and the empty-view card. */
+.app-header {
+  height: var(--header-height);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 12px;
+  border-bottom: 3px solid var(--chrome-line);
+}
+
+.app-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 0;
+  min-width: 0;
+  font-weight: 900;
+  font-size: 20px;
+  letter-spacing: 0.02em;
+  color: var(--chrome-ink);
+}
+
+.app-header-end {
+  flex: 1 1 0;
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  :root {
+    --header-height: 104px;
+  }
+  .app-header {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 10px;
+  }
+  .app-brand {
+    flex: 0 0 auto;
+  }
+  .app-header-end {
+    flex: 1 1 0;
+  }
+  .app-header-end > button {
+    max-width: 100%;
+  }
+  .app-header > .view-switch {
+    order: 3;
+    flex: 0 0 100%;
+    justify-content: center;
+  }
+}
+
+.view-stage {
+  position: absolute;
+  top: var(--header-height);
+  left: 0;
+  right: 0;
+  bottom: var(--status-bar-height);
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.view-panel {
+  position: absolute;
+  inset: 0;
+}
+
+.view-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-weight: 800;
+}
+
+.empty-view {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 28rem;
+  padding: 20px 24px;
+  border: 3px solid var(--line);
+  border-radius: 16px;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.empty-view h1 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.empty-view p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.health-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid var(--chrome-well);
+  background: var(--chrome-ink-soft);
+}
+
+.health-dot[data-health="ok"] {
+  background: var(--plus);
+}
+
+.health-dot[data-health="degraded"],
+.health-dot[data-health="offline"] {
+  background: var(--minus);
+}
+
+/* Capability colors belong to the shared theme, independently of legacy editor mounting.
+   --type-color colours a family's text and borders; --fam is its icons' accent fill and a group's
+   marker; --sfam is the solid fill of a card in that family. */
+[data-family] {
+  --type-color: #637687;
+  --fam: #37b8aa;
+  --sfam: #d0efea;
+}
+[data-family="api"] {
+  --type-color: #2676bd;
+  --fam: #46a0e6;
+  --sfam: #d7eafb;
+}
+[data-family="client"] {
+  --type-color: #8053b7;
+  --fam: #9d74da;
+  --sfam: #eadffa;
+}
+[data-family="endpoint"] {
+  --type-color: #087e80;
+  --fam: #37b8aa;
+  --sfam: #d0efea;
+}
+[data-family="domain"] {
+  --type-color: #5a60b6;
+  --fam: #37b8aa;
+  --sfam: #d0efea;
+}
+[data-family="data"] {
+  --type-color: #a36b10;
+  --fam: #f4ba36;
+  --sfam: #fbeecb;
+}
+[data-family="worker"] {
+  --type-color: #b05c20;
+  --fam: #f28f3d;
+  --sfam: #fde4cf;
+}
+[data-family="messaging"] {
+  --type-color: #b44d78;
+  --fam: #ea6c9f;
+  --sfam: #fbdde9;
+}
+[data-family="external"] {
+  --fam: #93a8b8;
+  --sfam: #e4ebf0;
+}
+[data-family="system"] {
+  --type-color: #337787;
+  --fam: #37b8aa;
+  --sfam: #d0efea;
+}
+:root[data-theme="dark"] [data-family] {
+  --fam: #5fd0c2;
+  --sfam: #185b54;
+}
+:root[data-theme="dark"] [data-family="api"] {
+  --type-color: #75b9f4;
+  --fam: #6bb6f2;
+  --sfam: #1d4d73;
+}
+:root[data-theme="dark"] [data-family="client"] {
+  --type-color: #c1a0ef;
+  --fam: #b99cf0;
+  --sfam: #46357a;
+}
+:root[data-theme="dark"] [data-family="endpoint"] {
+  --type-color: #60d2c9;
+  --fam: #5fd0c2;
+  --sfam: #185b54;
+}
+:root[data-theme="dark"] [data-family="domain"] {
+  --type-color: #a7abf4;
+  --fam: #5fd0c2;
+  --sfam: #185b54;
+}
+:root[data-theme="dark"] [data-family="data"] {
+  --type-color: #e8c276;
+  --fam: #f2c65e;
+  --sfam: #5c4812;
+}
+:root[data-theme="dark"] [data-family="worker"] {
+  --type-color: #f4ad7b;
+  --fam: #f5a05e;
+  --sfam: #6a3b17;
+}
+:root[data-theme="dark"] [data-family="messaging"] {
+  --type-color: #ec9fbd;
+  --fam: #f08db5;
+  --sfam: #642d49;
+}
+:root[data-theme="dark"] [data-family="external"] {
+  --type-color: #b7cad8;
+  --fam: #a9bccb;
+  --sfam: #3b4d59;
+}
+:root[data-theme="dark"] [data-family="person"] {
+  --type-color: #b7cad8;
+  --fam: #5fd0c2;
+  --sfam: #185b54;
+}
+:root[data-theme="dark"] [data-family="system"] {
+  --type-color: #8dc5d1;
+  --fam: #5fd0c2;
+  --sfam: #185b54;
+}
+
+/* An export keeps its light family colours (--fam, --sfam) whatever the studio's theme. */
+:root .diagram-capture-host .board.board-snapshot [data-family] {
+  --fam: #37b8aa;
+  --sfam: #d0efea;
+}
+:root .diagram-capture-host .board.board-snapshot [data-family="api"] {
+  --fam: #46a0e6;
+  --sfam: #d7eafb;
+}
+:root .diagram-capture-host .board.board-snapshot [data-family="client"] {
+  --fam: #9d74da;
+  --sfam: #eadffa;
+}
+:root .diagram-capture-host .board.board-snapshot [data-family="data"] {
+  --fam: #f4ba36;
+  --sfam: #fbeecb;
+}
+:root .diagram-capture-host .board.board-snapshot [data-family="worker"] {
+  --fam: #f28f3d;
+  --sfam: #fde4cf;
+}
+:root .diagram-capture-host .board.board-snapshot [data-family="messaging"] {
+  --fam: #ea6c9f;
+  --sfam: #fbdde9;
+}
+:root .diagram-capture-host .board.board-snapshot [data-family="external"] {
+  --fam: #93a8b8;
+  --sfam: #e4ebf0;
+}

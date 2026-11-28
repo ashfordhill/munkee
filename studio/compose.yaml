@@ -1,0 +1,21 @@
+# Postgres for `pnpm dev` and the E2E tests. Host port 54339 avoids clashing with a local 5432
+# and with Jeeves (54329); the project, container and volume names are Munkee's own.
+name: munkee
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: munkee
+      POSTGRES_PASSWORD: munkee
+      POSTGRES_DB: munkee
+    ports:
+      - "127.0.0.1:54339:5432"
+    volumes:
+      - munkee-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U munkee -d munkee"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  munkee-pg:

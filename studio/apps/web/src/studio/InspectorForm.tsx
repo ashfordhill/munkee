@@ -1,0 +1,646 @@
+import {
+  buildStudioCommand,
+  containerClassification,
+  type DesignDocument,
+  installedSupport,
+  moduleLinkSlot,
+  moduleStatus,
+  normalSettingFields,
+  type StudioComponentDefinition,
+  type StudioComponentField,
+  type StudioComponentSettings,
+  type StudioElementField,
+  type StudioPerformanceField,
+  type StudioSettings,
+  studioComponentDefinitions,
+  studioComponentVisuals,
+  studioDefinitions,
+  studioFieldGroups,
+  studioPerformanceFields,
+  studioProviderChoices,
+  validateStudio,
+} from "@munkee/spec";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import {
+  type DraftSpec,
+  type DraftValues,
+  type FormDraft,
+  formDrafts,
+} from "../project/form-drafts.ts";
+import { commitAction } from "./actions.ts";
+import {
+  componentFieldApplies,
+  componentSelectChange,
+  componentSpec,
+  deadLetterChoices,
+} from "./component-drafts.ts";
+import {
+  draftSettings,
+  type InspectorTarget,
+  inspectorSpec,
+  originChoices,
+  ownerChoices,
+} from "./inspector-drafts.ts";
+import { moduleStatusLine } from "./module-status.ts";
+import { StudioIcon } from "./StudioIcon.tsx";
+
+const canonical = studioDefinitions.service.fields.filter((field) => field.control === "text");
+
+/** Select conditions are applied as one draft change, even while another field is invalid. */
+function selectChange(
+  fields: readonly StudioElementField[],
+  values: DraftValues,
+  path: string,
+  value: string,
+) {
+  const changes: DraftValues = { [path]: value };
+  if (path === "settings.engine") {
+    const settings = { ...draftSettings(values), engine: value } as StudioSettings;
+    if (
+      !studioProviderChoices(settings).some(
+        (choice) => choice.value === values["settings.provider"],
+      )
+    )
+      changes["settings.provider"] = "unspecified";
+  }
+  for (const field of fields) {
+    if (!("when" in field) || field.when?.path !== path) continue;
+    if (value !== field.when.equals) changes[field.path] = undefined;
+    else if (values[path] !== value)
+      changes[field.path] = field.control === "select" ? "unspecified" : undefined;
+  }
+  return changes;
+}
+
+type InspectorField = StudioElementField | StudioPerformanceField | StudioComponentField;
+type Choice = { value: string; label: string };
+
+/**
+ * The system's, a tile's and a module's description all read as Description here. The
+ * definitions keep their "Purpose" label because chat's `describeStudioDefinition` returns those
+ * fields verbatim, and this view must not change chat tool text.
+ */
+const descriptions = new Set(["element.description", "component.description"]);
+
+/**
+ * The description box: 6 rows, growing with its text to half the rail's height, then scrolling.
+ * Dragging its corner sets the height by hand, and the box stops growing until it is reopened.
+ */
+function DescriptionBox({ value, ...props }: ComponentProps<"textarea"> & { value: string }) {
+  const box = useRef<HTMLTextAreaElement>(null);
+  const fitted = useRef<string>(undefined);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refit whenever the text changes
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (!element || (fitted.current !== undefined && element.style.height !== fitted.current))
+      return;
+    element.style.height = "";
+    const rows = element.offsetHeight;
+    const border = element.offsetHeight - element.clientHeight;
+    const rail = element.closest(".studio-rail")?.clientHeight ?? Number.POSITIVE_INFINITY;
+    element.style.height = `${Math.max(rows, Math.min(element.scrollHeight + border, rail / 2))}px`;
+    fitted.current = element.style.height;
+  }, [value]);
+  return <textarea ref={box} rows={6} value={value} {...props} />;
+}
+
+/** One autosaving control. Text/integer edits debounce; selects commit through `onSelect`. */
+function DraftField({
+  idPrefix,
+  field,
+  draft,
+  references,
+  help,
+  className,
+  placeholder,
+  onSelect,
+}: {
+  idPrefix: string;
+  field: InspectorField;
+  draft: FormDraft;
+  references: readonly Choice[];
+  help?: boolean;
+  className?: string;
+  /** What an unsaved process setting runs: an integer hint or a select's effective value. */
+  placeholder?: string;
+  onSelect: (value: string) => void;
+}) {
+  const value = draft.values[field.path];
+  const error = draft.errors[field.path];
+  const inputId = `${idPrefix}-${field.path}`;
+  const errorId = `${inputId}-error`;
+  const helpText = help && field.help;
+  const common = {
+    id: inputId,
+    "aria-invalid": !!error,
+    "aria-describedby":
+      [error && errorId, helpText && `${inputId}-help`].filter(Boolean).join(" ") || undefined,
+    onBlur: () => void formDrafts.flush(draft.key),
+  };
+  // An optional setting left empty is unspecified (absent), never an empty string or zero.
+  const optional = "optional" in field && !!field.optional;
+  const empty = field.path.startsWith("settings.") && optional;
+  const change = (next: unknown) =>
+    formDrafts.change(draft.key, { [field.path]: empty && next === "" ? undefined : next });
+  const description = descriptions.has(field.path);
+  const unit = "unit" in field ? field.unit : undefined;
+  const unitLabel = unit === "s" ? "seconds" : unit === "ms" ? "milliseconds" : unit;
+  return (
+    <div className={className ? `studio-form-field ${className}` : "studio-form-field"}>
+      <label htmlFor={inputId}>
+        {description ? "Description" : field.label}
+        {unitLabel ? ` (${unitLabel})` : ""}
+      </label>
+      {field.control === "text" ? (
+        description ? (
+          <DescriptionBox
+            {...common}
+            value={String(value ?? "")}
+            onChange={(event) => change(event.currentTarget.value)}
+          />
+        ) : (
+          <input
+            {...common}
+            placeholder={empty ? "Unspecified" : undefined}
+            value={String(value ?? "")}
+            onChange={(event) => change(event.currentTarget.value)}
+          />
+        )
+      ) : field.control === "integer" ? (
+        <input
+          {...common}
+          type="number"
+          min={field.min}
+          max={field.max}
+          step={1}
+          placeholder={placeholder ?? "Unspecified"}
+          value={typeof value === "number" || typeof value === "string" ? value : ""}
+          onInput={(event) =>
+            change(
+              event.currentTarget.validity.badInput
+                ? ""
+                : event.currentTarget.value === ""
+                  ? undefined
+                  : Number(event.currentTarget.value),
+            )
+          }
+        />
+      ) : (
+        <select
+          {...common}
+          value={String(value ?? (field.control === "select" ? placeholder : undefined) ?? "")}
+          onChange={(event) => onSelect(event.currentTarget.value)}
+        >
+          {field.control === "reference" ? (
+            <>
+              <option value="">Unspecified</option>
+              {value && !references.some((item) => item.value === value) ? (
+                <option value={String(value)} disabled>
+                  Existing selection
+                </option>
+              ) : null}
+              {references.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </>
+          ) : (
+            <>
+              {optional ? <option value="">Unspecified</option> : null}
+              {field.choices.map((choice) => (
+                <option key={choice.value} value={choice.value}>
+                  {choice.label}
+                </option>
+              ))}
+            </>
+          )}
+        </select>
+      )}
+      {error ? (
+        <span id={errorId} className="studio-field-error">
+          {error}
+        </span>
+      ) : null}
+      {helpText ? (
+        <small id={`${inputId}-help`} className="studio-field-help">
+          {helpText}
+        </small>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * A module's (C3 component's) page, opened from its tile's Modules cards or its row: one page with
+ * a header (icon, Name, kind, what it generates, readiness), Description, Options when it has
+ * installed, useful settings, then Remove module (`removeModule`, which re-derives the
+ * generation), autosaving like a tile's. Its connections are the drawn lines, never a list.
+ */
+export function ComponentForm({
+  projectId,
+  id,
+  design,
+  onRemoved,
+}: {
+  projectId: string;
+  id: string;
+  design: DesignDocument;
+  /** The module was removed. */
+  onRemoved?: () => void;
+}) {
+  const spec = useMemo(() => componentSpec(projectId, id, design), [projectId, id, design]);
+  if (!spec) return null;
+  return <ComponentDraftForm spec={spec} id={id} design={design} onRemoved={onRemoved} />;
+}
+
+function ComponentDraftForm({
+  spec,
+  id,
+  design,
+  onRemoved,
+}: {
+  spec: DraftSpec;
+  id: string;
+  design: DesignDocument;
+  onRemoved?: () => void;
+}) {
+  useSyncExternalStore(formDrafts.subscribe, formDrafts.snapshot);
+  const entry = formDrafts.open(spec, design);
+  useEffect(() => () => formDrafts.leave(entry.key), [entry.key]);
+  const idPrefix = useId();
+  const [removing, setRemoving] = useState(false);
+  const studio = design.architecture?.studio;
+  const index = studio?.components?.findIndex((item) => item.id === id) ?? -1;
+  const findings = useMemo(
+    () =>
+      validateStudio(design).filter(
+        (item) =>
+          item.target.path?.[2] === "components" &&
+          item.target.path[3] === index &&
+          (item.code === "CONFIG_REQUIRED" || item.code === "CONFIG_INVALID"),
+      ),
+    [design, index],
+  );
+  const status = useMemo(() => moduleStatus(design, id), [design, id]);
+  const component = studio?.components?.[index];
+  if (!component) return null;
+  const definition = studioComponentDefinitions[
+    component.settings.kind
+  ] as StudioComponentDefinition;
+  const visual = studioComponentVisuals[component.settings.kind];
+  const workload = studio?.componentConnections?.find(
+    (link) => link.from === id && moduleLinkSlot(design, link)?.id === "workload",
+  );
+  const userCheck = studio?.components?.find(
+    (item) =>
+      item.host === component.host &&
+      (item.settings.kind === "browser-session" || item.settings.kind === "auth-guard"),
+  );
+  const issuer = workload && design.elements.find((item) => item.id === workload.to.id);
+  const settings = draftSettings(entry.values) as Partial<StudioComponentSettings>;
+  const controls = normalSettingFields(design, installedSupport, { component: id });
+  const editable = (field: StudioComponentField) =>
+    !field.path.startsWith("settings.") ||
+    controls.some((control) => `settings.${control.sourcePaths[0]?.at(-1)}` === field.path);
+  const name = definition.fields.find((field) => field.path === "component.name");
+  const description = definition.fields.find((field) => field.path === "component.description");
+  const options = definition.fields.filter(
+    (field) =>
+      field.group === "Options" && componentFieldApplies(field, settings) && editable(field),
+  );
+  const draftField = (field: StudioComponentField, className?: string) => (
+    <DraftField
+      key={field.path}
+      idPrefix={idPrefix}
+      field={field}
+      draft={entry}
+      className={className}
+      help
+      references={field.control === "reference" ? deadLetterChoices(design, component) : []}
+      onSelect={(value) =>
+        formDrafts.change(
+          entry.key,
+          field.control === "select"
+            ? componentSelectChange(definition, entry.values, field.path, value)
+            : { [field.path]: value || undefined },
+          true,
+        )
+      }
+    />
+  );
+  const remove = async () => {
+    setRemoving(true);
+    await formDrafts.flushProject(spec.projectId, true);
+    const removed = await commitAction(
+      spec.projectId,
+      (latest) => buildStudioCommand(latest, { type: "removeModule", module: id }).ops,
+    );
+    setRemoving(false);
+    if (removed) onRemoved?.();
+  };
+  return (
+    <form
+      className="studio-inspector-form"
+      aria-label={`${definition.name} settings`}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void formDrafts.flush(entry.key);
+      }}
+    >
+      <header className="lane-inspector-header">
+        <div className="lane-inspector-title" data-family={visual.color}>
+          <span className="lane-inspector-icon">
+            <StudioIcon name={visual.icon} size={22} />
+          </span>
+          {name ? draftField(name, "lane-inspector-name") : null}
+        </div>
+        <p className="lane-inspector-kind">{definition.name}</p>
+        {status ? <ModuleStatusLine status={status} /> : null}
+        {findings.length ? (
+          <ul className="studio-readiness" aria-label="Readiness">
+            {findings.map((item) => (
+              <li key={item.message} data-met={false}>
+                {item.message}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </header>
+      {description ? draftField(description) : null}
+      {issuer ? (
+        <p className="studio-field-help">
+          {issuer.name} identifies this service on internal calls.
+          {userCheck && userCheck.id !== id
+            ? ` ${userCheck.name} sets whether a person must sign in.`
+            : ""}
+        </p>
+      ) : null}
+      {options.length ? (
+        <section aria-labelledby={`${idPrefix}-options`}>
+          <h3 id={`${idPrefix}-options`} className="lane-inspector-section">
+            Options
+          </h3>
+          {options.map((field) => draftField(field))}
+        </section>
+      ) : null}
+      <div className="studio-membership">
+        <button
+          type="button"
+          className="studio-danger"
+          disabled={removing}
+          onClick={() => void remove()}
+        >
+          {removing ? "Removing…" : "Remove module"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * What the module generates, in the studio's words: Generated with its template, You write it
+ * with what its template still needs, or Refused and why.
+ */
+function ModuleStatusLine({ status }: { status: NonNullable<ReturnType<typeof moduleStatus>> }) {
+  const { label, detail } = moduleStatusLine(status);
+  return (
+    <p
+      className="lane-module-status"
+      data-status={status.status}
+      data-family={status.status === "refused" ? "data" : undefined}
+    >
+      <strong>{label}</strong>
+      {detail ? <span>{detail}</span> : null}
+    </p>
+  );
+}
+
+/**
+ * The inspector for a tile's element, or for the system when `element` is undefined: one page
+ * with the header (icon, Name, kind), Description, Options when it has fields, then the
+ * Connections slot when `connections` is given and the Modules slot when `modules` is. A tile's
+ * `warnings` sit in its header; the system's follow its Description.
+ */
+export function TargetInspector({
+  projectId,
+  element,
+  label,
+  design,
+  warnings,
+  connections,
+  modules,
+}: {
+  projectId: string;
+  element?: string;
+  /** The system's name when the design has no architecture yet. */
+  label: string;
+  design: DesignDocument;
+  warnings?: ReactNode;
+  /** The Connections section's content: the tile's lines. */
+  connections?: ReactNode;
+  /** The Modules section's content. */
+  modules?: ReactNode;
+}) {
+  const target = useMemo<InspectorTarget>(
+    () => (element ? { kind: "element", id: element } : { kind: "system" }),
+    [element],
+  );
+  const spec = useMemo(
+    () => inspectorSpec(projectId, target, label, design),
+    [projectId, target, label, design],
+  );
+  if (!spec) return null;
+  return (
+    <TargetForm
+      spec={spec}
+      design={design}
+      target={target}
+      warnings={warnings}
+      connections={connections}
+      modules={modules}
+    />
+  );
+}
+
+function TargetForm({
+  spec,
+  design,
+  target: ref,
+  warnings,
+  connections: lines,
+  modules,
+}: {
+  spec: NonNullable<ReturnType<typeof inspectorSpec>>;
+  design: DesignDocument;
+  target: InspectorTarget;
+  warnings?: ReactNode;
+  connections?: ReactNode;
+  modules?: ReactNode;
+}) {
+  useSyncExternalStore(formDrafts.subscribe, formDrafts.snapshot);
+  const entry = formDrafts.open(spec, design);
+  useEffect(() => () => formDrafts.leave(entry.key), [entry.key]);
+  const idPrefix = useId();
+  const settings = draftSettings(entry.values) as StudioSettings;
+  const definition = settings.kind ? studioDefinitions[settings.kind] : undefined;
+  const controls =
+    ref.kind === "element"
+      ? normalSettingFields(design, installedSupport, { element: ref.id })
+      : [];
+  const editable = (field: InspectorField) =>
+    !field.path.startsWith("settings.") ||
+    controls.some((control) => `settings.${control.sourcePaths[0]?.at(-1)}` === field.path);
+  // A select offers only the values its control supports, as chat does (a Queue's Provider); a
+  // saved value it doesn't support stays listed, so the form shows it until it is changed.
+  const supportedChoices = (field: InspectorField): InspectorField => {
+    const control = controls.find(
+      (item) => `settings.${item.sourcePaths[0]?.at(-1)}` === field.path,
+    );
+    if (field.control !== "select" || !control || !("values" in control.supported)) return field;
+    const values: readonly (string | number)[] = control.supported.values;
+    return {
+      ...field,
+      choices: field.choices.filter(
+        (choice) => values.includes(choice.value) || choice.value === control.value,
+      ),
+    } as InspectorField;
+  };
+  const fields = (
+    definition
+      ? // Provider choices are narrowed per engine, so they widen to plain string choices here.
+        (studioFieldGroups(settings).flatMap((item) => item.fields) as unknown as InspectorField[])
+      : canonical
+  )
+    .filter((field) => field.path !== "owner" && editable(field))
+    .map(supportedChoices);
+  const name = fields.find((field) => field.path === "element.name");
+  const description = fields.find((field) => field.path === "element.description");
+  // Options: the kind's installed, useful settings (today only its Options group has any), then
+  // its installed performance controls.
+  const performance = definition ? studioPerformanceFields[settings.kind].filter(editable) : [];
+  const options = [
+    ...fields.filter((field) => field !== name && field !== description),
+    ...performance,
+  ];
+  const connections =
+    ref.kind === "element"
+      ? design.connections.filter(
+          (item) => item.from.element === ref.id || item.to.element === ref.id,
+        )
+      : [];
+  const applications = design.elements.filter(
+    (item) =>
+      containerClassification(item).kind === "Application" &&
+      !(ref.kind === "element" && ref.id === item.id),
+  );
+  const optionsFor = (field: InspectorField) => {
+    if (field.control !== "reference") return [];
+    if (field.reference.target === "owner") return ownerChoices(design);
+    if (field.reference.target === "origin") return originChoices(design);
+    if (field.reference.target === "application")
+      return applications.map((item) => ({ value: item.id, label: item.name }));
+    if (field.reference.target !== "connection" || ref.kind !== "element") return [];
+    const kind = field.reference.resource;
+    return connections
+      .filter(
+        (item) =>
+          item.from.element === ref.id &&
+          design.architecture?.studio?.elements.find(
+            (binding) => binding.element === item.to.element,
+          )?.settings.kind === kind,
+      )
+      .map((item) => ({
+        value: item.id,
+        label: `${design.elements.find((element) => element.id === item.to.element)?.name} · ${item.planned.label} (${item.planned.protocol})`,
+      }));
+  };
+  // A tile setting only its process consumes shows, while unsaved, what the process runs.
+  const runs = (field: InspectorField) => {
+    const control = controls.find(
+      (item) => item.process && `settings.${item.sourcePaths[0]?.at(-1)}` === field.path,
+    );
+    return control && control.origin !== "source" ? String(control.value) : undefined;
+  };
+  const draftField = (field: InspectorField, className?: string) => (
+    <DraftField
+      key={field.path}
+      idPrefix={idPrefix}
+      field={field}
+      draft={entry}
+      className={className}
+      placeholder={runs(field)}
+      references={optionsFor(field)}
+      help={performance.includes(field as StudioPerformanceField)}
+      onSelect={(value) =>
+        formDrafts.change(
+          entry.key,
+          field.control === "select" && !("optional" in field && field.optional)
+            ? selectChange(definition?.fields ?? [], entry.values, field.path, value)
+            : { [field.path]: value || undefined },
+          true,
+        )
+      }
+    />
+  );
+  const kind = ref.kind === "system" ? "System" : definition?.name;
+  return (
+    <form
+      className="studio-inspector-form"
+      aria-label={`${definition?.name ?? (ref.kind === "system" ? "System" : "General")} settings`}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void formDrafts.flush(entry.key);
+      }}
+    >
+      <header className="lane-inspector-header">
+        <div className="lane-inspector-title" data-family={definition?.visual.color ?? "generic"}>
+          {ref.kind === "element" ? (
+            <span className="lane-inspector-icon">
+              <StudioIcon name={definition?.visual.icon} size={22} />
+            </span>
+          ) : null}
+          {name ? draftField(name, "lane-inspector-name") : null}
+        </div>
+        {kind ? <p className="lane-inspector-kind">{kind}</p> : null}
+        {ref.kind === "element" ? warnings : null}
+      </header>
+      {description ? draftField(description) : null}
+      {ref.kind === "system" ? warnings : null}
+      {options.length ? (
+        <section aria-labelledby={`${idPrefix}-options`}>
+          <h3 id={`${idPrefix}-options`} className="lane-inspector-section">
+            Options
+          </h3>
+          {options.map((field) => draftField(field))}
+        </section>
+      ) : null}
+      {lines ? (
+        <section aria-labelledby={`${idPrefix}-connections`}>
+          <h3 id={`${idPrefix}-connections`} className="lane-inspector-section">
+            Connections
+          </h3>
+          {lines}
+        </section>
+      ) : null}
+      {modules ? (
+        <section aria-labelledby={`${idPrefix}-modules`}>
+          <h3 id={`${idPrefix}-modules`} className="lane-inspector-section">
+            Modules
+          </h3>
+          {modules}
+        </section>
+      ) : null}
+    </form>
+  );
+}

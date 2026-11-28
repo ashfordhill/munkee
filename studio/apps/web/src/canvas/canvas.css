@@ -1,0 +1,1392 @@
+/* The lane canvas: the board's --board-* theme mapped to Munkee tokens, which follow the light
+   and dark theme on :root, and the tile and actor faces. `.board-overlay` is the pull layer
+   (scrim, band and fan), which the board puts on <body>. */
+.board,
+.board-overlay {
+  --board-paper: var(--paper);
+  --board-dot: var(--grid-dot);
+  --board-line: var(--line);
+  --board-ink: var(--ink);
+  --board-tile: var(--cream);
+  --board-panel: var(--panel);
+  --board-shadow: var(--btn-shadow);
+  --board-select: var(--blue);
+  --board-plus: var(--plus);
+  --board-link: color-mix(in srgb, var(--data) 55%, var(--paper-deep));
+  --board-grab-cursor: var(--grab-cursor);
+  --board-grabbing-cursor: var(--grabbing-cursor);
+  --board-refuse: var(--minus);
+  --board-remove: var(--minus);
+  --board-remove-active: color-mix(in srgb, var(--minus) 80%, #000);
+  font-family: inherit;
+}
+
+:root[data-theme="dark"] :is(.board, .board-overlay) {
+  --board-scrim: rgba(0, 0, 0, 0.45);
+  /* The removal's confirm button takes the Remove item's solid deep red and its light ink, as
+     the right-click menu does. */
+  --board-remove-active: var(--off-bg);
+  --board-remove-ink: var(--off-ink);
+}
+
+/* Wires take their dark shade in the dark theme. A diagram export stays light. */
+.lane-container {
+  --wire: var(--wire-light);
+}
+:root[data-theme="dark"]
+  .board:not(.board-snapshot)
+  :is(.board-wire, .board-tile-dot, .lane-container) {
+  --wire: var(--wire-dark);
+  --wire-edge: var(--wire-edge-dark, var(--board-wire-ink));
+}
+
+.lane-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+/* Screen-sized notation: only the beaded Async sample, as wide as it is. It only informs, so the
+   pointer passes through to the board. */
+.lane-line-legend {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  z-index: 5;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 24px);
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--chip-shadow);
+  font-size: 12px;
+  pointer-events: none;
+}
+.lane-line-legend svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75px;
+}
+.lane-connection-label {
+  font-weight: 600;
+}
+
+/* Tile face: a full-width top band holding the icon, the name 6px below it, the kind label pinned
+   to the bottom. */
+.lane-tile {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 8px 8px;
+  text-align: center;
+}
+
+/* The top band, 56px tall over a divider, with the icon centred: sky blue on a tile that can take
+   modules, mint on every other tile. The board's frame clips it to its corners. */
+.lane-tile-cap {
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 56px;
+  align-self: stretch;
+  align-items: center;
+  justify-content: center;
+  margin: 0 -8px;
+  border-bottom: 2px solid var(--row-line);
+  background: var(--cap-plain);
+}
+
+.lane-tile-cap[data-host] {
+  background: var(--cap-host);
+}
+
+.lane-tile-icon {
+  display: flex;
+  flex: 0 0 36px;
+}
+
+.lane-tile-name {
+  margin-top: 6px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--board-ink);
+}
+
+/* A tile's kind ("Service", "Queue"): small, calm type in the ink mixed toward the tile, about
+   4.9:1 on the light tile and 5.5:1 on the dark one. On a container's header band it mixes toward
+   the band instead. */
+.lane-tile-kind,
+.lane-container-kind {
+  overflow: hidden;
+  max-width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 15px;
+  color: color-mix(in srgb, var(--board-ink) 62%, var(--board-tile));
+}
+
+.lane-container-kind {
+  color: color-mix(in srgb, var(--board-ink) 72%, var(--cap-host));
+}
+
+.lane-tile-kind {
+  flex: none;
+  margin-top: auto;
+}
+
+/* Container face (Detailed view): a header band (the name on one line, the kind label below it;
+   sky blue when the container can take modules, else mint) above a divider, then one row per
+   module, each
+   centred on its port's height (positions come from the projection). A row is a framed box and a
+   button that opens its module; a row with a drawn line has a port mark, a stub from the frame to
+   its box on that side, in the line's colour. A row that can connect has a dot on its right edge,
+   hollow until a slot is connected. The open module's row is filled in the selection colour and
+   ringed. The Cache reader's loader is an arrow in the left gutter, which then widens. */
+.lane-container {
+  /* The row box's inset from the frame and its border; the port marks span the inset. The left
+     inset widens for loader arrows (set on the face). */
+  --row-inset: 10px;
+  --row-inset-left: var(--row-inset);
+  --row-border: 1.5px;
+  /* The board's line width (LINE_WIDTH in BoardLine.tsx). */
+  --port-mark: 2.75px;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+}
+
+.lane-container-header {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 40px 0 12px;
+  border-bottom: 2px solid var(--row-line);
+  background: var(--cap-plain);
+}
+
+.lane-container-header[data-host] {
+  background: var(--cap-host);
+}
+
+.lane-container-icon {
+  display: flex;
+  flex: 0 0 22px;
+}
+
+/* The name and, below it, the kind label. */
+.lane-container-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lane-container-name,
+.lane-container-row-name {
+  overflow: hidden;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--board-ink);
+}
+
+.lane-container-name {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.lane-container-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lane-container-row {
+  position: absolute;
+  left: var(--row-inset-left);
+  right: var(--row-inset);
+  box-sizing: border-box;
+  display: flex;
+  border: var(--row-border) solid var(--row-line);
+  border-radius: 7px;
+  background: var(--board-paper);
+}
+
+/* Port marks: the row's lines end at the frame; the stub carries them on to the row's box. */
+.lane-container-row[data-ports~="in"]::before,
+.lane-container-row[data-ports~="out"]::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - var(--port-mark) / 2);
+  width: var(--row-inset);
+  height: var(--port-mark);
+  background: var(--board-line);
+  pointer-events: none;
+}
+.lane-container-row[data-ports~="in"]::before {
+  left: calc(-1 * (var(--row-inset-left) + var(--row-border)));
+  width: var(--row-inset-left);
+}
+.lane-container-row[data-ports~="out"]::after {
+  right: calc(-1 * (var(--row-inset) + var(--row-border)));
+}
+/* A row's out mark carries its tile's wire colour from the dot to the frame. */
+.lane-container-row[data-ports~="out"]::after {
+  background: var(--wire, var(--board-line));
+}
+
+/* A port mark is blue while a line at that port is: its container, its relationship, the tile
+   at the line's other end or its open module selected it. */
+.lane-container-row[data-lit~="in"]::before,
+.lane-container-row[data-lit~="out"]::after {
+  background: var(--board-select);
+}
+
+.lane-container-row-button {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.lane-container-row:hover {
+  border-color: var(--type-color);
+}
+
+.lane-container .lane-container-row-button:focus-visible {
+  outline: 3px solid var(--board-select);
+  outline-offset: 2px;
+}
+
+.lane-container-row-icon {
+  display: flex;
+  flex: 0 0 16px;
+}
+
+.lane-container-row-name {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* The open module: ringed in the selection colour and filled with the solid sky blue of a tile
+   that takes modules. */
+.lane-container-row[data-mark="open"] {
+  border-color: var(--board-select);
+  background: var(--cap-host);
+  box-shadow: 0 0 0 2px var(--board-select);
+}
+
+.lane-container-row[data-mark="open"] .lane-container-row-name {
+  font-weight: 800;
+}
+
+/* A row's connection dot, centred on its right edge: hollow while none of its slots is connected,
+   filled once one is. In Connect mode a drag from it starts at the module; its hit area is wider
+   than the dot. */
+.lane-container-row-dot {
+  --dot: 12px;
+  position: absolute;
+  top: 50%;
+  right: calc(-1 * (var(--row-border) + var(--dot) / 2));
+  box-sizing: border-box;
+  width: var(--dot);
+  height: var(--dot);
+  border: 2.5px solid var(--board-line);
+  border-radius: 50%;
+  background: var(--board-paper);
+  transform: translateY(-50%);
+  transition:
+    width 120ms ease-out,
+    height 120ms ease-out,
+    right 120ms ease-out;
+}
+
+.lane-container-row-dot::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+}
+
+.lane-container-row-dot[data-connected] {
+  background: var(--wire, var(--board-line));
+}
+
+.lane-container-row[data-lit~="out"] .lane-container-row-dot {
+  border-color: var(--board-select);
+}
+
+.lane-container-row[data-lit~="out"] .lane-container-row-dot[data-connected] {
+  background: var(--board-select);
+}
+
+.board[data-mode="connect"] .lane-container-row-dot {
+  cursor: crosshair;
+}
+
+/* In Connect mode the hit area keeps the board's smallest on-screen size (`--board-handle-hit`)
+   at any zoom, never less than 28px, while the dot stays as drawn. It is never taller than the
+   rows' 32px pitch, so neighbouring rows' areas meet halfway between their dots and never
+   overlap, and it stops at the frame (the tile clips its face), reaching further into its row
+   instead. */
+.board[data-mode="connect"] .lane-container-row-dot::before {
+  --dot-hit: max(28px, calc(var(--board-handle-hit, 16px) / var(--board-zoom, 1)));
+  inset: auto;
+  top: 50%;
+  left: calc(50% + min(var(--dot-hit) / 2, var(--row-inset)) - var(--dot-hit));
+  width: var(--dot-hit);
+  height: min(var(--dot-hit), 32px);
+  border-radius: 0;
+  transform: translateY(-50%);
+}
+
+/* In Connect mode the dots of the container under the pointer grow a little. */
+.board[data-mode="connect"]:not([data-connecting]) .lane-container:hover .lane-container-row-dot {
+  --dot: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lane-container-row-dot {
+    transition: none;
+  }
+}
+
+/* The Cache reader's loader: a short arrow in the left gutter, from its row to the Data access
+   row, in the line colour (the selection colour while either module is open, or in Connect mode
+   under the pointer). A right-click on it opens its menu (`CanvasMenu.tsx`). */
+.lane-container-loader {
+  position: absolute;
+  left: 0;
+  pointer-events: none;
+}
+
+.lane-container-loader svg {
+  display: block;
+  overflow: visible;
+}
+
+.lane-container-loader-line {
+  fill: none;
+  stroke: var(--board-line);
+  stroke-width: 2.75px;
+  stroke-linejoin: miter;
+}
+
+.lane-container-loader-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 12px;
+  pointer-events: stroke;
+}
+
+.lane-container-loader[data-lit] .lane-container-loader-line,
+.board[data-mode="connect"]:not([data-connecting])
+  .lane-container-loader:hover
+  .lane-container-loader-line {
+  stroke: var(--board-select);
+}
+
+/* A selected container's link tab sits just outside its frame, beside the rows, not over them. */
+.board .react-flow__node:has(> .board-tile-host .lane-container) {
+  --board-tab-peek: 36px;
+}
+
+/* The module `+` (owner's sketch, 2026-11-10): a small blue square with a dark `+`, inside the
+   tile. On the board it scales with the zoom, as the tile does; the menu it opens doesn't. Its
+   fill is the theme's blue lightened (light) or as is (dark), with the dark ink on both. */
+.lane-module-add {
+  --module-add: color-mix(in srgb, var(--blue) 70%, #fff);
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: var(--module-add);
+  color: #071c28;
+  box-shadow: 0 2px 0 var(--btn-shadow);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* On a tile it takes the arrow, as the tile and its rows do. */
+.board .lane-module-add {
+  cursor: default;
+}
+
+:root[data-theme="dark"] .lane-module-add {
+  --module-add: var(--blue);
+  border-color: var(--blue-deep);
+}
+
+.lane-module-add:hover {
+  background: color-mix(in srgb, var(--module-add) 82%, #071c28);
+}
+
+.lane-module-add[aria-expanded="true"] {
+  transform: translateY(1px);
+  box-shadow: none;
+  outline: 3px solid var(--select-ring);
+  outline-offset: 1px;
+}
+
+.lane-module-add:focus-visible {
+  outline: 3px solid var(--board-select, var(--blue));
+  outline-offset: 2px;
+}
+
+/* A container's footer: the `+` centred under its rows (`CONTAINER.footer` in detailedView.ts). */
+.lane-container-add {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* The selected Simple tile's `+`: its top-left corner, clear of the icon, name and kind label (and
+   of the warning mark, top-right). */
+.lane-tile .lane-tile-add {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+}
+
+/* The module menu, on <body> at screen size, as the UI refresh preview draws it: a title, then a
+   group per job (Requests, Data, Events, Files & media, Custom: a square in the group's --fam and
+   its name), its cards three to a row (a lone card takes the row), then the legend of the dots. */
+.lane-module-menu {
+  position: fixed;
+  z-index: 4100;
+  display: grid;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 600px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 10px;
+  border: 2px solid var(--row-line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 8px 24px var(--btn-shadow);
+  font-size: 12px;
+}
+
+.lane-module-menu-title {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.lane-module-menu-title strong {
+  color: var(--ink);
+  font-weight: 900;
+}
+
+.lane-module-menu-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.lane-module-menu-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 0;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.lane-module-menu-heading::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--ic-ink);
+  border-radius: 3px;
+  background: var(--fam);
+}
+
+.lane-module-menu-items {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+/* A module card, in the menu and in the inspector: its group's solid fill and border; the name
+   and, at the right, the generation dot (in the inspector, the dot and its word in a pill); then
+   the icon and one line of description, cut with an ellipsis. */
+.lane-module-menu-item,
+.lane-module-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 10px 9px;
+  border: 1.5px solid var(--fam);
+  border-radius: 10px;
+  background: var(--sfam);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lane-module-menu-item {
+  gap: 2px;
+  padding: 6px 8px 7px;
+}
+.lane-module-menu-item:only-child {
+  grid-column: 1 / -1;
+}
+
+.lane-module-menu-item:hover,
+.lane-module-card:hover {
+  border-color: var(--ink);
+}
+
+.lane-module-menu-item:focus-visible,
+.lane-module-card:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 1px;
+}
+
+.lane-module-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lane-module-top strong {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+.lane-module-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: color-mix(in srgb, var(--ink) 78%, var(--sfam));
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.lane-module-menu-icon,
+.lane-module-icon {
+  display: flex;
+  flex: none;
+}
+
+.lane-module-menu-description,
+.lane-module-text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The dot's word is in the card's title; it starts the item's description for assistive tech. */
+.lane-module-menu-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Who writes the code: full for Generated, the left half for Building block, empty (with a soft
+   ring) for You write it. */
+.lane-generation-dot {
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--plus);
+  border-radius: 50%;
+  background: var(--badge);
+}
+
+.lane-generation-dot[data-generation="lead"] {
+  background: var(--plus);
+}
+
+.lane-generation-dot[data-generation="part"] {
+  background: linear-gradient(90deg, var(--plus) 50%, var(--badge) 50%);
+}
+
+.lane-generation-dot[data-generation="stub"] {
+  border-color: var(--ink-soft);
+}
+
+/* An inspector card's dot and its word. */
+.lane-generation-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px 3px 5px;
+  border-radius: 999px;
+  background: var(--badge);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+/* Under the last group: each dot, its word and what it means. */
+.lane-module-menu-legend {
+  display: grid;
+  gap: 4px;
+  margin: 2px 0 0;
+  padding: 7px 2px 0;
+  border-top: 1.5px solid var(--hairline);
+  list-style: none;
+  color: var(--ink-soft);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.lane-module-menu-legend li {
+  display: grid;
+  grid-template-columns: 13px minmax(0, 1fr);
+  gap: 7px;
+  align-items: start;
+}
+
+.lane-module-menu-legend .lane-generation-dot {
+  margin-top: 1px;
+}
+
+.lane-module-menu-legend b {
+  color: var(--ink);
+  font-weight: 900;
+}
+
+/* The inspector's `+`, centred under the Modules cards. */
+.lane-module-list-add {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+/* The right-click menu (`CanvasMenu.tsx`), as the UI refresh preview draws it: a panel with a
+   quiet title (the tile, the line's two ends or the arrow) over its items, each a trash icon and
+   its words in the removal colours. The doubled class outranks Mantine's own dropdown rules. */
+.canvas-menu.canvas-menu {
+  box-sizing: border-box;
+  min-width: 190px;
+  max-width: 420px;
+  padding: 5px;
+  border: 2px solid var(--row-line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 8px 24px var(--btn-shadow);
+}
+
+.canvas-menu .canvas-menu-title {
+  padding: 4px 9px 5px;
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.canvas-menu .canvas-menu-item {
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--off-bg);
+  color: var(--off-ink);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.canvas-menu .canvas-menu-item + .canvas-menu-item {
+  margin-top: 4px;
+}
+
+.canvas-menu .canvas-menu-item:is(:hover, :focus-visible, [data-menu-active]) {
+  background: var(--off-bg);
+  box-shadow: inset 0 0 0 2px var(--off-ink);
+}
+
+/* Actor face (ActorColumn proportions): the figure in dark ink on lilac, the name plate at the
+   bottom. */
+.lane-actor {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 12px 8px 8px;
+  background: var(--user-fill);
+}
+
+.lane-actor-figure {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.lane-actor-name {
+  flex: 0 0 auto;
+  padding: 4px 6px;
+  border: 1.5px solid var(--user-ink);
+  border-radius: 8px;
+  background: var(--board-tile);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--board-ink);
+}
+
+/* Action face: the lane icon in a round light badge, then the action's one word large, in dark ink
+   on yellow, so it reads as the start of the user's flow rather than as a service. */
+.lane-action {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 8px;
+  background: var(--action-fill);
+  text-align: center;
+}
+
+.lane-action-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--action-ink);
+  border-radius: 50%;
+  background: var(--ic-fill);
+  color: var(--action-ink);
+}
+
+.lane-action-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--action-ink);
+}
+
+/* Longer names (up to 24 characters) step down so two lines still fit. */
+.lane-action[data-size="medium"] .lane-action-name {
+  font-size: 18px;
+}
+
+.lane-action[data-size="long"] .lane-action-name {
+  font-size: 15px;
+}
+
+/* A link fan item's kind icon; an action's in plain ink. */
+.lane-fan-icon {
+  display: flex;
+}
+
+.lane-fan-action {
+  color: var(--board-ink);
+}
+
+/* React Flow's attribution stays, without its light box on dark paper. */
+.board .react-flow__attribution {
+  background: transparent;
+}
+
+.board .react-flow__attribution a {
+  color: var(--ink-soft);
+}
+
+/* Workspace chrome around the canvas. */
+.lane-header-actions {
+  margin-left: auto;
+}
+
+.lane-inspector-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 0;
+}
+
+.lane-inspector-title > svg {
+  flex: 0 0 auto;
+  color: var(--type-color, var(--ink));
+}
+
+/* A tile's or the system's Name is the page title: it reads as a heading and edits in place. */
+.studio-form-field.lane-inspector-name {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  gap: 2px;
+}
+.lane-inspector-name > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.studio-form-field.lane-inspector-name > input {
+  width: calc(100% + 7px);
+  margin-left: -7px;
+  padding: 2px 6px;
+  border-color: transparent;
+  background: transparent;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.studio-form-field.lane-inspector-name > input:hover {
+  border-color: var(--grid-dot);
+}
+.studio-form-field.lane-inspector-name > input:focus {
+  background: var(--paper);
+}
+.studio-form-field.lane-inspector-name > input[aria-invalid="true"] {
+  border-color: var(--minus);
+}
+.lane-inspector-header {
+  margin-bottom: 14px;
+}
+.lane-inspector-header > .lane-inspector-title {
+  align-items: flex-start;
+}
+/* The header's kind icon stays beside the title when a name error shows below it. */
+.lane-inspector-icon {
+  display: flex;
+  flex: 0 0 auto;
+  margin-top: 4px;
+  color: var(--type-color, var(--ink));
+}
+
+.studio-selection-summary .lane-inspector-kind {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+/* An action's lane. */
+.lane-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+.lane-facts dt {
+  color: var(--ink-soft);
+}
+.lane-facts dd {
+  margin: 0;
+}
+.lane-facts dd {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* The inspector page's Options, Connections and Modules headings, each starting a section below a
+   hairline rule. */
+.studio-selection-summary .lane-inspector-section {
+  margin: 18px 0 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hairline);
+  font-size: 13px;
+}
+
+.lane-entry {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.lane-entry button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--grid-dot);
+  border-radius: 6px;
+  padding: 6px 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.lane-entry button > svg {
+  color: var(--type-color, var(--ink));
+}
+
+/* A removal's confirmation, in the board's bottom-centre HUD: what else goes, Cancel and Remove N
+   tiles. */
+.lane-remove {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.lane-remove-title {
+  margin: 0;
+  font-weight: 800;
+}
+
+.lane-remove-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lane-remove-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 6px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  font-weight: 800;
+  font-size: 12px;
+}
+
+.lane-remove-list li > svg {
+  flex: 0 0 auto;
+  color: var(--type-color, var(--ink));
+}
+
+.lane-remove-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.lane-remove-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  padding: 5px 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* The removal red, a shade deeper so the label reads in both themes. */
+.lane-remove-actions .lane-remove-confirm {
+  border-color: color-mix(in srgb, var(--board-remove) 55%, var(--line));
+  background: var(--board-remove-active);
+  color: var(--board-remove-ink);
+}
+
+.lane-remove-actions button:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* The Type list: each kind of the tile's type, icon and name, the current one highlighted. */
+.lane-kinds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  min-inline-size: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.lane-kinds legend {
+  grid-column: 1 / -1;
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 13px;
+}
+
+.lane-kind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 34px;
+  padding: 0 8px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: var(--chip-shadow);
+  font: inherit;
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.lane-kind-icon {
+  display: flex;
+  flex: none;
+  color: var(--type-color, var(--ink));
+}
+
+.lane-kind-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lane-kind[aria-pressed="true"] {
+  background: var(--yellow);
+  border-color: var(--yellow);
+  color: var(--on-yellow);
+  box-shadow: none;
+  cursor: default;
+}
+
+.lane-kind[aria-pressed="true"] .lane-kind-icon {
+  color: inherit;
+}
+
+.lane-kind:disabled {
+  opacity: 0.4;
+  box-shadow: none;
+  cursor: default;
+}
+
+/* An open module's way back to its tile: an arrow, the tile's icon and its name. */
+.lane-inspector-back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin: 0 0 12px -6px;
+  padding: 4px 8px 4px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lane-inspector-back > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lane-inspector-back-icon {
+  display: flex;
+  flex: 0 0 auto;
+  color: var(--type-color, var(--ink));
+}
+
+.lane-inspector-back:hover {
+  color: var(--ink);
+  background: var(--paper-deep);
+}
+
+.lane-inspector-back + .studio-inspector-form {
+  margin-top: 0;
+}
+
+/* The trail's Back, to the tile a Connections row left: the inspector's first element, above its
+   page (a module page's own Back sits below it). */
+.lane-inspector-trail {
+  flex: none;
+  padding: 8px 16px 0;
+}
+
+.lane-inspector-trail > .lane-inspector-back {
+  margin-bottom: 4px;
+}
+
+/* A complete sentence per relationship. The icon and bold name identify the button's destination. */
+.lane-connection-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lane-connection {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 9px;
+  border: 1.5px solid var(--control-line);
+  border-radius: 9px;
+  background: var(--control);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lane-connection:hover {
+  border-color: var(--ink);
+}
+
+.lane-connection:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 1px;
+}
+
+.lane-connection-icon {
+  display: flex;
+  justify-content: center;
+  width: 18px;
+}
+
+.lane-connection > span:last-child {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.studio-db-access {
+  margin-top: 8px;
+}
+
+.studio-db-access summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+/* The Modules section: a stack of module cards (`.lane-module-card`), each one button that opens
+   its module. */
+.lane-module-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A module page's status under its kind: a small word (Generated in the plus colour, Refused on the
+   yellow family's solid --sfam, You write it plain), then the template's name or the reason in
+   plain words. */
+.lane-module-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 6px;
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+
+.lane-module-status strong {
+  padding: 0 7px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.lane-module-status[data-status="template"] strong {
+  color: var(--plus);
+}
+
+.lane-module-status[data-status="refused"] strong {
+  border-color: var(--yellow);
+  background: var(--sfam);
+  color: var(--ink);
+}
+
+/* A menu card's name is a little smaller than an inspector card's. After every other `strong`
+   rule, so no later, lower-specificity selector follows it. */
+.lane-module-menu-item .lane-module-top strong {
+  font-size: 13.5px;
+}
+
+/* A design warning's mark in a tile's top-right corner (inside a pill's curve too); its tooltip
+   is the message. Warnings never block an edit. */
+.lane-tile,
+.lane-action,
+.lane-container {
+  position: relative;
+}
+.lane-warning-mark {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--warn);
+  color: var(--on-warn);
+  box-shadow: 0 0 0 2px var(--board-tile);
+}
+
+/* The inspector's list of warnings: the orange of the mark on the orange family's solid --sfam
+   (the list is `data-family="worker"`), the message in plain words. */
+.lane-warnings {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+.lane-warnings li {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--warn);
+  background: var(--sfam);
+  color: var(--ink);
+}
+.lane-warnings li > svg {
+  flex: 0 0 14px;
+  margin-top: 1px;
+}
+.lane-warnings button {
+  display: block;
+  margin: 0 0 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue-deep);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.studio-inspector > .studio-selection-summary {
+  flex: 1;
+  min-height: 0;
+}
+
+.lane-owner-fallback {
+  position: absolute;
+  top: 64px;
+  left: 12px;
+  right: 12px;
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--mantine-color-body);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 6px;
+  font-size: 12px;
+  z-index: 5;
+}
+.lane-removal-declarations {
+  max-height: 180px;
+  overflow: auto;
+  padding-left: 18px;
+  font-size: 12px;
+}
+.lane-removal-declarations pre {
+  white-space: pre-wrap;
+  margin: 5px 0 9px;
+  font-size: 11px;
+}
+
+.source-diagnostics {
+  display: grid;
+  gap: 16px;
+}
+.source-diagnostics pre {
+  overflow: auto;
+  max-height: 360px;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,270 @@
+{
+  "turns": [
+    {
+      "match": "Rename the redirect service to Redirector",
+      "steps": [
+        {
+          "toolCalls": [
+            {
+              "name": "applyStudioCommands",
+              "arguments": {
+                "baseRevision": 1,
+                "commands": [
+                  {
+                    "type": "edit",
+                    "element": "redirect",
+                    "name": "Redirector"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "text": "Renamed Redirect to Redirector."
+        }
+      ]
+    },
+    {
+      "match": "Add a cache after the redirect service",
+      "steps": [
+        {
+          "toolCalls": [
+            {
+              "name": "getDesign",
+              "arguments": {}
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "applyStudioCommands",
+              "arguments": {
+                "baseRevision": 1,
+                "commands": [
+                  {
+                    "type": "addTile",
+                    "from": {
+                      "tile": "redirect"
+                    },
+                    "side": "after",
+                    "link": "sync",
+                    "tile": {
+                      "id": "cache",
+                      "name": "Cache",
+                      "kind": "cache"
+                    },
+                    "linkId": "redirect-cache-2"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "text": "Added a cache after the Redirect service on the download lane."
+        }
+      ]
+    },
+    {
+      "match": "Review the processing lifecycle",
+      "steps": [
+        {
+          "toolCalls": [
+            {
+              "name": "listStudioPatterns",
+              "arguments": {}
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "describeStudioPattern",
+              "arguments": {
+                "id": "durable-background-job"
+              }
+            },
+            {
+              "name": "describeStudioPattern",
+              "arguments": {
+                "id": "publication-to-search"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "declareReviewScope",
+              "arguments": {
+                "patterns": [
+                  {
+                    "id": "durable-background-job",
+                    "checklistIds": ["current-attempt"]
+                  },
+                  {
+                    "id": "publication-to-search",
+                    "checklistIds": ["publication-decision"]
+                  }
+                ],
+                "assumptions": ["This review covers processing results and committed publication."],
+                "obligations": []
+              }
+            },
+            {
+              "name": "reviewDesign",
+              "arguments": {}
+            }
+          ]
+        },
+        {
+          "text": "Processing success is not committed publication. Implementation obligation: the same logical owner must persist attempts, reject duplicate or stale results and commit visibility before publishing to search. The current no-cycle model cannot express that return. No runtime template or verification is supplied."
+        }
+      ]
+    },
+    {
+      "match": "Prepare uploads without storage",
+      "steps": [
+        {
+          "toolCalls": [
+            {
+              "name": "applyStudioCommands",
+              "arguments": {
+                "baseRevision": 1,
+                "commands": [
+                  {
+                    "type": "addTile",
+                    "from": {
+                      "lane": "upload"
+                    },
+                    "side": "after",
+                    "tile": {
+                      "id": "uploads",
+                      "name": "Uploads",
+                      "kind": "uploads"
+                    },
+                    "linkId": "upload-uploads"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "declareReviewScope",
+              "arguments": {
+                "patterns": [],
+                "assumptions": ["Only the upload entry is in scope this turn."],
+                "obligations": [
+                  {
+                    "id": "upload-lifecycle",
+                    "requirement": "Specify durable pending/failed upload state and retry correlation; transfer settings do not define it.",
+                    "element": "uploads"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "reviewDesign",
+              "arguments": {}
+            }
+          ]
+        },
+        {
+          "text": "Prepared the upload entry. Storage and the durable upload lifecycle remain unresolved; no extra owner was added."
+        }
+      ]
+    },
+    {
+      "match": "Inspect this logical owner selection",
+      "steps": [
+        {
+          "text": "Selected logical owner retained. No design edits."
+        }
+      ]
+    },
+    {
+      "match": "Archive the clicks",
+      "steps": [
+        {
+          "toolCalls": [
+            {
+              "name": "applyStudioCommands",
+              "arguments": {
+                "commands": [
+                  {
+                    "type": "addTile",
+                    "from": {
+                      "tile": "redirect"
+                    },
+                    "tile": {
+                      "name": "Click archive",
+                      "kind": "database"
+                    }
+                  },
+                  {
+                    "type": "setOwner",
+                    "tile": "click-archive",
+                    "owner": "redirect"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "applyStudioCommands",
+              "arguments": {
+                "commands": [
+                  {
+                    "type": "addTile",
+                    "from": {
+                      "tile": "redirect"
+                    },
+                    "tile": {
+                      "name": "Click archive",
+                      "kind": "database"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "text": "Added Click archive after the Redirect service. My first batch used a command that doesn't exist, so nothing of it was kept; the second went through."
+        }
+      ]
+    },
+    {
+      "match": "Require the WD10 front door",
+      "steps": [
+        {
+          "toolCalls": [
+            {
+              "name": "applyStudioCommands",
+              "arguments": {
+                "baseRevision": 3,
+                "commands": [
+                  {
+                    "type": "setSetting",
+                    "tile": "front",
+                    "setting": "frontDoor",
+                    "value": "required"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        { "text": "WD10 front door required." }
+      ]
+    }
+  ]
+}

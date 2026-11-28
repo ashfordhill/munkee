@@ -1,0 +1,1851 @@
+{
+  "callables": [
+    {
+      "contract": {
+        "id": "favorites.add",
+        "version": 1,
+        "input": "favorites.item",
+        "output": "favorites.item-record",
+        "effect": "local-atomic-mutation"
+      },
+      "outputPaths": ["src/runtime/favorites.ts"]
+    },
+    {
+      "contract": {
+        "id": "favorites.remove",
+        "version": 1,
+        "input": "favorites.item",
+        "output": "favorites.empty",
+        "effect": "local-atomic-mutation"
+      },
+      "outputPaths": ["src/runtime/favorites.ts"]
+    },
+    {
+      "contract": {
+        "id": "favorites.check",
+        "version": 1,
+        "input": "favorites.item",
+        "output": "favorites.item-record",
+        "effect": "read"
+      },
+      "outputPaths": ["src/runtime/favorites.ts"]
+    },
+    {
+      "contract": {
+        "id": "favorites.list",
+        "version": 1,
+        "input": "favorites.page",
+        "output": "favorites.item-page",
+        "effect": "read"
+      },
+      "outputPaths": ["src/runtime/favorites.ts"]
+    },
+    {
+      "contract": {
+        "id": "cache-reader.read",
+        "version": 1,
+        "input": "cache-reader.key",
+        "output": "cache-reader.result",
+        "effect": "read"
+      },
+      "outputPaths": ["src/runtime/positive-cache.ts"]
+    },
+    {
+      "contract": {
+        "id": "rate-limiter.admit",
+        "version": 1,
+        "input": "rate-limiter.empty",
+        "output": "rate-limiter.decision",
+        "effect": "read"
+      },
+      "outputPaths": ["src/runtime/rate-limiter.ts"]
+    }
+  ],
+  "runtime": {
+    "id": "local-runtime",
+    "version": "0.1.0",
+    "sha256": "71dcdadd55b30121d87b5fbf89c77494ac56146bd6333a22e473c3ff4555eaec"
+  },
+  "presets": [
+    {
+      "id": "video-feature",
+      "version": "0.1.0",
+      "sha256": "43d6a466112af41457881e22754a7a809577ca755af9376c4eabb1fea2956833"
+    }
+  ],
+  "templates": [
+    {
+      "ref": {
+        "id": "webhook-receiver",
+        "version": "0.1.0",
+        "sha256": "e62566dba466a52da0278679441bd7c70586c0513583dcaca700b146fb7a7198"
+      },
+      "consumers": [
+        {
+          "input": "binding",
+          "consumer": "webhook-receiver",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "host.execution",
+          "consumer": "local-project.execution",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "host.language",
+          "consumer": "typescript-service.language",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "host.minReplicas",
+          "consumer": "local-project.replicas",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "host.maxReplicas",
+          "consumer": "local-project.replicas",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "webhook.signatureFormat",
+          "consumer": "webhook-receiver.signatureFormat",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "webhook.bodyLimitBytes",
+          "consumer": "webhook-receiver.bodyLimitBytes",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "webhook.replayWindowSeconds",
+          "consumer": "webhook-receiver.replayWindowSeconds",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "state.provider",
+          "consumer": "local-database.provider",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "state.engine",
+          "consumer": "local-database.engine",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "state.readReplicas",
+          "consumer": "local-database.readReplicas",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "state.poolSize",
+          "consumer": "sql-client.poolSize",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "state.statementTimeoutMs",
+          "consumer": "sql-client.statementTimeoutMs",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "state.readRouting",
+          "consumer": "sql-client.readRouting",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        }
+      ]
+    },
+    {
+      "ref": {
+        "id": "scheduled-task",
+        "version": "0.1.0",
+        "sha256": "cab15eb42e4a1e885afe656d3f4f5f98c1e839c6c618a5fb2fed8f76fc5ccbbf"
+      },
+      "consumers": [
+        {
+          "input": "binding",
+          "consumer": "scheduled-task",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "host.execution",
+          "consumer": "local-project.execution",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "host.language",
+          "consumer": "typescript-service.language",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "host.minReplicas",
+          "consumer": "local-project.replicas",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "host.maxReplicas",
+          "consumer": "local-project.replicas",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "task.intervalSeconds",
+          "consumer": "scheduled-task.intervalSeconds",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "state.provider",
+          "consumer": "local-database.provider",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "state.engine",
+          "consumer": "local-database.engine",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "state.readReplicas",
+          "consumer": "local-database.readReplicas",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "state.poolSize",
+          "consumer": "sql-client.poolSize",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "state.statementTimeoutMs",
+          "consumer": "sql-client.statementTimeoutMs",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "state.readRouting",
+          "consumer": "sql-client.readRouting",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "task.keepDailyTotalsMonths",
+          "consumer": "scheduled-task.utc-cutoff",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        }
+      ]
+    },
+    {
+      "ref": {
+        "id": "module-stub",
+        "version": "0.1.0",
+        "sha256": "07c32da0ca7211cd86c35ec521a7dbca94ebe2654560601e275d88ce8720cb1d"
+      },
+      "consumers": [
+        {
+          "input": "binding",
+          "consumer": "module-stub",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "consumer.replayDays",
+          "consumer": "module-stub.receipt-retention",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        },
+        {
+          "input": "consumer.receiptDays",
+          "consumer": "module-stub.receipt-retention",
+          "outputPaths": ["src/modules/dependencies.ts"]
+        }
+      ]
+    },
+    {
+      "ref": {
+        "id": "owned-multipart",
+        "version": "0.1.0",
+        "sha256": "c5c035bbf4f6a75edb612506f8d26aca03e90df528647f999362a97142e3b2c7"
+      },
+      "consumers": [
+        {
+          "input": "binding",
+          "consumer": "owned-multipart",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "policy.owned-multipart-policy",
+          "consumer": "owned-multipart",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.execution",
+          "consumer": "local-project.execution",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.language",
+          "consumer": "typescript-service.language",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.minReplicas",
+          "consumer": "local-project.replicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.maxReplicas",
+          "consumer": "local-project.replicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.requestTimeoutMs",
+          "consumer": "http-service.requestTimeoutMs",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.concurrencyLimit",
+          "consumer": "http-service.concurrencyLimit",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.exposure",
+          "consumer": "local-project.exposure",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.transfer",
+          "consumer": "owned-multipart.transfer",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.provider",
+          "consumer": "local-database.provider",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.engine",
+          "consumer": "local-database.engine",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.readReplicas",
+          "consumer": "local-database.readReplicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.poolSize",
+          "consumer": "sql-client.poolSize",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.statementTimeoutMs",
+          "consumer": "sql-client.statementTimeoutMs",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.readRouting",
+          "consumer": "sql-client.readRouting",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "objects.provider",
+          "consumer": "local-object-store.provider",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "objects.access",
+          "consumer": "local-object-store.access",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "jobs.provider",
+          "consumer": "local-queue.provider",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "jobs.mode",
+          "consumer": "local-queue.mode",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "jobs.batchSize",
+          "consumer": "amqp-publish.batchSize",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "jobs.lingerMs",
+          "consumer": "amqp-publish.lingerMs",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "jobs.outbox",
+          "consumer": "amqp-publish.outbox",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "ref": {
+        "id": "asset-lifecycle",
+        "version": "0.1.0",
+        "sha256": "01f968341b295c089bc200a0528559d5d4522fcf0dd76fbcd7929340c5d0d186"
+      },
+      "consumers": [
+        {
+          "input": "binding",
+          "consumer": "asset-lifecycle",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "policy.asset-lifecycle-policy",
+          "consumer": "asset-lifecycle",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.execution",
+          "consumer": "local-project.execution",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.language",
+          "consumer": "typescript-service.language",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.minReplicas",
+          "consumer": "local-project.replicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.maxReplicas",
+          "consumer": "local-project.replicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.concurrency",
+          "consumer": "amqp-consume.concurrency",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.provider",
+          "consumer": "local-database.provider",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.engine",
+          "consumer": "local-database.engine",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.readReplicas",
+          "consumer": "local-database.readReplicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.poolSize",
+          "consumer": "sql-client.poolSize",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.statementTimeoutMs",
+          "consumer": "sql-client.statementTimeoutMs",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.readRouting",
+          "consumer": "sql-client.readRouting",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "results.provider",
+          "consumer": "local-queue.provider",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "results.mode",
+          "consumer": "local-queue.mode",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "results.batchSize",
+          "consumer": "amqp-consume.batchSize",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "results.retryLimit",
+          "consumer": "amqp-consume.retryLimit",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "publication.provider",
+          "consumer": "local-queue.provider",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "publication.mode",
+          "consumer": "local-queue.mode",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "publication.batchSize",
+          "consumer": "amqp-publish.batchSize",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "publication.lingerMs",
+          "consumer": "amqp-publish.lingerMs",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "publication.outbox",
+          "consumer": "amqp-publish.outbox",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "ref": {
+        "id": "video-hls",
+        "version": "0.1.0",
+        "sha256": "4af9b570774b6d4c590806b3fd66fe0492dc18651d73c464544f26a78340acdb"
+      },
+      "consumers": [
+        {
+          "input": "binding",
+          "consumer": "video-hls",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "policy.video-hls-policy",
+          "consumer": "video-hls",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.execution",
+          "consumer": "local-project.execution",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.language",
+          "consumer": "typescript-service.language",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.minReplicas",
+          "consumer": "local-project.replicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.maxReplicas",
+          "consumer": "local-project.replicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.concurrency",
+          "consumer": "amqp-consume.concurrency",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "originals.provider",
+          "consumer": "local-object-store.provider",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "originals.access",
+          "consumer": "local-object-store.access",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "outputs.provider",
+          "consumer": "local-object-store.provider",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "outputs.access",
+          "consumer": "local-object-store.access",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "jobs.provider",
+          "consumer": "local-queue.provider",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "jobs.mode",
+          "consumer": "local-queue.mode",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "jobs.batchSize",
+          "consumer": "amqp-consume.batchSize",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "jobs.retryLimit",
+          "consumer": "amqp-consume.retryLimit",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "results.provider",
+          "consumer": "local-queue.provider",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "results.mode",
+          "consumer": "local-queue.mode",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "results.batchSize",
+          "consumer": "amqp-publish.batchSize",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "results.lingerMs",
+          "consumer": "amqp-publish.lingerMs",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "results.outbox",
+          "consumer": "amqp-publish.outbox",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "ref": {
+        "id": "positive-cache-read",
+        "version": "0.1.0",
+        "sha256": "0b72d5a1dfb6789a7f46932f4faf9f11e2fb8e8baac03e02c2989271463c274c"
+      },
+      "consumers": [
+        {
+          "input": "binding",
+          "consumer": "positive-cache-read",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "policy.positive-cache-policy",
+          "consumer": "positive-cache-read",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.execution",
+          "consumer": "local-project.execution",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.language",
+          "consumer": "typescript-service.language",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.minReplicas",
+          "consumer": "local-project.replicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.maxReplicas",
+          "consumer": "local-project.replicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.requestTimeoutMs",
+          "consumer": "http-service.requestTimeoutMs",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.concurrencyLimit",
+          "consumer": "http-service.concurrencyLimit",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.exposure",
+          "consumer": "local-project.exposure",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "reader.freshness",
+          "consumer": "cache-reader.freshness",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "reader.transport",
+          "consumer": "cache-reader.transport",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "source.provider",
+          "consumer": "local-database.provider",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "source.engine",
+          "consumer": "local-database.engine",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "source.readReplicas",
+          "consumer": "local-database.readReplicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "source.poolSize",
+          "consumer": "sql-client.poolSize",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "source.statementTimeoutMs",
+          "consumer": "sql-client.statementTimeoutMs",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "source.readRouting",
+          "consumer": "sql-client.readRouting",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "cache.provider",
+          "consumer": "local-cache.provider",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "cache.engine",
+          "consumer": "local-cache.engine",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "cache.topology",
+          "consumer": "local-cache.topology",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "cache.eviction",
+          "consumer": "local-cache.eviction",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "cache.ttlSeconds",
+          "consumer": "positive-cache-reader.ttlSeconds",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "ref": {
+        "id": "event-counter",
+        "version": "0.1.0",
+        "sha256": "ecd5f9cc6abcee0fa0c73dfc2422550ee19c6676f0e09b20ef1e4ab3e17e1635"
+      },
+      "consumers": [
+        {
+          "input": "binding",
+          "consumer": "event-counter",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "policy.event-counter-policy",
+          "consumer": "event-counter",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.execution",
+          "consumer": "local-project.execution",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.language",
+          "consumer": "typescript-service.language",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.minReplicas",
+          "consumer": "local-project.replicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.maxReplicas",
+          "consumer": "local-project.replicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.concurrency",
+          "consumer": "amqp-consume.concurrency",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "receipt.deliveryHorizonSeconds",
+          "consumer": "event-counter.deliveryHorizonSeconds",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.provider",
+          "consumer": "local-database.provider",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.engine",
+          "consumer": "local-database.engine",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.readReplicas",
+          "consumer": "local-database.readReplicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.poolSize",
+          "consumer": "sql-client.poolSize",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.statementTimeoutMs",
+          "consumer": "sql-client.statementTimeoutMs",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.readRouting",
+          "consumer": "sql-client.readRouting",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "events.provider",
+          "consumer": "local-queue.provider",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "events.mode",
+          "consumer": "local-queue.mode",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "events.batchSize",
+          "consumer": "amqp-consume.batchSize",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "events.retryLimit",
+          "consumer": "amqp-consume.retryLimit",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "ref": {
+        "id": "search-projection",
+        "version": "0.1.0",
+        "sha256": "5e81e6a9752692577618d092e301b79aa6131679605e8cccf409cf26d2616ae3"
+      },
+      "consumers": [
+        {
+          "input": "binding",
+          "consumer": "search-projection",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.execution",
+          "consumer": "local-project.execution",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.language",
+          "consumer": "typescript-service.language",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.minReplicas",
+          "consumer": "local-project.replicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.maxReplicas",
+          "consumer": "local-project.replicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.concurrency",
+          "consumer": "amqp-consume.concurrency",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "index.provider",
+          "consumer": "local-search.provider",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "index.engine",
+          "consumer": "local-search.engine",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "events.provider",
+          "consumer": "local-queue.provider",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "events.mode",
+          "consumer": "local-queue.mode",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "events.batchSize",
+          "consumer": "amqp-consume.batchSize",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "events.retryLimit",
+          "consumer": "amqp-consume.retryLimit",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "ref": {
+        "id": "search-query",
+        "version": "0.1.0",
+        "sha256": "013de6d4c984a46be6ee1b26ad43ce240b42cd9fe96dbe086f72749e63abb624"
+      },
+      "consumers": [
+        {
+          "input": "binding",
+          "consumer": "search-query",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.execution",
+          "consumer": "local-project.execution",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.language",
+          "consumer": "typescript-service.language",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.minReplicas",
+          "consumer": "local-project.replicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.maxReplicas",
+          "consumer": "local-project.replicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.requestTimeoutMs",
+          "consumer": "http-service.requestTimeoutMs",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.concurrencyLimit",
+          "consumer": "http-service.concurrencyLimit",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.exposure",
+          "consumer": "local-project.exposure",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "index.provider",
+          "consumer": "local-search.provider",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "index.engine",
+          "consumer": "local-search.engine",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "ref": {
+        "id": "verified-identity",
+        "version": "0.1.0",
+        "sha256": "c321a5d7392e9a9a15cf73d8cf2db427b5533150e33d716c47c5edb49ad7e492"
+      },
+      "consumers": [
+        {
+          "input": "binding",
+          "consumer": "verified-identity",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "guard.signIn",
+          "consumer": "tile-guard.signIn",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "guard.credential",
+          "consumer": "tile-guard.credential",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "ref": {
+        "id": "browser-session",
+        "version": "0.1.0",
+        "sha256": "cd11b60199954c6e50b4da901782750e754857bc8d5e8257580e73f58a81feaa"
+      },
+      "consumers": [
+        {
+          "input": "binding",
+          "consumer": "browser-session",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.execution",
+          "consumer": "local-project.execution",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.language",
+          "consumer": "typescript-service.language",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.minReplicas",
+          "consumer": "local-project.replicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.maxReplicas",
+          "consumer": "local-project.replicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.requestTimeoutMs",
+          "consumer": "http-service.requestTimeoutMs",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.concurrencyLimit",
+          "consumer": "http-service.concurrencyLimit",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.exposure",
+          "consumer": "local-project.exposure",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "session.signIn",
+          "consumer": "browser-session.signIn",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "session.idleSeconds",
+          "consumer": "browser-session.idle",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "session.absoluteSeconds",
+          "consumer": "browser-session.absolute",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "session.guestContext",
+          "consumer": "browser-session.guest",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "session.offlineAccess",
+          "consumer": "browser-session.offline",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.provider",
+          "consumer": "local-database.provider",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.engine",
+          "consumer": "local-database.engine",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.readReplicas",
+          "consumer": "local-database.readReplicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.poolSize",
+          "consumer": "sql-client.poolSize",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.statementTimeoutMs",
+          "consumer": "sql-client.statementTimeoutMs",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.readRouting",
+          "consumer": "sql-client.readRouting",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "ref": {
+        "id": "favorites",
+        "version": "0.1.0",
+        "sha256": "f3c7a75b1ee3a94fff16e2e84f63ee3ac65f6125e995454efe442c1ec84304e8"
+      },
+      "consumers": [
+        {
+          "input": "binding",
+          "consumer": "favorites",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "policy.favorites-policy",
+          "consumer": "favorites",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.execution",
+          "consumer": "local-project.execution",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.language",
+          "consumer": "typescript-service.language",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.minReplicas",
+          "consumer": "local-project.replicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.maxReplicas",
+          "consumer": "local-project.replicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.requestTimeoutMs",
+          "consumer": "http-service.requestTimeoutMs",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.concurrencyLimit",
+          "consumer": "http-service.concurrencyLimit",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.exposure",
+          "consumer": "local-project.exposure",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.provider",
+          "consumer": "local-database.provider",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.engine",
+          "consumer": "local-database.engine",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.readReplicas",
+          "consumer": "local-database.readReplicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.poolSize",
+          "consumer": "sql-client.poolSize",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.statementTimeoutMs",
+          "consumer": "sql-client.statementTimeoutMs",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "state.readRouting",
+          "consumer": "sql-client.readRouting",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "items.provider",
+          "consumer": "local-database.provider",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "items.engine",
+          "consumer": "local-database.engine",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "items.readReplicas",
+          "consumer": "local-database.readReplicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "items.poolSize",
+          "consumer": "sql-client.poolSize",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "items.statementTimeoutMs",
+          "consumer": "sql-client.statementTimeoutMs",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "items.readRouting",
+          "consumer": "sql-client.readRouting",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "ref": {
+        "id": "rate-limiter",
+        "version": "0.1.0",
+        "sha256": "a298d796f54a33cbecba02b8b3ac72c2af7a2c88fc0618d8ca00f2cc1ee5037f"
+      },
+      "consumers": [
+        {
+          "input": "binding",
+          "consumer": "rate-limiter",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.execution",
+          "consumer": "local-project.execution",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.language",
+          "consumer": "typescript-service.language",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.minReplicas",
+          "consumer": "local-project.replicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.maxReplicas",
+          "consumer": "local-project.replicas",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.requestTimeoutMs",
+          "consumer": "http-service.requestTimeoutMs",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.concurrencyLimit",
+          "consumer": "http-service.concurrencyLimit",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "host.exposure",
+          "consumer": "local-project.exposure",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "limiter.limit",
+          "consumer": "rate-limiter.limit",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "limiter.windowSeconds",
+          "consumer": "rate-limiter.windowSeconds",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "limiter.algorithm",
+          "consumer": "rate-limiter.algorithm",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "limiter.store",
+          "consumer": "rate-limiter.store",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "limiter.key",
+          "consumer": "rate-limiter.key",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "cache.provider",
+          "consumer": "local-cache.provider",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "cache.engine",
+          "consumer": "local-cache.engine",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "cache.topology",
+          "consumer": "local-cache.topology",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        },
+        {
+          "input": "cache.eviction",
+          "consumer": "local-cache.eviction",
+          "outputPaths": [
+            "src/features/application-bindings.ts",
+            "src/features/service-resources.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "processes": true
+}

@@ -1,0 +1,779 @@
+{
+  "localAdapterTreatments": [
+    {
+      "actual": "keycloak",
+      "classification": "unsupported-intent",
+      "declared": "typescript",
+      "reason": "Fixed local OIDC vendor substitution. Source requires service-language metadata; neither TypeScript nor Go Identity implementation is provided or claimed.",
+      "sourcePath": ["architecture", "studio", "elements", 10, "settings", "language"]
+    }
+  ],
+  "preset": {
+    "id": "youtube-core",
+    "sha256": "d4c66f03133f8f27de09e94b879b5f731dba42c988ef6dddb04a91da25718ad5",
+    "version": "0.1.0"
+  },
+  "runtime": {
+    "id": "local-runtime",
+    "sha256": "71dcdadd55b30121d87b5fbf89c77494ac56146bd6333a22e473c3ff4555eaec",
+    "version": "0.1.0"
+  },
+  "selections": [
+    {
+      "binding": {
+        "identity": { "element": "identity", "guard": "upload-auth" },
+        "jobs": { "connection": "upload-publish", "resource": "upload-queue" },
+        "kind": "owned-multipart",
+        "objects": { "connection": "upload-originals", "resource": "originals" },
+        "state": { "connection": "upload-state", "resource": "metadata-db" }
+      },
+      "host": "upload",
+      "id": "owned-upload",
+      "identity": {
+        "credential": "jwt",
+        "element": "identity",
+        "guard": "upload-auth",
+        "provider": "keycloak",
+        "sourcePaths": [
+          ["generation", "selections", 0, "binding", "identity"],
+          ["architecture", "studio", "components", 8, "settings", "credential"],
+          ["architecture", "studio", "elements", 10, "settings", "provider"]
+        ]
+      },
+      "inputs": {
+        "host.concurrencyLimit": 500,
+        "host.execution": "docker",
+        "host.exposure": "public",
+        "host.language": "typescript",
+        "host.maxReplicas": 1,
+        "host.minReplicas": 1,
+        "host.requestTimeoutMs": 5000,
+        "host.transfer": "signed-url",
+        "jobs.batchSize": 1,
+        "jobs.lingerMs": 0,
+        "jobs.mode": "work-queue",
+        "jobs.outbox": "enabled",
+        "jobs.provider": "self-hosted",
+        "objects.access": "private",
+        "objects.provider": "self-hosted",
+        "state.engine": "postgresql",
+        "state.poolSize": 10,
+        "state.provider": "self-hosted",
+        "state.readReplicas": 0,
+        "state.readRouting": "primary",
+        "state.statementTimeoutMs": 2000
+      },
+      "owner": "video",
+      "policies": [
+        {
+          "definition": {
+            "completion": "list-parts-and-head-fingerprint",
+            "maxBytes": 268435456,
+            "ownership": "verified-principal-and-durable-record",
+            "partBytes": 5242880,
+            "resumeSeconds": 86400,
+            "signedUrlSeconds": 900
+          },
+          "ref": {
+            "id": "owned-multipart-policy",
+            "sha256": "900d025418bb9661121d55666577122ad2381dbffb048145c22ec37c27d5fc55",
+            "version": "0.1.0"
+          }
+        }
+      ],
+      "resources": [
+        {
+          "access": "read-write",
+          "authority": "video",
+          "connection": "upload-state",
+          "declaredAccess": "read-write",
+          "element": "metadata-db",
+          "field": "state",
+          "identity": { "local": "metadata-db", "sql": "metadata_db" },
+          "permissionPaths": [
+            ["ownership", "resources", 0],
+            ["ownership", "grants", 0],
+            ["ownership", "dependencies", 0]
+          ],
+          "sourcePath": ["generation", "selections", 0, "binding", "state"]
+        },
+        {
+          "access": "read-write",
+          "authority": "video",
+          "connection": "upload-originals",
+          "declaredAccess": "read-write",
+          "element": "originals",
+          "field": "objects",
+          "identity": { "local": "originals", "sql": "originals" },
+          "permissionPaths": [
+            ["ownership", "resources", 1],
+            ["ownership", "grants", 3],
+            ["ownership", "dependencies", 3]
+          ],
+          "sourcePath": ["generation", "selections", 0, "binding", "objects"]
+        },
+        {
+          "channel": "publish",
+          "connection": "upload-publish",
+          "element": "upload-queue",
+          "field": "jobs",
+          "identity": { "local": "upload-queue", "sql": "upload_queue" },
+          "permissionPaths": [],
+          "sourcePath": ["generation", "selections", 0, "binding", "jobs"]
+        }
+      ],
+      "roleSourcePath": ["ownership", "roles", 0],
+      "sourcePath": ["generation", "selections", 0],
+      "target": { "element": "upload", "kind": "element" },
+      "template": {
+        "id": "owned-multipart",
+        "sha256": "c5c035bbf4f6a75edb612506f8d26aca03e90df528647f999362a97142e3b2c7",
+        "version": "0.1.0"
+      }
+    },
+    {
+      "binding": {
+        "kind": "asset-lifecycle",
+        "publication": { "connection": "handler-publication", "resource": "publication-events" },
+        "results": { "connection": "completions-handler", "resource": "completion-events" },
+        "state": { "connection": "handler-metadata", "resource": "metadata-db" },
+        "upload": "owned-upload"
+      },
+      "host": "completion-handler",
+      "id": "lifecycle",
+      "inputs": {
+        "host.concurrency": 4,
+        "host.execution": "docker",
+        "host.language": "typescript",
+        "host.maxReplicas": 1,
+        "host.minReplicas": 1,
+        "publication.batchSize": 1,
+        "publication.lingerMs": 0,
+        "publication.mode": "topic",
+        "publication.outbox": "enabled",
+        "publication.provider": "self-hosted",
+        "results.batchSize": 1,
+        "results.mode": "topic",
+        "results.provider": "self-hosted",
+        "results.retryLimit": 10,
+        "state.engine": "postgresql",
+        "state.poolSize": 10,
+        "state.provider": "self-hosted",
+        "state.readReplicas": 0,
+        "state.readRouting": "primary",
+        "state.statementTimeoutMs": 2000
+      },
+      "owner": "video",
+      "policies": [
+        {
+          "definition": {
+            "durability": "state-receipt-and-outbox-one-transaction",
+            "processingDeadlineSeconds": 1800,
+            "publication": "committed-eligible-result-only",
+            "queuedDeadlineSeconds": 600,
+            "result": "matching-job-attempt-before-db-deadline"
+          },
+          "ref": {
+            "id": "asset-lifecycle-policy",
+            "sha256": "24bc0f456457aa0b4eea21042fba091be6cdf19ddf373bf134a904d2d05344b7",
+            "version": "0.1.0"
+          }
+        }
+      ],
+      "resources": [
+        {
+          "access": "read-write",
+          "authority": "video",
+          "connection": "handler-metadata",
+          "declaredAccess": "read-write",
+          "element": "metadata-db",
+          "field": "state",
+          "identity": { "local": "metadata-db", "sql": "metadata_db" },
+          "permissionPaths": [
+            ["ownership", "resources", 0],
+            ["ownership", "grants", 1],
+            ["ownership", "dependencies", 1]
+          ],
+          "sourcePath": ["generation", "selections", 1, "binding", "state"]
+        },
+        {
+          "channel": "consume",
+          "connection": "completions-handler",
+          "element": "completion-events",
+          "field": "results",
+          "identity": { "local": "completion-events", "sql": "completion_events" },
+          "permissionPaths": [],
+          "sourcePath": ["generation", "selections", 1, "binding", "results"]
+        },
+        {
+          "channel": "publish",
+          "connection": "handler-publication",
+          "element": "publication-events",
+          "field": "publication",
+          "identity": { "local": "publication-events", "sql": "publication_events" },
+          "permissionPaths": [],
+          "sourcePath": ["generation", "selections", 1, "binding", "publication"]
+        }
+      ],
+      "roleSourcePath": ["ownership", "roles", 1],
+      "sourcePath": ["generation", "selections", 1],
+      "target": { "element": "completion-handler", "kind": "element" },
+      "template": {
+        "id": "asset-lifecycle",
+        "sha256": "01f968341b295c089bc200a0528559d5d4522fcf0dd76fbcd7929340c5d0d186",
+        "version": "0.1.0"
+      }
+    },
+    {
+      "binding": {
+        "jobs": { "connection": "jobs-transcoder", "resource": "upload-queue" },
+        "kind": "video-hls",
+        "originals": { "connection": "transcoder-read", "resource": "originals" },
+        "outputs": { "connection": "transcoder-write", "resource": "transcoded" },
+        "results": { "connection": "transcoder-publish", "resource": "completion-events" }
+      },
+      "host": "transcoder",
+      "id": "hls",
+      "inputs": {
+        "host.concurrency": 1,
+        "host.execution": "docker",
+        "host.language": "typescript",
+        "host.maxReplicas": 1,
+        "host.minReplicas": 1,
+        "jobs.batchSize": 1,
+        "jobs.mode": "work-queue",
+        "jobs.provider": "self-hosted",
+        "jobs.retryLimit": 3,
+        "originals.access": "private",
+        "originals.provider": "self-hosted",
+        "outputs.access": "public",
+        "outputs.provider": "self-hosted",
+        "results.batchSize": 1,
+        "results.lingerMs": 0,
+        "results.mode": "topic",
+        "results.outbox": "disabled",
+        "results.provider": "self-hosted"
+      },
+      "owner": "media",
+      "policies": [
+        {
+          "definition": {
+            "cleanup": "local-temp-always",
+            "concurrency": 1,
+            "input": {
+              "audio": "aac",
+              "container": "mp4",
+              "maxHeight": 1080,
+              "maxSeconds": 600,
+              "minHeight": 720,
+              "minSeconds": 1,
+              "orientation": "landscape",
+              "video": "h264"
+            },
+            "probeTimeoutMs": 30000,
+            "renditions": [
+              { "height": 360, "videoKbps": 1000, "width": 640 },
+              { "height": 720, "videoKbps": 3000, "width": 1280 }
+            ],
+            "result": "immutable-fingerprint-marker-and-inventory",
+            "segmentSeconds": 4,
+            "subprocessTimeoutMs": 1200000
+          },
+          "ref": {
+            "id": "video-hls-policy",
+            "sha256": "efbbb707aced4d9bb336ceab36c2229d18d0559c42e655d3e7b15e9657f59896",
+            "version": "0.1.0"
+          }
+        }
+      ],
+      "resources": [
+        {
+          "access": "read",
+          "authority": "video",
+          "boundary": "published-read",
+          "connection": "transcoder-read",
+          "declaredAccess": "read",
+          "element": "originals",
+          "field": "originals",
+          "identity": { "local": "originals", "sql": "originals" },
+          "permissionPaths": [
+            ["ownership", "resources", 1],
+            ["ownership", "grants", 4],
+            ["ownership", "dependencies", 4]
+          ],
+          "sourcePath": ["generation", "selections", 2, "binding", "originals"]
+        },
+        {
+          "access": "read-write",
+          "authority": "media",
+          "connection": "transcoder-write",
+          "declaredAccess": "read-write",
+          "element": "transcoded",
+          "field": "outputs",
+          "identity": { "local": "transcoded", "sql": "transcoded" },
+          "permissionPaths": [
+            ["ownership", "resources", 2],
+            ["ownership", "grants", 5],
+            ["ownership", "dependencies", 5]
+          ],
+          "sourcePath": ["generation", "selections", 2, "binding", "outputs"]
+        },
+        {
+          "channel": "consume",
+          "connection": "jobs-transcoder",
+          "element": "upload-queue",
+          "field": "jobs",
+          "identity": { "local": "upload-queue", "sql": "upload_queue" },
+          "permissionPaths": [],
+          "sourcePath": ["generation", "selections", 2, "binding", "jobs"]
+        },
+        {
+          "channel": "publish",
+          "connection": "transcoder-publish",
+          "element": "completion-events",
+          "field": "results",
+          "identity": { "local": "completion-events", "sql": "completion_events" },
+          "permissionPaths": [],
+          "sourcePath": ["generation", "selections", 2, "binding", "results"]
+        }
+      ],
+      "roleSourcePath": ["ownership", "roles", 2],
+      "sourcePath": ["generation", "selections", 2],
+      "target": { "element": "transcoder", "kind": "element" },
+      "template": {
+        "id": "video-hls",
+        "sha256": "4af9b570774b6d4c590806b3fd66fe0492dc18651d73c464544f26a78340acdb",
+        "version": "0.1.0"
+      }
+    },
+    {
+      "binding": {
+        "cache": { "connection": "watch-cache", "resource": "metadata-cache" },
+        "kind": "positive-cache-read",
+        "source": { "connection": "watch-metadata", "resource": "metadata-db" }
+      },
+      "host": "watch",
+      "id": "ready-reader",
+      "inputs": {
+        "cache.engine": "redis-compatible",
+        "cache.eviction": "lru",
+        "cache.provider": "self-hosted",
+        "cache.topology": "standalone",
+        "cache.ttlSeconds": 3601,
+        "host.concurrencyLimit": 2000,
+        "host.execution": "docker",
+        "host.exposure": "public",
+        "host.language": "typescript",
+        "host.maxReplicas": 1,
+        "host.minReplicas": 1,
+        "host.requestTimeoutMs": 1000,
+        "source.engine": "postgresql",
+        "source.poolSize": 50,
+        "source.provider": "self-hosted",
+        "source.readReplicas": 0,
+        "source.readRouting": "primary",
+        "source.statementTimeoutMs": 500
+      },
+      "owner": "watch-owner",
+      "policies": [
+        {
+          "definition": {
+            "eligibility": "adapter-validated-positive-record",
+            "fallback": "authoritative-loader",
+            "fill": "single-flight",
+            "misses": "not-cached",
+            "ttl": "existing-cache-setting"
+          },
+          "ref": {
+            "id": "positive-cache-policy",
+            "sha256": "5231f81cb3526b4025708d288ec96b43032bda4a106640f6de2c9caf903b9f5b",
+            "version": "0.1.0"
+          }
+        }
+      ],
+      "resources": [
+        {
+          "access": "read",
+          "authority": "video",
+          "boundary": "published-read",
+          "connection": "watch-metadata",
+          "declaredAccess": "read",
+          "element": "metadata-db",
+          "field": "source",
+          "identity": { "local": "metadata-db", "sql": "metadata_db" },
+          "permissionPaths": [
+            ["ownership", "resources", 0],
+            ["ownership", "grants", 2],
+            ["ownership", "dependencies", 2]
+          ],
+          "sourcePath": ["generation", "selections", 3, "binding", "source"]
+        },
+        {
+          "access": "read-write",
+          "authority": "watch-owner",
+          "connection": "watch-cache",
+          "declaredAccess": "read-write",
+          "element": "metadata-cache",
+          "field": "cache",
+          "identity": { "local": "metadata-cache", "sql": "metadata_cache" },
+          "permissionPaths": [
+            ["ownership", "resources", 3],
+            ["ownership", "grants", 6],
+            ["ownership", "dependencies", 6]
+          ],
+          "sourcePath": ["generation", "selections", 3, "binding", "cache"]
+        }
+      ],
+      "roleSourcePath": ["ownership", "roles", 3],
+      "sourcePath": ["generation", "selections", 3],
+      "target": { "element": "watch", "kind": "element" },
+      "template": {
+        "id": "positive-cache-read",
+        "sha256": "0b72d5a1dfb6789a7f46932f4faf9f11e2fb8e8baac03e02c2989271463c274c",
+        "version": "0.1.0"
+      }
+    },
+    {
+      "binding": {
+        "events": { "connection": "views-counter", "resource": "view-events" },
+        "kind": "event-counter",
+        "state": { "connection": "counter-write", "resource": "view-counts" }
+      },
+      "host": "view-counter",
+      "id": "counter",
+      "inputs": {
+        "events.batchSize": 1,
+        "events.mode": "topic",
+        "events.provider": "self-hosted",
+        "events.retryLimit": 5,
+        "host.concurrency": 8,
+        "host.execution": "docker",
+        "host.language": "typescript",
+        "host.maxReplicas": 1,
+        "host.minReplicas": 1,
+        "state.engine": "postgresql",
+        "state.poolSize": 10,
+        "state.provider": "self-hosted",
+        "state.readReplicas": 0,
+        "state.readRouting": "primary",
+        "state.statementTimeoutMs": 2000
+      },
+      "owner": "counts",
+      "policies": [
+        {
+          "definition": {
+            "effect": "receipt-and-increment-one-transaction",
+            "identity": "aggregate-and-event-id"
+          },
+          "ref": {
+            "id": "event-counter-policy",
+            "sha256": "987ddad1dd86096e77fe53009e84b7d57373d608587fb944a12c14a7a1fc8bab",
+            "version": "0.1.0"
+          }
+        }
+      ],
+      "resources": [
+        {
+          "access": "read-write",
+          "authority": "counts",
+          "connection": "counter-write",
+          "declaredAccess": "read-write",
+          "element": "view-counts",
+          "field": "state",
+          "identity": { "local": "view-counts", "sql": "view_counts" },
+          "permissionPaths": [
+            ["ownership", "resources", 4],
+            ["ownership", "grants", 7],
+            ["ownership", "dependencies", 7]
+          ],
+          "sourcePath": ["generation", "selections", 4, "binding", "state"]
+        },
+        {
+          "channel": "consume",
+          "connection": "views-counter",
+          "element": "view-events",
+          "field": "events",
+          "identity": { "local": "view-events", "sql": "view_events" },
+          "permissionPaths": [],
+          "sourcePath": ["generation", "selections", 4, "binding", "events"]
+        }
+      ],
+      "roleSourcePath": ["ownership", "roles", 6],
+      "sourcePath": ["generation", "selections", 4],
+      "target": { "element": "view-counter", "kind": "element" },
+      "template": {
+        "id": "event-counter",
+        "sha256": "ecd5f9cc6abcee0fa0c73dfc2422550ee19c6676f0e09b20ef1e4ab3e17e1635",
+        "version": "0.1.0"
+      }
+    },
+    {
+      "binding": {
+        "events": { "connection": "publications-indexer", "resource": "publication-events" },
+        "index": { "connection": "indexer-write", "resource": "search-index" },
+        "kind": "search-projection"
+      },
+      "host": "search-indexer",
+      "id": "projection",
+      "inputs": {
+        "events.batchSize": 1,
+        "events.mode": "topic",
+        "events.provider": "self-hosted",
+        "events.retryLimit": 5,
+        "host.concurrency": 4,
+        "host.execution": "docker",
+        "host.language": "typescript",
+        "host.maxReplicas": 1,
+        "host.minReplicas": 1,
+        "index.engine": "opensearch",
+        "index.provider": "self-hosted"
+      },
+      "owner": "discovery",
+      "policies": [],
+      "resources": [
+        {
+          "access": "read-write",
+          "authority": "discovery",
+          "connection": "indexer-write",
+          "declaredAccess": "read-write",
+          "element": "search-index",
+          "field": "index",
+          "identity": { "local": "search-index", "sql": "search_index" },
+          "permissionPaths": [
+            ["ownership", "resources", 5],
+            ["ownership", "grants", 9],
+            ["ownership", "dependencies", 9]
+          ],
+          "sourcePath": ["generation", "selections", 5, "binding", "index"]
+        },
+        {
+          "channel": "consume",
+          "connection": "publications-indexer",
+          "element": "publication-events",
+          "field": "events",
+          "identity": { "local": "publication-events", "sql": "publication_events" },
+          "permissionPaths": [],
+          "sourcePath": ["generation", "selections", 5, "binding", "events"]
+        }
+      ],
+      "roleSourcePath": ["ownership", "roles", 5],
+      "sourcePath": ["generation", "selections", 5],
+      "target": { "element": "search-indexer", "kind": "element" },
+      "template": {
+        "id": "search-projection",
+        "sha256": "5e81e6a9752692577618d092e301b79aa6131679605e8cccf409cf26d2616ae3",
+        "version": "0.1.0"
+      }
+    },
+    {
+      "binding": {
+        "index": { "connection": "search-read", "resource": "search-index" },
+        "kind": "search-query"
+      },
+      "host": "search",
+      "id": "query",
+      "inputs": {
+        "host.concurrencyLimit": 1000,
+        "host.execution": "docker",
+        "host.exposure": "public",
+        "host.language": "typescript",
+        "host.maxReplicas": 1,
+        "host.minReplicas": 1,
+        "host.requestTimeoutMs": 1000,
+        "index.engine": "opensearch",
+        "index.provider": "self-hosted"
+      },
+      "owner": "discovery",
+      "policies": [],
+      "resources": [
+        {
+          "access": "read",
+          "authority": "discovery",
+          "connection": "search-read",
+          "declaredAccess": "read",
+          "element": "search-index",
+          "field": "index",
+          "identity": { "local": "search-index", "sql": "search_index" },
+          "permissionPaths": [
+            ["ownership", "resources", 5],
+            ["ownership", "grants", 10],
+            ["ownership", "dependencies", 10]
+          ],
+          "sourcePath": ["generation", "selections", 6, "binding", "index"]
+        }
+      ],
+      "roleSourcePath": ["ownership", "roles", 4],
+      "sourcePath": ["generation", "selections", 6],
+      "target": { "element": "search", "kind": "element" },
+      "template": {
+        "id": "search-query",
+        "sha256": "013de6d4c984a46be6ee1b26ad43ce240b42cd9fe96dbe086f72749e63abb624",
+        "version": "0.1.0"
+      }
+    },
+    {
+      "binding": { "kind": "youtube-upload", "lifecycle": "lifecycle", "upload": "owned-upload" },
+      "host": "upload",
+      "id": "upload-api",
+      "inputs": {},
+      "owner": "video",
+      "policies": [
+        {
+          "definition": {
+            "playback": "two-cumulative-qualifying-seconds-per-page-session",
+            "publicationVersion": 1,
+            "search": {
+              "fields": ["title^3", "description", "channel^2"],
+              "maxPage": 100,
+              "maxQueryCharacters": 200,
+              "pageSize": 20,
+              "sort": ["score-desc", "published-at-desc", "asset-id-asc"],
+              "timeoutMs": 750,
+              "type": "best_fields"
+            },
+            "totals": "outside-immutable-metadata-cache",
+            "visibility": "committed-ready-only"
+          },
+          "ref": {
+            "id": "public-video-policy",
+            "sha256": "55dd331817060adf65e7b4a97871d8201cf7df3246727bd52d18d1e7048e1d64",
+            "version": "0.1.0"
+          }
+        }
+      ],
+      "resources": [],
+      "roleSourcePath": ["ownership", "roles", 0],
+      "sourcePath": ["generation", "selections", 7],
+      "target": { "element": "upload", "kind": "element" },
+      "template": {
+        "id": "youtube-upload",
+        "sha256": "6af0ec7de3d2c6b9571d2a09e8b04db65b86fde110d3717fc7df57a873915ddb",
+        "version": "0.1.0"
+      }
+    },
+    {
+      "binding": {
+        "counts": { "connection": "watch-counts-read", "resource": "view-counts" },
+        "events": { "connection": "watch-views-publish", "resource": "view-events" },
+        "kind": "youtube-watch",
+        "reader": "ready-reader"
+      },
+      "host": "watch",
+      "id": "watch-api",
+      "inputs": {
+        "counts.engine": "postgresql",
+        "counts.poolSize": 20,
+        "counts.provider": "self-hosted",
+        "counts.readReplicas": 0,
+        "counts.readRouting": "primary",
+        "counts.statementTimeoutMs": 500,
+        "events.batchSize": 1,
+        "events.lingerMs": 0,
+        "events.mode": "topic",
+        "events.outbox": "disabled",
+        "events.provider": "self-hosted"
+      },
+      "owner": "watch-owner",
+      "policies": [
+        {
+          "definition": {
+            "playback": "two-cumulative-qualifying-seconds-per-page-session",
+            "publicationVersion": 1,
+            "search": {
+              "fields": ["title^3", "description", "channel^2"],
+              "maxPage": 100,
+              "maxQueryCharacters": 200,
+              "pageSize": 20,
+              "sort": ["score-desc", "published-at-desc", "asset-id-asc"],
+              "timeoutMs": 750,
+              "type": "best_fields"
+            },
+            "totals": "outside-immutable-metadata-cache",
+            "visibility": "committed-ready-only"
+          },
+          "ref": {
+            "id": "public-video-policy",
+            "sha256": "55dd331817060adf65e7b4a97871d8201cf7df3246727bd52d18d1e7048e1d64",
+            "version": "0.1.0"
+          }
+        }
+      ],
+      "resources": [
+        {
+          "access": "read",
+          "authority": "counts",
+          "boundary": "published-read",
+          "connection": "watch-counts-read",
+          "declaredAccess": "read",
+          "element": "view-counts",
+          "field": "counts",
+          "identity": { "local": "view-counts", "sql": "view_counts" },
+          "permissionPaths": [
+            ["ownership", "resources", 4],
+            ["ownership", "grants", 8],
+            ["ownership", "dependencies", 8]
+          ],
+          "sourcePath": ["generation", "selections", 8, "binding", "counts"]
+        },
+        {
+          "channel": "publish",
+          "connection": "watch-views-publish",
+          "element": "view-events",
+          "field": "events",
+          "identity": { "local": "view-events", "sql": "view_events" },
+          "permissionPaths": [],
+          "sourcePath": ["generation", "selections", 8, "binding", "events"]
+        }
+      ],
+      "roleSourcePath": ["ownership", "roles", 3],
+      "sourcePath": ["generation", "selections", 8],
+      "target": { "element": "watch", "kind": "element" },
+      "template": {
+        "id": "youtube-watch",
+        "sha256": "4f1ce70fef43c19310fa49377ee47698df6134cbf81d78fab076508df3c062bb",
+        "version": "0.1.0"
+      }
+    },
+    {
+      "binding": { "kind": "youtube-search", "query": "query" },
+      "host": "search",
+      "id": "search-api",
+      "inputs": {},
+      "owner": "discovery",
+      "policies": [
+        {
+          "definition": {
+            "playback": "two-cumulative-qualifying-seconds-per-page-session",
+            "publicationVersion": 1,
+            "search": {
+              "fields": ["title^3", "description", "channel^2"],
+              "maxPage": 100,
+              "maxQueryCharacters": 200,
+              "pageSize": 20,
+              "sort": ["score-desc", "published-at-desc", "asset-id-asc"],
+              "timeoutMs": 750,
+              "type": "best_fields"
+            },
+            "totals": "outside-immutable-metadata-cache",
+            "visibility": "committed-ready-only"
+          },
+          "ref": {
+            "id": "public-video-policy",
+            "sha256": "55dd331817060adf65e7b4a97871d8201cf7df3246727bd52d18d1e7048e1d64",
+            "version": "0.1.0"
+          }
+        }
+      ],
+      "resources": [],
+      "roleSourcePath": ["ownership", "roles", 4],
+      "sourcePath": ["generation", "selections", 9],
+      "target": { "element": "search", "kind": "element" },
+      "template": {
+        "id": "youtube-search",
+        "sha256": "6b8073708255beba56cf3e81d217d011204b0a1d8820a9cab4993009f20ecb1e",
+        "version": "0.1.0"
+      }
+    }
+  ],
+  "version": 1
+}

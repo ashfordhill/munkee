@@ -1,0 +1,10 @@
+packages:
+  - studio/apps/*
+  - studio/packages/*
+
+# esbuild (via tsx and drizzle-kit) needs its postinstall to fetch the platform binary.
+allowBuilds:
+  esbuild: true
+
+patchedDependencies:
+  '@xyflow/react@12.11.6': patches/@xyflow__react@12.11.6.patch
