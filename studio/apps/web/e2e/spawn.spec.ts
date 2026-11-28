@@ -28,12 +28,12 @@ const drawnGlyph = (page: Page, name: string) =>
     group.innerHTML = markup;
     return group.innerHTML;
   }, STUDIO_GLYPHS[name] ?? "");
-/** The link fan's eleven kinds by row (application, data, messaging, edge), as named in it. */
+/** The link fan's twelve kinds by row (application, data, messaging, edge), as named in it. */
 const FAN = [
   ["Microservice", "Worker service", "Uploads", "Identity"],
   ["Database", "Search index", "Cache", "Object storage"],
   ["Message channel"],
-  ["CDN", "External API"],
+  ["CDN", "External API", "Gateway"],
 ];
 
 test("clicks the link tab, then a kind, to add a linked tile", async ({ page, tinyurl: id }) => {
@@ -45,9 +45,9 @@ test("clicks the link tab, then a kind, to add a linked tile", async ({ page, ti
   await expect(tabs).toHaveAttribute("data-glyph", "link");
   await expect(tile(page, "Redirect service").locator(".lane-container-add")).toHaveCount(1);
   await openFan(page, "Redirect service", LINK_TAB);
-  // All eleven kinds, captioned, a row per group in a fixed order; after a service all fit but
+  // All twelve kinds, captioned, a row per group in a fixed order; after a service all fit but
   // the Worker, which takes its work only from a queue or topic.
-  await expect(fan(page)).toHaveCount(11);
+  await expect(fan(page)).toHaveCount(12);
   await expect(page.locator(".board-pull .board-fan-caption")).toHaveText(FAN.flat());
   await expect(page.locator('.board-pull [aria-disabled="true"]')).toHaveCount(1);
   await expect(fanItem(page, "Worker service")).toHaveAttribute("aria-disabled", "true");
@@ -75,13 +75,14 @@ test("greys the kinds the rules refuse there, with the reason", async ({ page, t
   await tile(page, "URL database").click();
   await expect(tile(page, "URL database").locator(".board-tab")).toHaveCount(0);
 
-  // After a queue only applications fit: a Service and a Worker both consume.
+  // After a queue only applications fit: a Service and a Worker both consume. A Gateway is an
+  // application in the link table, so it is the one kind of the edge row that fits.
   await tile(page, "Click events").click();
   await openFan(page, "Click events", LINK_TAB);
-  await expect(fan(page)).toHaveCount(11);
-  for (const name of FAN[0] ?? [])
+  await expect(fan(page)).toHaveCount(12);
+  for (const name of [...(FAN[0] ?? []), "Gateway"])
     await expect(fanItem(page, name)).not.toHaveAttribute("aria-disabled");
-  for (const name of [...(FAN[1] ?? []), ...(FAN[2] ?? []), ...(FAN[3] ?? [])])
+  for (const name of [...(FAN[1] ?? []), ...(FAN[2] ?? []), "CDN", "External API"])
     await expect(fanItem(page, name)).toHaveAttribute("aria-disabled", "true");
   await moveOnto(page, fanItem(page, "Search index"));
   // Its tip gives the name and the reason; a click there changes nothing, and the fan stays open
@@ -93,7 +94,7 @@ test("greys the kinds the rules refuse there, with the reason", async ({ page, t
   );
   await page.mouse.down();
   await page.mouse.up();
-  await expect(fan(page)).toHaveCount(11);
+  await expect(fan(page)).toHaveCount(12);
   await page.keyboard.press("Escape");
 
   await expect(fan(page)).toHaveCount(0);
@@ -128,7 +129,7 @@ test("a link tab pulled and released on a tile changes nothing", async ({ page, 
   await tile(page, "Redirect service").click({ position: { x: 20, y: 12 } });
   // A pull still opens the fan, on the right; Open link, on the left, is no target.
   await pull(page, "Redirect service", LINK_TAB);
-  await expect(fan(page)).toHaveCount(11);
+  await expect(fan(page)).toHaveCount(12);
   await expect(page.locator(".board-scrim")).toHaveCount(0);
   await moveOnto(page, tile(page, "Open link"));
   await expect(tile(page, "Open link")).not.toHaveClass(/is-drop-target/);
@@ -154,12 +155,12 @@ test("an action's link tab adds an entry; a drag in Connect mode adds one too", 
   await expect(tabs("Open link")).toHaveCount(1);
   await expect(tabs("Open link")).toHaveAttribute("data-glyph", "link");
   await openFan(page, "Open link", LINK_TAB);
-  // A lane Worker includes a Scheduled task; ordinary worker calls still need a queue.
-  for (const name of ["Microservice", "Worker service", "Uploads", "Identity", "CDN"])
+  // A lane Worker includes a Scheduled task; ordinary worker calls still need a queue. A Gateway
+  // can start a lane: it is the front door.
+  const entryKinds = ["Microservice", "Worker service", "Uploads", "Identity", "CDN", "Gateway"];
+  for (const name of entryKinds)
     await expect(fanItem(page, name)).not.toHaveAttribute("aria-disabled");
-  for (const name of FAN.flat().filter(
-    (name) => !["Microservice", "Worker service", "Uploads", "Identity", "CDN"].includes(name),
-  ))
+  for (const name of FAN.flat().filter((name) => !entryKinds.includes(name)))
     await expect(fanItem(page, name)).toHaveAttribute("aria-disabled", "true");
   await moveOnto(page, fanItem(page, "Object storage"));
   await expect(page.locator(".board-fan-tip .board-fan-reason")).toHaveText(
@@ -282,7 +283,7 @@ test("builds both actions from a blank design", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("creates each of the eleven kinds by mouse, with its icon and label, and Undo removes one", async ({
+test("creates each of the twelve kinds by mouse, with its icon and label, and Undo removes one", async ({
   page,
 }) => {
   test.slow();
@@ -293,8 +294,8 @@ test("creates each of the eleven kinds by mouse, with its icon and label, and Un
     await pickFrom(page, "User", "Add action", "Consume");
     await ready(page);
     // Each kind from a tile it may follow: the action's entries, then a service's stores, then
-    // the Uploads service's queue and external API, then the queue's worker. A tile links to at
-    // most four.
+    // the Uploads service's queue, external API and gateway, then the queue's worker. A tile
+    // links to at most five.
     // A new message channel is a work queue, so its label reads Queue.
     const plan: [from: string, name: string, kind: string, icon: string, label: string][] = [
       ["Consume", "Microservice", "service", "server", "Service"],
@@ -307,6 +308,7 @@ test("creates each of the eleven kinds by mouse, with its icon and label, and Un
       ["Microservice", "Object storage", "object-store", "bucket", "Object storage"],
       ["Uploads", "Message channel", "queue", "channel", "Queue"],
       ["Uploads", "External API", "external-api", "plug", "External API"],
+      ["Uploads", "Gateway", "gateway", "fork", "Gateway"],
       ["Message channel", "Worker service", "worker", "gear", "Worker"],
     ];
     for (const [index, [from, name, kind, icon, label]] of plan.entries()) {
@@ -348,7 +350,22 @@ test("creates each of the eleven kinds by mouse, with its icon and label, and Un
     // Undo takes the last tile and its link back out, in one step.
     await page.getByRole("button", { name: "Undo", exact: true }).click();
     await expect(tile(page, "Worker service")).toHaveCount(0);
-    await expect(tiles(page)).toHaveCount(12);
+    await expect(tiles(page)).toHaveCount(13);
+
+    // A Gateway's product is chosen in its inspector, by mouse.
+    await tile(page, "Gateway").click({ position: { x: 20, y: 12 } });
+    const product = page
+      .locator(".studio-inspector")
+      .getByLabel("Gateway product", { exact: true });
+    await expect(product).toHaveValue("traefik");
+    await product.selectOption({ label: "Envoy" });
+    await expect
+      .poll(
+        async () =>
+          (await design(page, id)).architecture.studio.elements.find((e) => e.element === "gateway")
+            ?.settings,
+      )
+      .toMatchObject({ kind: "gateway", provider: "envoy", routing: "path-prefix" });
     await expect
       .poll(async () => (await design(page, id)).elements.map((e) => e.id))
       .not.toContain("worker-service");

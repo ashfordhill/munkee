@@ -1,6 +1,6 @@
 // Creation on the lane canvas: the selected tile's tabs, from the lane rules, opened by a click
 // (or a pull). A tile or an action has one link tab on its right, when at least one kind fits
-// after it (`linkFanOptions`). Its grid fan always shows the eleven kinds a new tile can be, a row
+// after it (`linkFanOptions`). Its grid fan always shows the twelve kinds a new tile can be, a row
 // per group (application, data, messaging, edge) in the same slots, each with its kind's icon and
 // name; the ones the rules refuse there are greyed with the reason in their tip. A picked kind
 // becomes a new tile named after it (`addTile`), linked after the tile (an action's entry), and is
@@ -66,7 +66,7 @@ function actionOrder(graph: LaneGraph): CreateTab["order"] {
   return undefined;
 }
 
-/** The link fan's eleven kinds, by group; one the rules refuse here is disabled with the reason. */
+/** The link fan's twelve kinds, by group; one the rules refuse here is disabled with the reason. */
 function kindItems(options: readonly LinkFanOption[]): FanItem[] {
   return options.map(({ kind, group, refusal }) => {
     const { name, visual } = studioDefinitions[kind];

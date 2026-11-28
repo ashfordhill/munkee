@@ -23,3 +23,19 @@ and `first-run.spec.ts` in a browser: the Studio loads with no projects, New pro
 tile is added by mouse and the chat panel opens.
 
 **Next.** See [follow-ups](follow-ups.md).
+
+## 2026-11-28: Gateway tiles can be added, with their routing and product
+
+**Done.** A Gateway (a front door: a ready-made proxy that routes requests to the services behind
+it) is the twelfth kind in the link fan, last in the edge row, so the mouse and chat can add one;
+before, only tiles saved earlier could be gateways. A new Gateway is public and asks for no front
+door of its own. Its Routing and Gateway product are normal settings, in the inspector and through
+chat's `setSetting`, because no generator ever consumed them (`gatewayControls` in
+`studio/packages/spec/src/supported-authoring.ts`). Nothing else about settings changed: other
+kinds' engines, providers and replica counts are still refused. Needed to draw the "Ride dispatch"
+design, whose front door is an Envoy proxy.
+
+**Checked.** `pnpm check` (new `gateway-tile.test.ts`, a chat test, and the fan tests updated to
+twelve kinds), `pnpm test:e2e` (`spawn.spec.ts` adds a Gateway by mouse and picks Envoy in its
+inspector), `pnpm --filter @munkee/web build`, and by mouse in the running Studio: the fan shows
+Gateway, and the Front door's inspector shows Routing and Gateway product.

@@ -316,11 +316,13 @@ describe("tile types and entries", () => {
     expect(new Set(icons).size).toBe(icons.length);
     expect(studioDefinitions.cache.visual.icon).toBe("bolt");
 
-    // The link fan offers eleven kinds, one slot each, never Gateway, the legacy kinds or Browser.
-    expect(studioLinkFanKinds).toHaveLength(11);
-    expect(new Set(studioLinkFanKinds).size).toBe(11);
+    // The link fan offers twelve kinds, one slot each, never the legacy kinds or Browser. The
+    // Gateway (a front door) is the last of the edge row, so the other kinds keep their slots.
+    expect(studioLinkFanKinds).toHaveLength(12);
+    expect(new Set(studioLinkFanKinds).size).toBe(12);
     expect(studioLinkFan.application).toEqual(["service", "worker", "uploads", "identity"]);
-    for (const kind of ["gateway", "redirect", "notification", "billing", "browser"] as const)
+    expect(studioLinkFan.edge).toEqual(["cdn", "external-api", "gateway"]);
+    for (const kind of ["redirect", "notification", "billing", "browser"] as const)
       expect(studioLinkFanKinds).not.toContain(kind);
 
     expect([...studioEntryKinds].sort()).toEqual(
@@ -343,6 +345,7 @@ describe("tile types and entries", () => {
       queue: "Queue",
       cdn: "CDN",
       "external-api": "External API",
+      gateway: "Gateway",
     });
     for (const kind of studioKinds) expect(label(kind).length).toBeLessThanOrEqual(14);
     // A topic, and any mode but a work queue, reads Topic (the generation contract's default).

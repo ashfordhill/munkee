@@ -248,7 +248,7 @@ test("the link fan opens by a click, toggles and closes like the menu, and adds 
   const tab = tile(page, "Shorten service").getByRole("button", { name: "Add linked tile" });
   // Click, click again: open, closed.
   await tab.click();
-  await expect(fan(page)).toHaveCount(11);
+  await expect(fan(page)).toHaveCount(12);
   await expect(tab).toHaveAttribute("aria-expanded", "true");
   await tab.click();
   await expect(fan(page)).toHaveCount(0);

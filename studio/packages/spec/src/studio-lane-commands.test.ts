@@ -696,7 +696,7 @@ describe("link fan options", () => {
   const kinds = (options: ReturnType<typeof linkFanOptions>) =>
     options.map((option) => (option.refusal ? "-" : option.kind));
 
-  it("always list the fan's eleven kinds in their groups, each allowed or with a reason", () => {
+  it("always list the fan's twelve kinds in their groups, each allowed or with a reason", () => {
     const design = tinyurl();
     const froms = [
       { tile: "redirect" },
@@ -724,6 +724,7 @@ describe("link fan options", () => {
         "messaging queue",
         "edge cdn",
         "edge external-api",
+        "edge gateway",
       ],
     );
     // After a service every kind but the Worker fits; after a store nothing does.
@@ -742,7 +743,8 @@ describe("link fan options", () => {
       refusal: "URL database can't link to a service. A database can't link onward.",
     });
     expect(kinds(linkFanOptions(design, { tile: "url-db" })).every((k) => k === "-")).toBe(true);
-    // After a queue: a Service and a Worker both consume; stores, the CDN and External don't.
+    // After a queue: a Service and a Worker both consume; stores, the CDN and External don't. A
+    // Gateway is an application in the link table, as Uploads and Identity are.
     const queue = linkFanOptions(design, { tile: "click-events" });
     expect(kinds(queue)).toEqual([
       "service",
@@ -756,6 +758,7 @@ describe("link fan options", () => {
       "-",
       "-",
       "-",
+      "gateway",
     ]);
     expect(queue.find((o) => o.kind === "search")?.refusal).toBe(
       "Click events can't link to a search index. A queue feeds only an application, not a search index.",
@@ -774,6 +777,7 @@ describe("link fan options", () => {
       "-",
       "cdn",
       "-",
+      "gateway",
     ]);
     expect(entries.find((o) => o.kind === "worker")?.refusal).toBeUndefined();
     // From a lane with no action, the options are those of its new action.
@@ -833,8 +837,8 @@ describe("link fan options", () => {
 
   it("keep the fan's list for the canvas: addTile still takes every tile kind", () => {
     const design = tinyurl();
-    // Gateway and the legacy kinds aren't offered, yet existing callers and chat history add them.
-    for (const kind of ["gateway", "billing", "redirect"] as const) {
+    // The legacy kinds aren't offered, yet existing callers and chat history add them.
+    for (const kind of ["billing", "redirect"] as const) {
       expect(studioLinkFanKinds).not.toContain(kind);
       const added = run(design, {
         type: "addTile",

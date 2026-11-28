@@ -1,0 +1,113 @@
+import { describe, expect, it } from "vitest";
+import { applyOperations } from "./apply.ts";
+import { type DesignDocument, emptyDesign } from "./design.ts";
+import { installedSupport } from "./installed-support.ts";
+import { linkFanOptions } from "./studio-lane-commands.ts";
+import type { StudioCommand } from "./studio-operations.ts";
+import { buildSupportedAuthoringCommand, normalSettingFields } from "./supported-authoring.ts";
+
+function run(design: DesignDocument, command: StudioCommand): DesignDocument {
+  const batch = buildSupportedAuthoringCommand(design, command, installedSupport);
+  const result = applyOperations(design, batch.ops, { baseRevision: batch.baseRevision });
+  if (!result.ok) throw new Error(JSON.stringify(result.errors));
+  return result.design;
+}
+const settingsOf = (design: DesignDocument, element: string) =>
+  design.architecture?.studio?.elements.find((row) => row.element === element)?.settings as
+    | Record<string, unknown>
+    | undefined;
+const edit = (design: DesignDocument, element: string, change: Record<string, unknown>) =>
+  run(design, {
+    type: "edit",
+    element,
+    settings: { ...settingsOf(design, element), ...change },
+  } as StudioCommand);
+
+/** An action, a Gateway behind it (the front door) and a service behind the Gateway. */
+function frontDoor(): DesignDocument {
+  const gateway = run(emptyDesign(), {
+    type: "addTile",
+    from: { lane: "upload" },
+    side: "after",
+    tile: { id: "front-door", name: "Front door", kind: "gateway" },
+    linkId: "upload-front-door",
+    system: { name: "Shop" },
+  });
+  return run(gateway, {
+    type: "addTile",
+    from: { tile: "front-door" },
+    side: "after",
+    tile: { id: "orders", name: "Orders", kind: "service" },
+    linkId: "front-door-orders",
+  });
+}
+
+describe("a Gateway tile (the front door)", () => {
+  it("is offered by the link fan from a lane and after a service, and routes to services", () => {
+    const design = frontDoor();
+    for (const from of [{ lane: "download" }, { tile: "orders" }] as const)
+      expect(linkFanOptions(design, from).find((option) => option.kind === "gateway")).toEqual({
+        kind: "gateway",
+        group: "edge",
+      });
+    // It is public and asks for no front door of its own; the service behind it does.
+    expect(settingsOf(design, "front-door")).toEqual({
+      kind: "gateway",
+      execution: "docker",
+      exposure: "public",
+      routing: "path-prefix",
+      provider: "traefik",
+    });
+    expect(settingsOf(design, "orders")).toMatchObject({
+      exposure: "internal",
+      frontDoor: "required",
+    });
+    expect(design.connections.find((link) => link.id === "front-door-orders")).toMatchObject({
+      from: { element: "front-door" },
+      to: { element: "orders" },
+      planned: { label: "Calls", interaction: "Request / response" },
+    });
+  });
+
+  it("offers its routing and its product as normal settings, and no others", () => {
+    const design = frontDoor();
+    expect(
+      normalSettingFields(design, installedSupport, { element: "front-door" }).map((control) => [
+        control.sourcePaths[0]?.at(-1),
+        control.value,
+        control.supported,
+      ]),
+    ).toEqual([
+      ["routing", "path-prefix", { values: ["path-prefix", "host-name"] }],
+      [
+        "provider",
+        "traefik",
+        {
+          values: [
+            "unspecified",
+            "envoy",
+            "kong",
+            "nginx",
+            "traefik",
+            "aws-api-gateway",
+            "external",
+          ],
+        },
+      ],
+    ]);
+    const edited = edit(edit(design, "front-door", { provider: "envoy" }), "front-door", {
+      routing: "host-name",
+    });
+    expect(settingsOf(edited, "front-door")).toMatchObject({
+      provider: "envoy",
+      routing: "host-name",
+    });
+    // A product the catalogue doesn't list and a setting with no control stay refused.
+    expect(() => edit(design, "front-door", { provider: "haproxy" })).toThrow();
+    expect(() => edit(design, "front-door", { maxReplicas: 2 })).toThrow(
+      "has no installed, useful editable consumer",
+    );
+    // Other kinds gain nothing from this.
+    expect(normalSettingFields(design, installedSupport, { element: "orders" })).toEqual([]);
+  });
+});

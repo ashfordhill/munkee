@@ -6,12 +6,21 @@ import { canonicalJson } from "./content-hash.ts";
 import type { DesignDocument } from "./design.ts";
 import type { Finding } from "./findings.ts";
 import { designGeneration } from "./generation.ts";
-import { generationExportBlockers, resolveGeneration } from "./generation-resolver.ts";
+import {
+  type GenerationSettingDecision,
+  generationExportBlockers,
+  resolveGeneration,
+} from "./generation-resolver.ts";
 import { callableContractRefusal, type GenerationInstalledSupport } from "./generation-support.ts";
 import { hasModuleSelections } from "./module-generation.ts";
 import { studioComponentDefinitions } from "./studio-components.ts";
 import { studioDefinitions } from "./studio-definitions.ts";
-import { studioModelSchema } from "./studio-model.ts";
+import {
+  studioDefinitionStatus,
+  studioGatewayProviderSchema,
+  studioGatewayRoutingSchema,
+  studioModelSchema,
+} from "./studio-model.ts";
 import {
   buildStudioCommand,
   moduleAuthoringBaseline,
@@ -23,11 +32,51 @@ import { studioLinkFanKinds } from "./studio-tiles.ts";
 export const supportedAuthoringCommandSchema = studioCommandSchema;
 export type SupportedAuthoringCommand = z.infer<typeof supportedAuthoringCommandSchema>;
 
+/**
+ * A Gateway is a ready-made product, not generated code: how it routes and which product it is
+ * are design choices no generator consumes, so they are normal settings on every Gateway tile.
+ */
+const gatewaySettings = {
+  routing: {
+    values: studioGatewayRoutingSchema.options,
+    userNeed: "Choose how the gateway tells requests apart.",
+  },
+  provider: {
+    values: studioGatewayProviderSchema.options,
+    userNeed: "Choose the gateway product.",
+  },
+} as const;
+function gatewayControls(design: DesignDocument): GenerationSettingDecision[] {
+  return (design.architecture?.studio?.elements ?? []).flatMap((binding, index) => {
+    const { settings } = binding;
+    if (
+      settings.kind !== "gateway" ||
+      studioDefinitionStatus(binding.definition, "gateway") !== "known"
+    )
+      return [];
+    return (["routing", "provider"] as const).map((key) => ({
+      input: `gateway.${key}`,
+      sourcePaths: [["architecture", "studio", "elements", index, "settings", key]],
+      origin: "source" as const,
+      value: settings[key],
+      supported: { values: [...gatewaySettings[key].values] },
+      consumer: `gateway.${key}`,
+      outputPaths: [],
+      status: "supported" as const,
+      userNeed: gatewaySettings[key].userNeed,
+      normalControl: true,
+    }));
+  });
+}
+
 export function normalGenerationControls(
   design: DesignDocument,
   installed: GenerationInstalledSupport,
-) {
-  return resolveGeneration(design, installed).settings.filter((setting) => setting.normalControl);
+): GenerationSettingDecision[] {
+  return [
+    ...resolveGeneration(design, installed).settings.filter((setting) => setting.normalControl),
+    ...gatewayControls(design),
+  ];
 }
 
 /** Only the first source path is authoritative; traced mirrors are updated atomically below. */
@@ -65,7 +114,6 @@ const legacyKindInstead: Partial<Record<string, string>> = {
   notification:
     "For notifications, add a Worker or Service that calls the provider as an External API.",
   redirect: "For redirects, add a Service.",
-  gateway: "Link the action to the services that handle it instead.",
 };
 
 export function buildSupportedAuthoringCommand(
@@ -163,7 +211,13 @@ export function buildSupportedAuthoringCommand(
       if (op.op !== "setStudio" || !op.studio) continue;
       const studio = studioModelSchema.parse(op.studio);
       const binding = studio.elements.find((row) => row.element === command.tile.id);
-      if (binding && "exposure" in binding.settings && binding.settings.kind !== "identity") {
+      // A Gateway is the front door itself, so it asks for none in front of it.
+      if (
+        binding &&
+        "exposure" in binding.settings &&
+        binding.settings.kind !== "identity" &&
+        binding.settings.kind !== "gateway"
+      ) {
         binding.settings.frontDoor = "required";
         if ("lane" in command.from) binding.settings.exposure = "public";
       }

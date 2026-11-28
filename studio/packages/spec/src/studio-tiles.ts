@@ -48,14 +48,15 @@ export type StudioLinkFanGroup = (typeof studioLinkFanGroups)[number];
 
 /**
  * What a new tile can be (the module authoring contract's tile fan): the kinds a selected tile's
- * or action's link fan offers, by group, always in these slots. Gateway and the legacy Redirect,
+ * or action's link fan offers, by group, always in these slots. A Gateway is the system's front
+ * door: a ready-made proxy that routes requests to the services behind it. The legacy Redirect,
  * Notifications and Billing kinds are not offered; tiles of those kinds keep working.
  */
 export const studioLinkFan: Readonly<Record<StudioLinkFanGroup, readonly StudioKind[]>> = {
   application: ["service", "worker", "uploads", "identity"],
   data: ["database", "search", "cache", "object-store"],
   messaging: ["queue"],
-  edge: ["cdn", "external-api"],
+  edge: ["cdn", "external-api", "gateway"],
 };
 
 /** The link fan's kinds, in slot order. */

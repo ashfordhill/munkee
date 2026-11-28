@@ -309,7 +309,7 @@ describe("studio chat tools", () => {
       { group: "application", kinds: ["service", "worker", "uploads", "identity"] },
       { group: "data", kinds: ["database", "search", "cache", "object-store"] },
       { group: "messaging", kinds: ["queue"] },
-      { group: "edge", kinds: ["cdn", "external-api"] },
+      { group: "edge", kinds: ["cdn", "external-api", "gateway"] },
     ]);
     expect(catalog.caps).toEqual({ linksPerTile: 5, entriesPerLane: 4 });
     expect(run(workspace, "describeStudioDefinition", { kind: "cache" }).settingsSchema).toBeTypeOf(
@@ -918,6 +918,50 @@ describe("studio chat tools", () => {
     });
   });
 
+  it("adds a Gateway as the front door and sets its product, as the mouse does", () => {
+    const workspace = new Workspace({ ...emptyDesign(), revision: 2 });
+    const result = run(workspace, "applyStudioCommands", {
+      commands: [
+        {
+          type: "addTile",
+          from: { lane: "upload" },
+          tile: { id: "front-door", name: "Front door", kind: "gateway" },
+          system: { name: "Shop" },
+        },
+        {
+          type: "addTile",
+          from: { tile: "front-door" },
+          tile: { name: "Orders", kind: "service" },
+        },
+        { type: "setSetting", tile: "front-door", setting: "provider", value: "Envoy" },
+      ],
+    });
+    expect(result).toMatchObject({ ok: true });
+    expect(
+      workspace.working.architecture?.studio?.elements.find((row) => row.element === "front-door")
+        ?.settings,
+    ).toEqual({
+      kind: "gateway",
+      execution: "docker",
+      exposure: "public",
+      routing: "path-prefix",
+      provider: "envoy",
+    });
+    // The product is one of the catalogue's; another is refused with the choices.
+    expect(
+      run(workspace, "applyStudioCommands", {
+        commands: [
+          { type: "setSetting", tile: "front-door", setting: "provider", value: "haproxy" },
+        ],
+      }),
+    ).toMatchObject({
+      ok: false,
+      error: expect.stringContaining(
+        "provider on Front door takes one of unspecified, envoy, kong, nginx, traefik, aws-api-gateway, external",
+      ),
+    });
+  });
+
   it("refuses a new tile of a legacy kind in plain words, as the link fan never offers one", () => {
     const workspace = new Workspace(tinyurl());
     const add = (kind: string) =>
@@ -936,10 +980,10 @@ describe("studio chat tools", () => {
     expect(add("billing")).toMatchObject({
       ok: false,
       error: expect.stringContaining(
-        "A new tile can't be Billing: new tiles are the link fan's kinds (Microservice, Worker service, Uploads, Identity, Database, Search index, Cache, Object storage, Message channel, CDN, External API). Existing Billing tiles keep working. For payments, add a Service that owns its payment records and calls the provider as an External API.",
+        "A new tile can't be Billing: new tiles are the link fan's kinds (Microservice, Worker service, Uploads, Identity, Database, Search index, Cache, Object storage, Message channel, CDN, External API, Gateway). Existing Billing tiles keep working. For payments, add a Service that owns its payment records and calls the provider as an External API.",
       ),
     });
-    for (const kind of ["gateway", "redirect", "notification"])
+    for (const kind of ["redirect", "notification"])
       expect(add(kind)).toMatchObject({ ok: false, error: expect.stringContaining("can't be") });
     expect(workspace.pending).toEqual([]);
     // The fan never offers them either; existing Redirect tiles keep their modules.
@@ -956,7 +1000,6 @@ describe("studio chat tools", () => {
       "billing",
       "redirect",
       "notification",
-      "gateway",
     ]);
   });
 
