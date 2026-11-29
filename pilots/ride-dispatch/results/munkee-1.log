@@ -1,0 +1,57 @@
+[09:29:56.530] building images
+[09:30:08.243] test rules (copies 2) starting
+[09:31:52.610] test rules done in 104.3 s
+[09:31:52.655] test usual (copies 2) starting
+[09:37:34.011] test usual done in 341.2 s
+[09:37:35.086] test ladder-reports@2 (copies 2) starting
+[09:42:35.336] test ladder-reports@2 done in 300.1 s
+[09:42:36.492] test ladder-rides@2 (copies 2) starting
+[09:47:38.918] test ladder-rides@2 done in 302.3 s
+[09:47:40.986] test ladder-hot@2 (copies 2) starting
+[09:52:44.029] test ladder-hot@2 done in 302.9 s
+[09:52:47.680] test payments (copies 2) starting
+[09:57:31.300] test payments done in 283.5 s
+[09:57:32.204] test gateway (copies 2) starting
+[10:01:24.491] test gateway done in 232.2 s
+[10:01:25.145] test burst (copies 2) starting
+[10:05:42.477] test burst done in 257.2 s
+[10:05:59.388] test stop:dispatcher-1 (copies 2) starting
+[10:08:16.599] test stop:dispatcher-1 done in 137.1 s
+[10:08:16.900] stop dispatcher-1: down shares {"reports":1,"rideRequests":1,"driversAnswers":1,"reads":1} healthz 0.1s settled true wrong 0
+[10:08:16.900] test stop:dispatcher-2 (copies 2) starting
+[10:10:34.387] test stop:dispatcher-2 done in 137.4 s
+[10:10:34.617] stop dispatcher-2: down shares {"reports":1,"rideRequests":1,"driversAnswers":1,"reads":1} healthz 0.1s settled true wrong 0
+[10:10:34.617] test stop:front-door-1 (copies 2) starting
+[10:12:24.806] test stop:front-door-1 done in 110.1 s
+[10:12:24.970] stop front-door-1: down shares {"reports":0.296,"rideRequests":0.28,"driversAnswers":0.8125,"reads":0.4305} healthz 0.3s settled true wrong 0
+[10:12:24.970] test stop:position-intake-1 (copies 2) starting
+[10:14:42.588] test stop:position-intake-1 done in 137.5 s
+[10:14:42.805] stop position-intake-1: down shares {"reports":0.9998,"rideRequests":1,"driversAnswers":1,"reads":1} healthz 0.1s settled true wrong 0
+[10:14:42.805] test stop:position-intake-2 (copies 2) starting
+[10:17:04.252] test stop:position-intake-2 done in 141.3 s
+[10:17:04.463] stop position-intake-2: down shares {"reports":0.9999,"rideRequests":1,"driversAnswers":1,"reads":1} healthz 0.1s settled true wrong 0
+[10:17:04.464] test stop:postgres-1 (copies 2) starting
+[10:19:29.916] test stop:postgres-1 done in 145.4 s
+[10:19:30.184] stop postgres-1: down shares {"reports":1,"rideRequests":0.0016,"driversAnswers":0.087,"reads":0.0036} healthz 1.9s settled true wrong 0
+[10:19:30.184] test stop:redis-1 (copies 2) starting
+[10:21:50.216] test stop:redis-1 done in 139.9 s
+[10:21:50.536] stop redis-1: down shares {"reports":1,"rideRequests":1,"driversAnswers":1,"reads":0.9305} healthz 0.7s settled true wrong 0
+[10:21:50.537] test stop:ride-api-1 (copies 2) starting
+[10:24:07.470] test stop:ride-api-1 done in 136.8 s
+[10:24:07.695] stop ride-api-1: down shares {"reports":1,"rideRequests":0.9985,"driversAnswers":1,"reads":1} healthz 0.1s settled true wrong 0
+[10:24:07.695] test stop:ride-api-2 (copies 2) starting
+[10:26:26.709] test stop:ride-api-2 done in 138.9 s
+[10:26:26.930] stop ride-api-2: down shares {"reports":1,"rideRequests":1,"driversAnswers":1,"reads":1} healthz 0.1s settled true wrong 0
+[10:26:26.932] test ladder-reports@1 (copies 1) starting
+[10:30:26.609] test ladder-reports@1 done in 239.5 s
+[10:30:27.869] test ladder-rides@1 (copies 1) starting
+[10:35:30.427] test ladder-rides@1 done in 302.3 s
+[10:35:32.018] test ladder-hot@1 (copies 1) starting
+[10:40:35.858] test ladder-hot@1 done in 303.5 s
+[10:40:39.340] test ladder-reports@4 (copies 4) starting
+[10:44:26.016] test ladder-reports@4 done in 226.4 s
+[10:44:27.231] test ladder-rides@4 (copies 4) starting
+[10:49:35.526] test ladder-rides@4 done in 307.9 s
+[10:49:37.368] test ladder-hot@4 (copies 4) starting
+[10:54:44.483] test ladder-hot@4 done in 306.8 s
+[10:54:54.549] result written to /home/ash/github/youtube-lanes/pilots/ride-dispatch/results/munkee-1.json (84.9 min)

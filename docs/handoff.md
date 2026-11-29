@@ -49,3 +49,18 @@ Gateway, and the Front door's inspector shows Routing and Gateway product.
 - **Earlier the same day,** a pilot architect made Gateway tiles addable (commit `02a5430`, its
   own tests and checks).
 - **How it was checked.** `pnpm check` passes. No code under `studio/` changed.
+
+## 2026-11-29: ride dispatch results
+
+- **What changed.** `pilots/ride-dispatch/RESULTS.md` gives the numbers of the two ride dispatch
+  builds and the design or code behind each difference. `pilots/ride-dispatch/results/` holds the
+  four result files, and `pilots/ride-dispatch/builds/` the two builders' decision logs. The
+  builds, the test suite and the recorded events moved to
+  `/home/ash/github/munkee-pilot-lanes/ride-dispatch/`; `pilots/tools/ride-dispatch/measure.sh`
+  points there.
+- **Lint.** `tooling/biome.config.json` now leaves `.docs/` out, because an image there failed
+  the SVG title rule.
+- **How it was checked.** `pnpm check` passes. No code under `studio/` changed, so the browser
+  tests and the web build were not run.
+- **For the next unit.** The test suite's checker has three known faults, listed at the end of
+  `RESULTS.md`. Fix them before the test suite is used on another pilot.

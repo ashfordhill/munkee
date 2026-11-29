@@ -1,0 +1,60 @@
+[12:14:52.889] building images
+[12:15:05.409] test rules (copies 2) starting
+[12:16:49.209] test rules done in 103.5 s
+[12:16:49.249] test usual (copies 2) starting
+[12:22:38.749] test usual done in 348.8 s
+[12:22:39.774] test ladder-reports@2 (copies 2) starting
+[12:25:37.092] test ladder-reports@2 done in 176.9 s
+[12:25:38.428] test ladder-rides@2 (copies 2) starting
+[12:30:39.912] test ladder-rides@2 done in 300.8 s
+[12:30:41.665] test ladder-hot@2 (copies 2) starting
+[12:35:41.620] test ladder-hot@2 done in 299.3 s
+[12:35:44.721] test payments (copies 2) starting
+[12:40:25.859] test payments done in 280.4 s
+[12:40:26.723] test gateway (copies 2) starting
+[12:44:16.941] test gateway done in 229.7 s
+[12:44:17.664] test burst (copies 2) starting
+[12:48:35.590] test burst done in 257.3 s
+[12:48:49.657] test stop:api-1 (copies 2) starting
+[12:51:07.836] test stop:api-1 done in 137.9 s
+[12:51:08.100] stop api-1: down shares {"reports":1,"rideRequests":0.9969,"driversAnswers":0.9973,"reads":0.992} healthz 0s settled true wrong 0
+[12:51:08.100] test stop:api-2 (copies 2) starting
+[12:53:22.889] test stop:api-2 done in 134.4 s
+[12:53:23.116] stop api-2: down shares {"reports":1,"rideRequests":0.9891,"driversAnswers":0.9968,"reads":0.9941} healthz 0s settled true wrong 0
+[12:53:23.117] test stop:db-1 (copies 2) starting
+[12:55:49.229] test stop:db-1 done in 145.8 s
+[12:55:49.548] stop db-1: down shares {"reports":1,"rideRequests":0.0016,"driversAnswers":0.0667,"reads":0.0084} healthz 1.8s settled true wrong 0
+[12:55:49.549] test stop:dispatcher-1 (copies 2) starting
+[12:58:09.535] test stop:dispatcher-1 done in 139.7 s
+[12:58:09.786] stop dispatcher-1: down shares {"reports":1,"rideRequests":1,"driversAnswers":1,"reads":1} healthz 3s settled true wrong 0
+[12:58:09.786] test stop:dispatcher-2 (copies 2) starting
+[13:00:24.664] test stop:dispatcher-2 done in 134.5 s
+[13:00:24.925] stop dispatcher-2: down shares {"reports":1,"rideRequests":1,"driversAnswers":1,"reads":1} healthz 0s settled true wrong 0
+[13:00:24.925] test stop:front-door-1 (copies 2) starting
+[13:02:10.110] test stop:front-door-1 done in 105 s
+[13:02:10.260] stop front-door-1: down shares {"reports":0.0793,"rideRequests":0.0588,"driversAnswers":0.3333,"reads":0.119} healthz 0s settled true wrong 0
+[13:02:10.260] test stop:positions-1 (copies 2) starting
+[13:04:29.864] test stop:positions-1 done in 139.2 s
+[13:04:30.103] stop positions-1: down shares {"reports":0.9702,"rideRequests":1,"driversAnswers":1,"reads":1} healthz 0s settled true wrong 0
+[13:04:30.103] test stop:positions-2 (copies 2) starting
+[13:06:45.229] test stop:positions-2 done in 134.8 s
+[13:06:45.469] stop positions-2: down shares {"reports":0.9759,"rideRequests":1,"driversAnswers":1,"reads":1} healthz 0s settled true wrong 0
+[13:06:45.469] test stop:presence-a-1 (copies 2) starting
+[13:09:03.484] test stop:presence-a-1 done in 137.6 s
+[13:09:03.770] stop presence-a-1: down shares {"reports":1,"rideRequests":1,"driversAnswers":1,"reads":1} healthz 0.8s settled true wrong 0
+[13:09:03.770] test stop:presence-b-1 (copies 2) starting
+[13:11:24.243] test stop:presence-b-1 done in 140.1 s
+[13:11:24.456] stop presence-b-1: down shares {"reports":1,"rideRequests":1,"driversAnswers":1,"reads":1} healthz 0.5s settled true wrong 0
+[13:11:24.458] test ladder-reports@1 (copies 1) starting
+[13:14:28.366] test ladder-reports@1 done in 183.4 s
+[13:14:29.484] test ladder-rides@1 (copies 1) starting
+[13:17:39.740] test ladder-rides@1 done in 189.7 s
+[13:17:40.528] test ladder-hot@1 (copies 1) starting
+[13:20:49.326] test ladder-hot@1 done in 188.3 s
+[13:20:50.142] test ladder-reports@4 (copies 4) starting
+[13:23:51.938] test ladder-reports@4 done in 181.3 s
+[13:23:53.342] test ladder-rides@4 (copies 4) starting
+[13:28:58.325] test ladder-rides@4 done in 304 s
+[13:29:00.381] test ladder-hot@4 (copies 4) starting
+[13:34:04.578] test ladder-hot@4 done in 303.3 s
+[13:34:10.187] result written to /home/ash/github/youtube-lanes/pilots/ride-dispatch/results/mermaid-2.json (79.1 min)

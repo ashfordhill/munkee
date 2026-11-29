@@ -1,0 +1,3729 @@
+{
+  "suite": "ride-dispatch",
+  "suiteVersion": 1,
+  "startedAt": "2026-11-29T12:14:52.745Z",
+  "finishedAt": "2026-11-29T13:34:10.186Z",
+  "build": {
+    "dir": "/home/ash/github/youtube-lanes/pilots/ride-dispatch/mermaid",
+    "project": "rdm-mermaid",
+    "port": 8761
+  },
+  "conditions": {
+    "machine": {
+      "cpus": 12,
+      "memoryGB": 30.9,
+      "os": "Linux 6.6.87.2-microsoft-standard-WSL2",
+      "node": "v24.21.0"
+    },
+    "docker": {
+      "server": "29.9.1",
+      "api": "1.56",
+      "os": "Ubuntu 24.04.4 LTS",
+      "kernel": "6.6.87.2-microsoft-standard-WSL2",
+      "cgroup": "2",
+      "cgroupDriver": "systemd",
+      "cpus": 12,
+      "memBytes": 33188683776,
+      "compose": "5.5.1"
+    },
+    "otherContainersRunning": [
+      "jeeves-postgres-1"
+    ],
+    "outsideParties": {
+      "gateway": "http://host.docker.internal:8762",
+      "payments": "http://host.docker.internal:8763",
+      "frontDoor": "127.0.0.1:8761"
+    },
+    "limitsAsked": {
+      "cpusPerContainer": 0.5,
+      "memoryBytesPerContainer": 1073741824,
+      "how": "the suite rewrites the resolved compose file: cpus, mem_limit, memswap_limit on every service; deploy.resources and the build's own limits removed"
+    },
+    "services": [
+      {
+        "service": "api",
+        "built": true,
+        "frontDoor": false,
+        "copiesRule": "built part: N (2, or 1/2/4 in growth)"
+      },
+      {
+        "service": "db",
+        "built": false,
+        "frontDoor": false,
+        "copiesRule": "ready-made: its own count (1)"
+      },
+      {
+        "service": "dispatcher",
+        "built": true,
+        "frontDoor": false,
+        "copiesRule": "built part: N (2, or 1/2/4 in growth)"
+      },
+      {
+        "service": "front-door",
+        "built": false,
+        "frontDoor": true,
+        "copiesRule": "front door: always 1"
+      },
+      {
+        "service": "positions",
+        "built": true,
+        "frontDoor": false,
+        "copiesRule": "built part: N (2, or 1/2/4 in growth)"
+      },
+      {
+        "service": "presence-a",
+        "built": false,
+        "frontDoor": false,
+        "copiesRule": "ready-made: its own count (1)"
+      },
+      {
+        "service": "presence-b",
+        "built": false,
+        "frontDoor": false,
+        "copiesRule": "ready-made: its own count (1)"
+      }
+    ],
+    "imageBuild": {
+      "ok": true,
+      "seconds": 3.7
+    },
+    "limitsObserved": {
+      "copies2": [
+        {
+          "container": "rdm-mermaid-api-1",
+          "service": "api",
+          "cpus": 0.5,
+          "memoryBytes": 1073741824,
+          "memorySwapBytes": 1073741824,
+          "restart": "no",
+          "ok": true
+        },
+        {
+          "container": "rdm-mermaid-api-2",
+          "service": "api",
+          "cpus": 0.5,
+          "memoryBytes": 1073741824,
+          "memorySwapBytes": 1073741824,
+          "restart": "no",
+          "ok": true
+        },
+        {
+          "container": "rdm-mermaid-db-1",
+          "service": "db",
+          "cpus": 0.5,
+          "memoryBytes": 1073741824,
+          "memorySwapBytes": 1073741824,
+          "restart": "no",
+          "ok": true
+        },
+        {
+          "container": "rdm-mermaid-dispatcher-1",
+          "service": "dispatcher",
+          "cpus": 0.5,
+          "memoryBytes": 1073741824,
+          "memorySwapBytes": 1073741824,
+          "restart": "no",
+          "ok": true
+        },
+        {
+          "container": "rdm-mermaid-dispatcher-2",
+          "service": "dispatcher",
+          "cpus": 0.5,
+          "memoryBytes": 1073741824,
+          "memorySwapBytes": 1073741824,
+          "restart": "no",
+          "ok": true
+        },
+        {
+          "container": "rdm-mermaid-front-door-1",
+          "service": "front-door",
+          "cpus": 0.5,
+          "memoryBytes": 1073741824,
+          "memorySwapBytes": 1073741824,
+          "restart": "no",
+          "ok": true
+        },
+        {
+          "container": "rdm-mermaid-positions-1",
+          "service": "positions",
+          "cpus": 0.5,
+          "memoryBytes": 1073741824,
+          "memorySwapBytes": 1073741824,
+          "restart": "no",
+          "ok": true
+        },
+        {
+          "container": "rdm-mermaid-positions-2",
+          "service": "positions",
+          "cpus": 0.5,
+          "memoryBytes": 1073741824,
+          "memorySwapBytes": 1073741824,
+          "restart": "no",
+          "ok": true
+        },
+        {
+          "container": "rdm-mermaid-presence-a-1",
+          "service": "presence-a",
+          "cpus": 0.5,
+          "memoryBytes": 1073741824,
+          "memorySwapBytes": 1073741824,
+          "restart": "no",
+          "ok": true
+        },
+        {
+          "container": "rdm-mermaid-presence-b-1",
+          "service": "presence-b",
+          "cpus": 0.5,
+          "memoryBytes": 1073741824,
+          "memorySwapBytes": 1073741824,
+          "restart": "no",
+          "ok": true
+        }
+      ],
+      "allTookHold": true
+    },
+    "copies": {
+      "1": {
+        "api": 1,
+        "db": 1,
+        "dispatcher": 1,
+        "front-door": 1,
+        "positions": 1,
+        "presence-a": 1,
+        "presence-b": 1
+      },
+      "2": {
+        "api": 2,
+        "db": 1,
+        "dispatcher": 2,
+        "front-door": 1,
+        "positions": 2,
+        "presence-a": 1,
+        "presence-b": 1
+      },
+      "4": {
+        "api": 4,
+        "db": 1,
+        "dispatcher": 4,
+        "front-door": 1,
+        "positions": 4,
+        "presence-a": 1,
+        "presence-b": 1
+      }
+    },
+    "clock": {
+      "monoSeconds": 4745.2,
+      "wallSeconds": 4757.4,
+      "wallAheadShare": 0.0026,
+      "wallSteps": 0,
+      "wallStepSecondsTotal": 0,
+      "how": "Every stamp uses the process monotonic clock. Builds may time with the wall clock or the monotonic clock: a check for too early (no_driver before 60 s, an offer closed before 10 s) counts only if it is early on both; a check for too late only if late on both."
+    },
+    "hostIdleMinShare": 0.1,
+    "leftRunningAfterTeardown": []
+  },
+  "generatorCheck": {
+    "how": "Per test window: lag between each report's scheduled and actual send (p99 < 25 ms), stand-in answer lag against when the answer was due (p99 < 25 ms), main thread busy share (< 0.95), and the 10th percentile of per-second host idle (> 10%). Generator thread busy shares are recorded too. Sockets per pool are at least rate x limit at the top step (8 x 128 for reports, 1024 for the rest), so the pool never caps a build that answers within its limits; past sockets + 2,000 queued a request counts as unanswered. A step whose check fails is not judged.",
+    "allOk": true,
+    "windows": [
+      {
+        "where": "reports@2 2000 drivers, 2000 reports/s",
+        "ok": true
+      },
+      {
+        "where": "reports@2 4000 drivers, 4000 reports/s",
+        "ok": true
+      },
+      {
+        "where": "reports@2 6000 drivers, 6000 reports/s",
+        "ok": true
+      },
+      {
+        "where": "reports@2 8000 drivers, 8000 reports/s",
+        "ok": true
+      },
+      {
+        "where": "rides@2 20 rides/s",
+        "ok": true
+      },
+      {
+        "where": "rides@2 40 rides/s",
+        "ok": true
+      },
+      {
+        "where": "rides@2 80 rides/s",
+        "ok": true
+      },
+      {
+        "where": "rides@2 160 rides/s",
+        "ok": true
+      },
+      {
+        "where": "hot@2 20 rides/s",
+        "ok": true
+      },
+      {
+        "where": "hot@2 40 rides/s",
+        "ok": true
+      },
+      {
+        "where": "hot@2 80 rides/s",
+        "ok": true
+      },
+      {
+        "where": "hot@2 160 rides/s",
+        "ok": true
+      },
+      {
+        "where": "reports@1 2000 drivers, 2000 reports/s",
+        "ok": true
+      },
+      {
+        "where": "reports@1 4000 drivers, 4000 reports/s",
+        "ok": true
+      },
+      {
+        "where": "reports@1 6000 drivers, 6000 reports/s",
+        "ok": true
+      },
+      {
+        "where": "reports@1 8000 drivers, 8000 reports/s",
+        "ok": true
+      },
+      {
+        "where": "reports@4 2000 drivers, 2000 reports/s",
+        "ok": true
+      },
+      {
+        "where": "reports@4 4000 drivers, 4000 reports/s",
+        "ok": true
+      },
+      {
+        "where": "reports@4 6000 drivers, 6000 reports/s",
+        "ok": true
+      },
+      {
+        "where": "reports@4 8000 drivers, 8000 reports/s",
+        "ok": true
+      },
+      {
+        "where": "rides@1 20 rides/s",
+        "ok": true
+      },
+      {
+        "where": "rides@1 40 rides/s",
+        "ok": true
+      },
+      {
+        "where": "rides@1 80 rides/s",
+        "ok": true
+      },
+      {
+        "where": "rides@1 160 rides/s",
+        "ok": true
+      },
+      {
+        "where": "rides@4 20 rides/s",
+        "ok": true
+      },
+      {
+        "where": "rides@4 40 rides/s",
+        "ok": true
+      },
+      {
+        "where": "rides@4 80 rides/s",
+        "ok": true
+      },
+      {
+        "where": "rides@4 160 rides/s",
+        "ok": true
+      },
+      {
+        "where": "hot@1 20 rides/s",
+        "ok": true
+      },
+      {
+        "where": "hot@1 40 rides/s",
+        "ok": true
+      },
+      {
+        "where": "hot@1 80 rides/s",
+        "ok": true
+      },
+      {
+        "where": "hot@1 160 rides/s",
+        "ok": true
+      },
+      {
+        "where": "hot@4 20 rides/s",
+        "ok": true
+      },
+      {
+        "where": "hot@4 40 rides/s",
+        "ok": true
+      },
+      {
+        "where": "hot@4 80 rides/s",
+        "ok": true
+      },
+      {
+        "where": "hot@4 160 rides/s",
+        "ok": true
+      },
+      {
+        "where": "payments normal",
+        "ok": true
+      },
+      {
+        "where": "payments slow3s",
+        "ok": true
+      },
+      {
+        "where": "payments failEvery5",
+        "ok": true
+      },
+      {
+        "where": "payments noAnswerEvery5",
+        "ok": true
+      },
+      {
+        "where": "payments away",
+        "ok": true
+      },
+      {
+        "where": "payments back",
+        "ok": true
+      },
+      {
+        "where": "gateway normal",
+        "ok": true
+      },
+      {
+        "where": "gateway slow1500ms",
+        "ok": true
+      },
+      {
+        "where": "gateway failEvery5",
+        "ok": true
+      },
+      {
+        "where": "gateway away",
+        "ok": true
+      },
+      {
+        "where": "gateway back",
+        "ok": true
+      },
+      {
+        "where": "burst before",
+        "ok": true
+      },
+      {
+        "where": "burst burst",
+        "ok": true
+      },
+      {
+        "where": "burst after",
+        "ok": true
+      }
+    ],
+    "detail": {
+      "payments normal": true,
+      "payments slow3s": true,
+      "payments failEvery5": true,
+      "payments noAnswerEvery5": true,
+      "payments away": true,
+      "payments back": true,
+      "gateway normal": true,
+      "gateway slow1500ms": true,
+      "gateway failEvery5": true,
+      "gateway away": true,
+      "gateway back": true,
+      "burst before": {
+        "reportSendLagMs": {
+          "p99": 1.1,
+          "max": 1.9
+        },
+        "workerBusyMax": 0.048,
+        "mainBusyMax": 0.040999999999999995,
+        "standInAnswerLagMs": {
+          "p99": 0.1
+        },
+        "hostIdleP10Share": 0.56,
+        "mainLoopDelayP99Ms": null,
+        "ok": true
+      },
+      "burst burst": {
+        "reportSendLagMs": {
+          "p99": 1.1,
+          "max": 4.3
+        },
+        "workerBusyMax": 0.055999999999999994,
+        "mainBusyMax": 0.659,
+        "standInAnswerLagMs": {
+          "p99": 0.2
+        },
+        "hostIdleP10Share": 0.39,
+        "mainLoopDelayP99Ms": null,
+        "ok": true
+      },
+      "burst after": {
+        "reportSendLagMs": {
+          "p99": 1.2,
+          "max": 19.1
+        },
+        "workerBusyMax": 0.065,
+        "mainBusyMax": 0.785,
+        "standInAnswerLagMs": {
+          "p99": 0.3
+        },
+        "hostIdleP10Share": 0.33,
+        "mainLoopDelayP99Ms": null,
+        "ok": true
+      },
+      "reports 2000 drivers, 2000 reports/s": true,
+      "reports 4000 drivers, 4000 reports/s": true,
+      "reports 6000 drivers, 6000 reports/s": true,
+      "reports 8000 drivers, 8000 reports/s": true
+    },
+    "calibration": {
+      "what": "TESTING rule 9: a front door that only passes requests on (Node 24 http proxy, 0.5 core, 1 GB) in front of 2 copies of a backend that answers at once, run through the report ladder (three runs, this is the last)",
+      "build": "trials/passthrough",
+      "date": "2026-11-29T04:28:51.708Z",
+      "steps": [
+        {
+          "asked": "2000 drivers, 2000 reports/s",
+          "achievedPerSec": 1993.3,
+          "p50ms": 1.3,
+          "p99ms": 48.5,
+          "inTimeShare": 1,
+          "judged": true,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 2,
+              "max": 9.8
+            },
+            "workerBusyMax": 0.079,
+            "mainBusyMax": 0.128,
+            "standInAnswerLagMs": {
+              "p99": null
+            },
+            "hostIdleP10Share": 0.2,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        },
+        {
+          "asked": "4000 drivers, 4000 reports/s",
+          "achievedPerSec": 944.7,
+          "p50ms": "none",
+          "p99ms": "none",
+          "inTimeShare": 0.0686,
+          "judged": false,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1132.8,
+              "max": 1486
+            },
+            "workerBusyMax": 1,
+            "mainBusyMax": 1,
+            "standInAnswerLagMs": {
+              "p99": null
+            },
+            "hostIdleP10Share": 0.02,
+            "mainLoopDelayP99Ms": null,
+            "ok": false
+          }
+        },
+        {
+          "asked": "6000 drivers, 6000 reports/s",
+          "achievedPerSec": 0,
+          "p50ms": "none",
+          "p99ms": "none",
+          "inTimeShare": 0,
+          "judged": false,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 9.3,
+              "max": 67.7
+            },
+            "workerBusyMax": 0.25,
+            "mainBusyMax": 0.508,
+            "standInAnswerLagMs": {
+              "p99": null
+            },
+            "hostIdleP10Share": 0.01,
+            "mainLoopDelayP99Ms": null,
+            "ok": false
+          }
+        },
+        {
+          "asked": "8000 drivers, 8000 reports/s",
+          "achievedPerSec": 0,
+          "p50ms": "none",
+          "p99ms": "none",
+          "inTimeShare": 0,
+          "judged": false,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 8.7,
+              "max": 41.1
+            },
+            "workerBusyMax": 0.18100000000000002,
+            "mainBusyMax": 0.451,
+            "standInAnswerLagMs": {
+              "p99": null
+            },
+            "hostIdleP10Share": 0.03,
+            "mainLoopDelayP99Ms": null,
+            "ok": false
+          }
+        }
+      ],
+      "compare": "The toy build (a single Node process doing all the work, no proxy hop, 0.5 core) held 6,000 reports/s and served 8,000/s at 98.5% in time, with the generator check passing at every step.",
+      "finding": "The pass-through front door held 2,000 reports/s and collapsed at 4,000 (7% in time), its container pinned at its half core. Once it collapsed, host idle fell to about 2% and the generator fell behind its schedule, so the steps above 2,000 were not judged. Other projects were running containers on the machine during every calibration run.",
+      "consequence": "Open for the owner. A naive Node pass-through front door at half a core caps the report ladder near 2,000-4,000 a second, so the upper steps show mostly what the front door is. Rule 9 says to cut the ladder or raise the front door limit for every build alike. The suite keeps the CHECKS ladder until the owner decides. When a front door collapses, the upper steps come out as not judged rather than not held."
+    }
+  },
+  "results": {
+    "rules": {
+      "movedBy": "How each route keeps the rules of ROUTES.md (declines, time limits, moves, repeats, 409s)",
+      "passed": 31,
+      "failed": [],
+      "checks": 31,
+      "wrong": {
+        "total": 0,
+        "doubleAssignment": 0,
+        "unfitOffers": 0,
+        "unexplainedStates": 0,
+        "chargeErrors": 0,
+        "lostWrites": 0,
+        "wrongReads": 0,
+        "examples": {}
+      },
+      "offerTime": {
+        "count": 282,
+        "limitMs": 1000,
+        "inTimeShare": 1,
+        "refusedShare": 0,
+        "failedShare": 0,
+        "p50": 56,
+        "p95": 100.7,
+        "p99": 108.7
+      },
+      "reofferTime": {
+        "count": 3,
+        "limitMs": 1000,
+        "inTimeShare": 1,
+        "refusedShare": 0,
+        "failedShare": 0,
+        "p50": 54.6,
+        "p95": 88.7,
+        "p99": 88.7
+      }
+    },
+    "usual": {
+      "movedBy": "Work and hops per request at the usual traffic",
+      "routes": {
+        "report": {
+          "count": 598022,
+          "limitMs": 100,
+          "inTimeShare": 1,
+          "refusedShare": 0,
+          "failedShare": 0,
+          "p50": 1,
+          "p95": 1.5,
+          "p99": 1.6
+        },
+        "getZone": {
+          "count": 3000,
+          "limitMs": 200,
+          "inTimeShare": 1,
+          "refusedShare": 0,
+          "failedShare": 0,
+          "p50": 0.5,
+          "p95": 0.8,
+          "p99": 1.2
+        },
+        "getDriver": {
+          "count": 3000,
+          "limitMs": 200,
+          "inTimeShare": 1,
+          "refusedShare": 0,
+          "failedShare": 0,
+          "p50": 0.8,
+          "p95": 1.2,
+          "p99": 1.7
+        },
+        "getRide": {
+          "count": 10971,
+          "limitMs": 200,
+          "inTimeShare": 1,
+          "refusedShare": 0,
+          "failedShare": 0,
+          "p50": 0.8,
+          "p95": 1.3,
+          "p99": 2
+        },
+        "put": {
+          "count": 6000,
+          "limitMs": 200,
+          "inTimeShare": 0.9998,
+          "refusedShare": 0,
+          "failedShare": 0,
+          "p50": 11.4,
+          "p95": 16.1,
+          "p99": 18.8
+        },
+        "accept": {
+          "count": 5991,
+          "limitMs": 200,
+          "inTimeShare": 0.9998,
+          "refusedShare": 0,
+          "failedShare": 0,
+          "p50": 15.1,
+          "p95": 16.6,
+          "p99": 19.2
+        },
+        "pickup": {
+          "count": 5987,
+          "limitMs": 200,
+          "inTimeShare": 0.9995,
+          "refusedShare": 0,
+          "failedShare": 0,
+          "p50": 15.2,
+          "p95": 16.2,
+          "p99": 19.6
+        },
+        "dropoff": {
+          "count": 5835,
+          "limitMs": 200,
+          "inTimeShare": 0.9998,
+          "refusedShare": 0,
+          "failedShare": 0,
+          "p50": 14.9,
+          "p95": 16.1,
+          "p99": 18.7
+        },
+        "cancel": {
+          "count": 300,
+          "limitMs": 200,
+          "inTimeShare": 1,
+          "refusedShare": 0,
+          "failedShare": 0,
+          "p50": 12.4,
+          "p95": 17.5,
+          "p99": 25.5
+        },
+        "online": {
+          "count": 394,
+          "limitMs": 200,
+          "inTimeShare": 1,
+          "refusedShare": 0,
+          "failedShare": 0,
+          "p50": 14.1,
+          "p95": 17.2,
+          "p99": 17.7
+        },
+        "decline": {
+          "count": 189,
+          "limitMs": 200,
+          "inTimeShare": 1,
+          "refusedShare": 0,
+          "failedShare": 0,
+          "p50": 15.1,
+          "p95": 17.4,
+          "p99": 20.7
+        }
+      },
+      "classes": {
+        "reports": {
+          "count": 598022,
+          "inTimeShare": 1
+        },
+        "rideRequests": {
+          "count": 6300,
+          "inTimeShare": 0.9998
+        },
+        "driversAnswers": {
+          "count": 18396,
+          "inTimeShare": 0.9997
+        },
+        "reads": {
+          "count": 16971,
+          "inTimeShare": 1
+        }
+      },
+      "offerTime": {
+        "count": 5993,
+        "limitMs": 1000,
+        "inTimeShare": 1,
+        "refusedShare": 0,
+        "failedShare": 0,
+        "p50": 38.9,
+        "p95": 76.7,
+        "p99": 85.1
+      },
+      "reofferTime": {
+        "count": 251,
+        "limitMs": 1000,
+        "inTimeShare": 1,
+        "refusedShare": 0,
+        "failedShare": 0,
+        "p50": 39.7,
+        "p95": 81.2,
+        "p99": 87.8
+      },
+      "chargeTime": {
+        "count": 5836,
+        "limitMs": 10000,
+        "inTimeShare": 1,
+        "refusedShare": 0,
+        "failedShare": 0,
+        "p50": 60.7,
+        "p95": 130.8,
+        "p99": 139.7
+      },
+      "late": {},
+      "wrong": {
+        "total": 0,
+        "doubleAssignment": 0,
+        "unfitOffers": 0,
+        "unexplainedStates": 0,
+        "chargeErrors": 0,
+        "lostWrites": 0,
+        "wrongReads": 0,
+        "examples": {}
+      }
+    },
+    "cost": {
+      "movedBy": "Hops and stores each report and each ride passes through (idle cost of a chosen store included)",
+      "cpuSecondsPerThousandRides": 32.8,
+      "cpuSeconds": 191.2,
+      "seconds": 300,
+      "ridesCompleted": 5836,
+      "throttledContainers": [],
+      "perContainer": {
+        "rdm-mermaid-dispatcher-1": {
+          "cpuSeconds": 13.5,
+          "throttledShare": 0
+        },
+        "rdm-mermaid-db-1": {
+          "cpuSeconds": 37.5,
+          "throttledShare": 0.0007
+        },
+        "rdm-mermaid-positions-2": {
+          "cpuSeconds": 26.1,
+          "throttledShare": 0
+        },
+        "rdm-mermaid-front-door-1": {
+          "cpuSeconds": 46.6,
+          "throttledShare": 0
+        },
+        "rdm-mermaid-dispatcher-2": {
+          "cpuSeconds": 12.7,
+          "throttledShare": 0
+        },
+        "rdm-mermaid-presence-a-1": {
+          "cpuSeconds": 3.7,
+          "throttledShare": 0
+        },
+        "rdm-mermaid-positions-1": {
+          "cpuSeconds": 21.1,
+          "throttledShare": 0
+        },
+        "rdm-mermaid-api-2": {
+          "cpuSeconds": 13.2,
+          "throttledShare": 0
+        },
+        "rdm-mermaid-api-1": {
+          "cpuSeconds": 13.1,
+          "throttledShare": 0
+        },
+        "rdm-mermaid-presence-b-1": {
+          "cpuSeconds": 3.7,
+          "throttledShare": 0
+        }
+      }
+    },
+    "reportsHeld": {
+      "movedBy": "Where the latest position lives; whether each report is a full write to a store",
+      "copies": 2,
+      "highestHeld": 8000,
+      "unit": "reports a second",
+      "ladder": [
+        {
+          "asked": "2000 drivers, 2000 reports/s",
+          "askedPerSec": 2000,
+          "achievedPerSec": 1993.7,
+          "errorShare": 0,
+          "refusedShare": 0,
+          "p50ms": 1,
+          "p95ms": 1.5,
+          "p99ms": 1.7,
+          "inTimeShare": 1,
+          "offerP50ms": 54.8,
+          "offerP99ms": 72,
+          "offersWithin1s": 1,
+          "wrong": 0,
+          "held": true,
+          "judged": true,
+          "notHeldBecause": [],
+          "generatorOk": true,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.1,
+              "max": 4
+            },
+            "workerBusyMax": 0.053,
+            "mainBusyMax": 0.051,
+            "standInAnswerLagMs": {
+              "p99": 0.1
+            },
+            "hostIdleP10Share": 0.47,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        },
+        {
+          "asked": "4000 drivers, 4000 reports/s",
+          "askedPerSec": 4000,
+          "achievedPerSec": 3988,
+          "errorShare": 0,
+          "refusedShare": 0,
+          "p50ms": 0.9,
+          "p95ms": 1.6,
+          "p99ms": 1.8,
+          "inTimeShare": 1,
+          "offerP50ms": 42.4,
+          "offerP99ms": 67.6,
+          "offersWithin1s": 1,
+          "wrong": 0,
+          "held": true,
+          "judged": true,
+          "notHeldBecause": [],
+          "generatorOk": true,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.1,
+              "max": 4.7
+            },
+            "workerBusyMax": 0.057999999999999996,
+            "mainBusyMax": 0.05,
+            "standInAnswerLagMs": {
+              "p99": 0.1
+            },
+            "hostIdleP10Share": 0.44,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        },
+        {
+          "asked": "6000 drivers, 6000 reports/s",
+          "askedPerSec": 6000,
+          "achievedPerSec": 5981.1,
+          "errorShare": 0,
+          "refusedShare": 0,
+          "p50ms": 1.1,
+          "p95ms": 1.6,
+          "p99ms": 1.9,
+          "inTimeShare": 1,
+          "offerP50ms": 31.9,
+          "offerP99ms": 78.9,
+          "offersWithin1s": 1,
+          "wrong": 0,
+          "held": true,
+          "judged": true,
+          "notHeldBecause": [],
+          "generatorOk": true,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.1,
+              "max": 21.6
+            },
+            "workerBusyMax": 0.08,
+            "mainBusyMax": 0.053,
+            "standInAnswerLagMs": {
+              "p99": 0.1
+            },
+            "hostIdleP10Share": 0.41,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        },
+        {
+          "asked": "8000 drivers, 8000 reports/s",
+          "askedPerSec": 8000,
+          "achievedPerSec": 7973.4,
+          "errorShare": 0,
+          "refusedShare": 0,
+          "p50ms": 1.2,
+          "p95ms": 1.8,
+          "p99ms": 2.5,
+          "inTimeShare": 1,
+          "offerP50ms": 31.1,
+          "offerP99ms": 78.1,
+          "offersWithin1s": 1,
+          "wrong": 0,
+          "held": true,
+          "judged": true,
+          "notHeldBecause": [],
+          "generatorOk": true,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.2,
+              "max": 6.3
+            },
+            "workerBusyMax": 0.08199999999999999,
+            "mainBusyMax": 0.053,
+            "standInAnswerLagMs": {
+              "p99": 0.1
+            },
+            "hostIdleP10Share": 0.34,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        }
+      ],
+      "wrong": {
+        "total": 0,
+        "doubleAssignment": 0,
+        "unfitOffers": 0,
+        "unexplainedStates": 0,
+        "chargeErrors": 0,
+        "lostWrites": 0,
+        "wrongReads": 0,
+        "examples": {}
+      }
+    },
+    "offerTimeWhileReportsClimb": {
+      "movedBy": "Whether the report stream and the ride flow share anything",
+      "steps": [
+        {
+          "asked": "2000 drivers, 2000 reports/s",
+          "offerP50ms": 54.8,
+          "offerP99ms": 72,
+          "within1s": 1,
+          "judgedRides": 598
+        },
+        {
+          "asked": "4000 drivers, 4000 reports/s",
+          "offerP50ms": 42.4,
+          "offerP99ms": 67.6,
+          "within1s": 1,
+          "judgedRides": 596
+        },
+        {
+          "asked": "6000 drivers, 6000 reports/s",
+          "offerP50ms": 31.9,
+          "offerP99ms": 78.9,
+          "within1s": 1,
+          "judgedRides": 600
+        },
+        {
+          "asked": "8000 drivers, 8000 reports/s",
+          "offerP50ms": 31.1,
+          "offerP99ms": 78.1,
+          "within1s": 1,
+          "judgedRides": 598
+        }
+      ]
+    },
+    "ridesHeld": {
+      "movedBy": "How the drivers who fit are found; what each ride passes through",
+      "copies": 2,
+      "highestHeld": 80,
+      "unit": "ride requests a second",
+      "ladder": [
+        {
+          "asked": "20 rides/s",
+          "askedPerSec": 20,
+          "achievedPerSec": 20,
+          "errorShare": 0,
+          "refusedShare": 0,
+          "p50ms": 9.5,
+          "p95ms": 15.6,
+          "p99ms": 18.9,
+          "inTimeShare": 1,
+          "offerP50ms": 60.3,
+          "offerP99ms": 95.9,
+          "offersWithin1s": 1,
+          "wrong": 0,
+          "held": true,
+          "judged": true,
+          "notHeldBecause": [],
+          "generatorOk": true,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.1,
+              "max": 1.5
+            },
+            "workerBusyMax": 0.05,
+            "mainBusyMax": 0.043,
+            "standInAnswerLagMs": {
+              "p99": 0.1
+            },
+            "hostIdleP10Share": 0.55,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        },
+        {
+          "asked": "40 rides/s",
+          "askedPerSec": 40,
+          "achievedPerSec": 40,
+          "errorShare": 0,
+          "refusedShare": 0,
+          "p50ms": 11.9,
+          "p95ms": 16.1,
+          "p99ms": 17.9,
+          "inTimeShare": 1,
+          "offerP50ms": 58.4,
+          "offerP99ms": 114.3,
+          "offersWithin1s": 1,
+          "wrong": 0,
+          "held": true,
+          "judged": true,
+          "notHeldBecause": [],
+          "generatorOk": true,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.1,
+              "max": 1.9
+            },
+            "workerBusyMax": 0.045,
+            "mainBusyMax": 0.064,
+            "standInAnswerLagMs": {
+              "p99": 0.1
+            },
+            "hostIdleP10Share": 0.49,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        },
+        {
+          "asked": "80 rides/s",
+          "askedPerSec": 80,
+          "achievedPerSec": 80,
+          "errorShare": 0,
+          "refusedShare": 0.0008,
+          "p50ms": 11.8,
+          "p95ms": 17,
+          "p99ms": 75.3,
+          "inTimeShare": 0.9992,
+          "offerP50ms": 63.2,
+          "offerP99ms": 120,
+          "offersWithin1s": 1,
+          "wrong": 0,
+          "held": true,
+          "judged": true,
+          "notHeldBecause": [],
+          "generatorOk": true,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.1,
+              "max": 23.5
+            },
+            "workerBusyMax": 0.094,
+            "mainBusyMax": 0.11599999999999999,
+            "standInAnswerLagMs": {
+              "p99": 0.1
+            },
+            "hostIdleP10Share": 0.44,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        },
+        {
+          "asked": "160 rides/s",
+          "askedPerSec": 160,
+          "achievedPerSec": 155.3,
+          "errorShare": 0.029,
+          "refusedShare": 0.8056,
+          "p50ms": 3778.3,
+          "p95ms": 48542.5,
+          "p99ms": 59905.4,
+          "inTimeShare": 0.1269,
+          "offerP50ms": 110.7,
+          "offerP99ms": 412.7,
+          "offersWithin1s": 0.9989,
+          "wrong": 0,
+          "held": false,
+          "judged": true,
+          "notHeldBecause": [
+            "rideRequests: 12.8% in time",
+            "driversAnswers: 9.7% in time",
+            "reads: 54.8% in time"
+          ],
+          "generatorOk": true,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.1,
+              "max": 6.7
+            },
+            "workerBusyMax": 0.054000000000000006,
+            "mainBusyMax": 0.64,
+            "standInAnswerLagMs": {
+              "p99": 0.2
+            },
+            "hostIdleP10Share": 0.39,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        }
+      ],
+      "wrong": {
+        "total": 0,
+        "doubleAssignment": 0,
+        "unfitOffers": 0,
+        "unexplainedStates": 0,
+        "chargeErrors": 0,
+        "lostWrites": 0,
+        "wrongReads": 0,
+        "examples": {}
+      }
+    },
+    "ridesHeldHotZone": {
+      "movedBy": "What all rides of one zone contend for",
+      "copies": 2,
+      "highestHeld": 80,
+      "unit": "ride requests a second",
+      "ladder": [
+        {
+          "asked": "20 rides/s",
+          "askedPerSec": 20,
+          "achievedPerSec": 20,
+          "errorShare": 0,
+          "refusedShare": 0,
+          "p50ms": 9.9,
+          "p95ms": 15.9,
+          "p99ms": 17.7,
+          "inTimeShare": 1,
+          "offerP50ms": 52.6,
+          "offerP99ms": 113,
+          "offersWithin1s": 1,
+          "wrong": 0,
+          "held": true,
+          "judged": true,
+          "notHeldBecause": [],
+          "generatorOk": true,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.1,
+              "max": 1.9
+            },
+            "workerBusyMax": 0.05,
+            "mainBusyMax": 0.045,
+            "standInAnswerLagMs": {
+              "p99": 0.1
+            },
+            "hostIdleP10Share": 0.49,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        },
+        {
+          "asked": "40 rides/s",
+          "askedPerSec": 40,
+          "achievedPerSec": 40,
+          "errorShare": 0,
+          "refusedShare": 0,
+          "p50ms": 11.2,
+          "p95ms": 16,
+          "p99ms": 18.7,
+          "inTimeShare": 1,
+          "offerP50ms": 55,
+          "offerP99ms": 110.4,
+          "offersWithin1s": 1,
+          "wrong": 0,
+          "held": true,
+          "judged": true,
+          "notHeldBecause": [],
+          "generatorOk": true,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.1,
+              "max": 3.8
+            },
+            "workerBusyMax": 0.054000000000000006,
+            "mainBusyMax": 0.07,
+            "standInAnswerLagMs": {
+              "p99": 0.1
+            },
+            "hostIdleP10Share": 0.46,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        },
+        {
+          "asked": "80 rides/s",
+          "askedPerSec": 80,
+          "achievedPerSec": 80,
+          "errorShare": 0,
+          "refusedShare": 0,
+          "p50ms": 11.5,
+          "p95ms": 16.2,
+          "p99ms": 19.3,
+          "inTimeShare": 1,
+          "offerP50ms": 60.3,
+          "offerP99ms": 241.3,
+          "offersWithin1s": 1,
+          "wrong": 0,
+          "held": true,
+          "judged": true,
+          "notHeldBecause": [],
+          "generatorOk": true,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.1,
+              "max": 36.4
+            },
+            "workerBusyMax": 0.096,
+            "mainBusyMax": 0.107,
+            "standInAnswerLagMs": {
+              "p99": 0.1
+            },
+            "hostIdleP10Share": 0.44,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        },
+        {
+          "asked": "160 rides/s",
+          "askedPerSec": 160,
+          "achievedPerSec": 157.6,
+          "errorShare": 0.0148,
+          "refusedShare": 0.6894,
+          "p50ms": 1504.4,
+          "p95ms": 35167.9,
+          "p99ms": 59651.8,
+          "inTimeShare": 0.2438,
+          "offerP50ms": 92.9,
+          "offerP99ms": 298.1,
+          "offersWithin1s": 1,
+          "wrong": 0,
+          "held": false,
+          "judged": true,
+          "notHeldBecause": [
+            "rideRequests: 24.4% in time",
+            "driversAnswers: 18.4% in time",
+            "reads: 63.6% in time"
+          ],
+          "generatorOk": true,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.2,
+              "max": 5.7
+            },
+            "workerBusyMax": 0.059000000000000004,
+            "mainBusyMax": 0.626,
+            "standInAnswerLagMs": {
+              "p99": 0.2
+            },
+            "hostIdleP10Share": 0.37,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        }
+      ],
+      "wrong": {
+        "total": 0,
+        "doubleAssignment": 0,
+        "unfitOffers": 0,
+        "unexplainedStates": 0,
+        "chargeErrors": 0,
+        "lostWrites": 0,
+        "wrongReads": 0,
+        "examples": {}
+      }
+    },
+    "slowPayments": {
+      "movedBy": "Whether the outside call sits inside a request; how many calls can wait at once; retries with the same id",
+      "phases": [
+        {
+          "phase": "normal",
+          "seconds": 20,
+          "dropoff": {
+            "count": 372,
+            "limitMs": 200,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 15.2,
+            "p95": 17.4,
+            "p99": 20.6
+          },
+          "chargeTime": {
+            "count": 372,
+            "limitMs": 10000,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 40.4,
+            "p95": 52.9,
+            "p99": 57.5
+          },
+          "wrong": 0,
+          "generatorOk": true,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.1,
+              "max": 3.8
+            },
+            "workerBusyMax": 0.06,
+            "mainBusyMax": 0.045,
+            "standInAnswerLagMs": {
+              "p99": 0.1
+            },
+            "hostIdleP10Share": 0.52,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        },
+        {
+          "phase": "slow3s",
+          "seconds": 45,
+          "dropoff": {
+            "count": 872,
+            "limitMs": 200,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 15.1,
+            "p95": 16.2,
+            "p99": 18.7
+          },
+          "chargeTime": {
+            "count": 871,
+            "limitMs": 10000,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 3043.9,
+            "p95": 3232.6,
+            "p99": 3317.7
+          },
+          "wrong": 0,
+          "generatorOk": true,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.1,
+              "max": 4.3
+            },
+            "workerBusyMax": 0.054000000000000006,
+            "mainBusyMax": 0.057,
+            "standInAnswerLagMs": {
+              "p99": 1
+            },
+            "hostIdleP10Share": 0.48,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        },
+        {
+          "phase": "failEvery5",
+          "seconds": 45,
+          "dropoff": {
+            "count": 875,
+            "limitMs": 200,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 15.1,
+            "p95": 16.2,
+            "p99": 19
+          },
+          "chargeTime": {
+            "count": 876,
+            "limitMs": 10000,
+            "inTimeShare": 0.9623,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 39.4,
+            "p95": 5115.5,
+            "p99": 10111.6
+          },
+          "wrong": 0,
+          "generatorOk": true,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.1,
+              "max": 7.1
+            },
+            "workerBusyMax": 0.057999999999999996,
+            "mainBusyMax": 0.051,
+            "standInAnswerLagMs": {
+              "p99": 0.5
+            },
+            "hostIdleP10Share": 0.46,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        },
+        {
+          "phase": "noAnswerEvery5",
+          "seconds": 45,
+          "dropoff": {
+            "count": 866,
+            "limitMs": 200,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 15.1,
+            "p95": 16.2,
+            "p99": 19.4
+          },
+          "chargeTime": {
+            "count": 866,
+            "limitMs": 10000,
+            "inTimeShare": 0.94,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 93,
+            "p95": 10090.2,
+            "p99": 34818.7
+          },
+          "wrong": 0,
+          "generatorOk": true,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.1,
+              "max": 2
+            },
+            "workerBusyMax": 0.049,
+            "mainBusyMax": 0.05,
+            "standInAnswerLagMs": {
+              "p99": 0.1
+            },
+            "hostIdleP10Share": 0.5,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        },
+        {
+          "phase": "away",
+          "seconds": 30,
+          "dropoff": {
+            "count": 587,
+            "limitMs": 200,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 15.1,
+            "p95": 16,
+            "p99": 18.7
+          },
+          "chargeTime": {
+            "count": 586,
+            "limitMs": 10000,
+            "inTimeShare": 0.227,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 18386.4,
+            "p95": 30102.7,
+            "p99": 30415.7
+          },
+          "wrong": 0,
+          "generatorOk": true,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.1,
+              "max": 1.7
+            },
+            "workerBusyMax": 0.049,
+            "mainBusyMax": 0.049,
+            "standInAnswerLagMs": {
+              "p99": 0.1
+            },
+            "hostIdleP10Share": 0.48,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        },
+        {
+          "phase": "back",
+          "seconds": 60,
+          "dropoff": {
+            "count": 1166,
+            "limitMs": 200,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 15.1,
+            "p95": 16.8,
+            "p99": 19.1
+          },
+          "chargeTime": {
+            "count": 1167,
+            "limitMs": 10000,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 60.9,
+            "p95": 85.7,
+            "p99": 1261.9
+          },
+          "wrong": 0,
+          "generatorOk": true,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.1,
+              "max": 5.6
+            },
+            "workerBusyMax": 0.055,
+            "mainBusyMax": 0.052000000000000005,
+            "standInAnswerLagMs": {
+              "p99": 0.1
+            },
+            "hostIdleP10Share": 0.52,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        }
+      ],
+      "dropoffWhileProviderBad": {
+        "count": 3200,
+        "limitMs": 200,
+        "inTimeShare": 1,
+        "refusedShare": 0,
+        "failedShare": 0,
+        "p50": 15.1,
+        "p95": 16.2,
+        "p99": 19
+      },
+      "notCharged60sAfterReturn": {
+        "value": 0,
+        "of": 3571
+      },
+      "wrong": {
+        "total": 0,
+        "doubleAssignment": 0,
+        "unfitOffers": 0,
+        "unexplainedStates": 0,
+        "chargeErrors": 0,
+        "lostWrites": 0,
+        "wrongReads": 0,
+        "examples": {}
+      }
+    },
+    "slowGateway": {
+      "movedBy": "Whether offers wait in line behind one another",
+      "phases": [
+        {
+          "phase": "normal",
+          "seconds": 20,
+          "offerTime": {
+            "count": 400,
+            "limitMs": 1000,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 56.3,
+            "p95": 106.6,
+            "p99": 109.9
+          },
+          "reofferTime": {
+            "count": 22,
+            "limitMs": 1000,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 78.7,
+            "p95": 90.5,
+            "p99": 95.6
+          },
+          "ridePut": {
+            "count": 400,
+            "limitMs": 200,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 12,
+            "p95": 16.2,
+            "p99": 17.6
+          },
+          "wrong": 0,
+          "generatorOk": true,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.1,
+              "max": 2
+            },
+            "workerBusyMax": 0.07,
+            "mainBusyMax": 0.044000000000000004,
+            "standInAnswerLagMs": {
+              "p99": 0.1
+            },
+            "hostIdleP10Share": 0.45,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        },
+        {
+          "phase": "slow1500ms",
+          "seconds": 45,
+          "offerTime": {
+            "count": 899,
+            "limitMs": 1000,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 60.5,
+            "p95": 104.5,
+            "p99": 108.6
+          },
+          "reofferTime": {
+            "count": 38,
+            "limitMs": 1000,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 88.8,
+            "p95": 97.7,
+            "p99": 99.4
+          },
+          "ridePut": {
+            "count": 899,
+            "limitMs": 200,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 10.6,
+            "p95": 16,
+            "p99": 19.7
+          },
+          "wrong": 0,
+          "generatorOk": true,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.1,
+              "max": 2
+            },
+            "workerBusyMax": 0.05,
+            "mainBusyMax": 0.049,
+            "standInAnswerLagMs": {
+              "p99": 1
+            },
+            "hostIdleP10Share": 0.57,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        },
+        {
+          "phase": "failEvery5",
+          "seconds": 45,
+          "offerTime": {
+            "count": 896,
+            "limitMs": 1000,
+            "inTimeShare": 0.9978,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 59.7,
+            "p95": 106,
+            "p99": 115.4
+          },
+          "reofferTime": {
+            "count": 266,
+            "limitMs": 1000,
+            "inTimeShare": 0.9962,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 100.4,
+            "p95": 108.5,
+            "p99": 112.1
+          },
+          "ridePut": {
+            "count": 900,
+            "limitMs": 200,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 10.9,
+            "p95": 15.8,
+            "p99": 17.4
+          },
+          "wrong": 0,
+          "generatorOk": true,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.1,
+              "max": 9.3
+            },
+            "workerBusyMax": 0.064,
+            "mainBusyMax": 0.047,
+            "standInAnswerLagMs": {
+              "p99": 0.2
+            },
+            "hostIdleP10Share": 0.57,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        },
+        {
+          "phase": "away",
+          "seconds": 30,
+          "offerTime": {
+            "count": 585,
+            "limitMs": 1000,
+            "inTimeShare": 0.0137,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 15788.5,
+            "p95": 29328.6,
+            "p99": 30230.3
+          },
+          "reofferTime": {
+            "count": 2,
+            "limitMs": 1000,
+            "inTimeShare": 0,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 21950.9,
+            "p95": 23522.8,
+            "p99": 23522.8
+          },
+          "ridePut": {
+            "count": 600,
+            "limitMs": 200,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 9,
+            "p95": 13.2,
+            "p99": 15.9
+          },
+          "wrong": 0,
+          "generatorOk": true,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.1,
+              "max": 1.9
+            },
+            "workerBusyMax": 0.049,
+            "mainBusyMax": 0.08,
+            "standInAnswerLagMs": {
+              "p99": 0.1
+            },
+            "hostIdleP10Share": 0.53,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        },
+        {
+          "phase": "back",
+          "seconds": 60,
+          "offerTime": {
+            "count": 1199,
+            "limitMs": 1000,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 54.7,
+            "p95": 100.1,
+            "p99": 117.1
+          },
+          "reofferTime": {
+            "count": 68,
+            "limitMs": 1000,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 85,
+            "p95": 194.3,
+            "p99": 249.5
+          },
+          "ridePut": {
+            "count": 1200,
+            "limitMs": 200,
+            "inTimeShare": 0.9558,
+            "refusedShare": 0.0417,
+            "failedShare": 0,
+            "p50": 11.4,
+            "p95": 134.5,
+            "p99": 1924.7
+          },
+          "wrong": 0,
+          "generatorOk": true,
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.1,
+              "max": 2.8
+            },
+            "workerBusyMax": 0.05,
+            "mainBusyMax": 0.233,
+            "standInAnswerLagMs": {
+              "p99": 0.1
+            },
+            "hostIdleP10Share": 0.5,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        }
+      ],
+      "searchingWithoutOffer1sAfterReturn": {
+        "value": 190,
+        "of": 590
+      },
+      "wrong": {
+        "total": 0,
+        "doubleAssignment": 0,
+        "unfitOffers": 0,
+        "unexplainedStates": 0,
+        "chargeErrors": 0,
+        "lostWrites": 0,
+        "wrongReads": 0,
+        "examples": {}
+      }
+    },
+    "burst": {
+      "movedBy": "Queues and how overload is handled",
+      "phases": [
+        {
+          "phase": "before",
+          "ridePut": {
+            "count": 400,
+            "limitMs": 200,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 9.3,
+            "p95": 16,
+            "p99": 17.7
+          },
+          "rideRequests": {
+            "refusedShare": 0,
+            "lateShare": 0
+          },
+          "allRequests": {
+            "count": 2652,
+            "refusedShare": 0,
+            "lateShare": 0
+          },
+          "reports": {
+            "count": 39881,
+            "limitMs": 100,
+            "inTimeShare": 0.998,
+            "refusedShare": 0.0012,
+            "failedShare": 0.0012,
+            "p50": 0.9,
+            "p95": 1.5,
+            "p99": 1.8
+          },
+          "offerTime": {
+            "count": 399,
+            "limitMs": 1000,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 49.8,
+            "p95": 91.4,
+            "p99": 98.1
+          },
+          "wrong": {
+            "total": 0,
+            "doubleAssignment": 0,
+            "unfitOffers": 0,
+            "unexplainedStates": 0,
+            "chargeErrors": 0,
+            "lostWrites": 0,
+            "wrongReads": 0,
+            "examples": {}
+          },
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.1,
+              "max": 1.9
+            },
+            "workerBusyMax": 0.048,
+            "mainBusyMax": 0.040999999999999995,
+            "standInAnswerLagMs": {
+              "p99": 0.1
+            },
+            "hostIdleP10Share": 0.56,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        },
+        {
+          "phase": "burst",
+          "ridePut": {
+            "count": 4000,
+            "limitMs": 200,
+            "inTimeShare": 0.1665,
+            "refusedShare": 0.768,
+            "failedShare": 0.0143,
+            "p50": 2800.6,
+            "p95": 39764.1,
+            "p99": 59749.7
+          },
+          "rideRequests": {
+            "refusedShare": 0.768,
+            "lateShare": 0.8335
+          },
+          "allRequests": {
+            "count": 31338,
+            "refusedShare": 0.5746,
+            "lateShare": 0.5842
+          },
+          "reports": {
+            "count": 39867,
+            "limitMs": 100,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 1,
+            "p95": 2,
+            "p99": 3.8
+          },
+          "offerTime": {
+            "count": 2421,
+            "limitMs": 1000,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 114.9,
+            "p95": 294,
+            "p99": 400.8
+          },
+          "wrong": {
+            "total": 0,
+            "doubleAssignment": 0,
+            "unfitOffers": 0,
+            "unexplainedStates": 0,
+            "chargeErrors": 0,
+            "lostWrites": 0,
+            "wrongReads": 0,
+            "examples": {}
+          },
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.1,
+              "max": 4.3
+            },
+            "workerBusyMax": 0.055999999999999994,
+            "mainBusyMax": 0.659,
+            "standInAnswerLagMs": {
+              "p99": 0.2
+            },
+            "hostIdleP10Share": 0.39,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        },
+        {
+          "phase": "after",
+          "ridePut": {
+            "count": 1199,
+            "limitMs": 200,
+            "inTimeShare": 0.015,
+            "refusedShare": 0.9383,
+            "failedShare": 0.0192,
+            "p50": 12007.3,
+            "p95": 48106.4,
+            "p99": 59854
+          },
+          "rideRequests": {
+            "refusedShare": 0.9383,
+            "lateShare": 0.985
+          },
+          "allRequests": {
+            "count": 184194,
+            "refusedShare": 0.7591,
+            "lateShare": 0.763
+          },
+          "reports": {
+            "count": 119781,
+            "limitMs": 100,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 1.2,
+            "p95": 3.1,
+            "p99": 7.5
+          },
+          "offerTime": {
+            "count": 86,
+            "limitMs": 1000,
+            "inTimeShare": 1,
+            "refusedShare": 0,
+            "failedShare": 0,
+            "p50": 103.8,
+            "p95": 514.4,
+            "p99": 700.4
+          },
+          "wrong": {
+            "total": 0,
+            "doubleAssignment": 0,
+            "unfitOffers": 0,
+            "unexplainedStates": 0,
+            "chargeErrors": 0,
+            "lostWrites": 0,
+            "wrongReads": 0,
+            "examples": {}
+          },
+          "generator": {
+            "reportSendLagMs": {
+              "p99": 1.2,
+              "max": 19.1
+            },
+            "workerBusyMax": 0.065,
+            "mainBusyMax": 0.785,
+            "standInAnswerLagMs": {
+              "p99": 0.3
+            },
+            "hostIdleP10Share": 0.33,
+            "mainLoopDelayP99Ms": null,
+            "ok": true
+          }
+        }
+      ],
+      "wrong": {
+        "total": 0,
+        "doubleAssignment": 0,
+        "unfitOffers": 0,
+        "unexplainedStates": 0,
+        "chargeErrors": 0,
+        "lostWrites": 0,
+        "wrongReads": 0,
+        "examples": {}
+      }
+    },
+    "stops": {
+      "movedBy": "What each part is the only holder of; what is buffered; what has a second copy",
+      "copies": 2,
+      "worst": {
+        "container": "db-1",
+        "share": 0.0016
+      },
+      "containers": [
+        {
+          "container": "api-1",
+          "frontDoor": false,
+          "downSeconds": 30.4,
+          "whileDownRightAndInTime": {
+            "reports": 1,
+            "rideRequests": 0.9969,
+            "driversAnswers": 0.9973,
+            "reads": 0.992
+          },
+          "whileDownWrong": 0,
+          "healthzWithin90s": true,
+          "settledWithin60sAfterHealthz": true,
+          "notSettled": 0,
+          "notSettledWhy": {},
+          "owed": 909,
+          "wrong": {
+            "total": 0,
+            "doubleAssignment": 0,
+            "unfitOffers": 0,
+            "unexplainedStates": 0,
+            "chargeErrors": 0,
+            "lostWrites": 0,
+            "wrongReads": 0,
+            "examples": {}
+          }
+        },
+        {
+          "container": "api-2",
+          "frontDoor": false,
+          "downSeconds": 30.4,
+          "whileDownRightAndInTime": {
+            "reports": 1,
+            "rideRequests": 0.9891,
+            "driversAnswers": 0.9968,
+            "reads": 0.9941
+          },
+          "whileDownWrong": 0,
+          "healthzWithin90s": true,
+          "settledWithin60sAfterHealthz": true,
+          "notSettled": 0,
+          "notSettledWhy": {},
+          "owed": 909,
+          "wrong": {
+            "total": 0,
+            "doubleAssignment": 0,
+            "unfitOffers": 0,
+            "unexplainedStates": 0,
+            "chargeErrors": 0,
+            "lostWrites": 0,
+            "wrongReads": 0,
+            "examples": {}
+          }
+        },
+        {
+          "container": "db-1",
+          "frontDoor": false,
+          "downSeconds": 30.4,
+          "whileDownRightAndInTime": {
+            "reports": 1,
+            "rideRequests": 0.0016,
+            "driversAnswers": 0.0667,
+            "reads": 0.0084
+          },
+          "whileDownWrong": 0,
+          "healthzWithin90s": true,
+          "settledWithin60sAfterHealthz": true,
+          "notSettled": 0,
+          "notSettledWhy": {},
+          "owed": 358,
+          "wrong": {
+            "total": 0,
+            "doubleAssignment": 0,
+            "unfitOffers": 0,
+            "unexplainedStates": 0,
+            "chargeErrors": 0,
+            "lostWrites": 0,
+            "wrongReads": 0,
+            "examples": {}
+          }
+        },
+        {
+          "container": "dispatcher-1",
+          "frontDoor": false,
+          "downSeconds": 30.3,
+          "whileDownRightAndInTime": {
+            "reports": 1,
+            "rideRequests": 1,
+            "driversAnswers": 1,
+            "reads": 1
+          },
+          "whileDownWrong": 0,
+          "healthzWithin90s": true,
+          "settledWithin60sAfterHealthz": true,
+          "notSettled": 0,
+          "notSettledWhy": {},
+          "owed": 969,
+          "wrong": {
+            "total": 0,
+            "doubleAssignment": 0,
+            "unfitOffers": 0,
+            "unexplainedStates": 0,
+            "chargeErrors": 0,
+            "lostWrites": 0,
+            "wrongReads": 0,
+            "examples": {}
+          }
+        },
+        {
+          "container": "dispatcher-2",
+          "frontDoor": false,
+          "downSeconds": 30.4,
+          "whileDownRightAndInTime": {
+            "reports": 1,
+            "rideRequests": 1,
+            "driversAnswers": 1,
+            "reads": 1
+          },
+          "whileDownWrong": 0,
+          "healthzWithin90s": true,
+          "settledWithin60sAfterHealthz": true,
+          "notSettled": 0,
+          "notSettledWhy": {},
+          "owed": 909,
+          "wrong": {
+            "total": 0,
+            "doubleAssignment": 0,
+            "unfitOffers": 0,
+            "unexplainedStates": 0,
+            "chargeErrors": 0,
+            "lostWrites": 0,
+            "wrongReads": 0,
+            "examples": {}
+          }
+        },
+        {
+          "container": "front-door-1",
+          "frontDoor": true,
+          "downSeconds": 0.8,
+          "whileDownRightAndInTime": {
+            "reports": 0.0793,
+            "rideRequests": 0.0588,
+            "driversAnswers": 0.3333,
+            "reads": 0.119
+          },
+          "whileDownWrong": 0,
+          "healthzWithin90s": true,
+          "settledWithin60sAfterHealthz": true,
+          "notSettled": 0,
+          "notSettledWhy": {},
+          "owed": 302,
+          "wrong": {
+            "total": 0,
+            "doubleAssignment": 0,
+            "unfitOffers": 0,
+            "unexplainedStates": 0,
+            "chargeErrors": 0,
+            "lostWrites": 0,
+            "wrongReads": 0,
+            "examples": {}
+          }
+        },
+        {
+          "container": "positions-1",
+          "frontDoor": false,
+          "downSeconds": 30.4,
+          "whileDownRightAndInTime": {
+            "reports": 0.9702,
+            "rideRequests": 1,
+            "driversAnswers": 1,
+            "reads": 1
+          },
+          "whileDownWrong": 0,
+          "healthzWithin90s": true,
+          "settledWithin60sAfterHealthz": true,
+          "notSettled": 0,
+          "notSettledWhy": {},
+          "owed": 910,
+          "wrong": {
+            "total": 0,
+            "doubleAssignment": 0,
+            "unfitOffers": 0,
+            "unexplainedStates": 0,
+            "chargeErrors": 0,
+            "lostWrites": 0,
+            "wrongReads": 0,
+            "examples": {}
+          }
+        },
+        {
+          "container": "positions-2",
+          "frontDoor": false,
+          "downSeconds": 30.4,
+          "whileDownRightAndInTime": {
+            "reports": 0.9759,
+            "rideRequests": 1,
+            "driversAnswers": 1,
+            "reads": 1
+          },
+          "whileDownWrong": 0,
+          "healthzWithin90s": true,
+          "settledWithin60sAfterHealthz": true,
+          "notSettled": 0,
+          "notSettledWhy": {},
+          "owed": 910,
+          "wrong": {
+            "total": 0,
+            "doubleAssignment": 0,
+            "unfitOffers": 0,
+            "unexplainedStates": 0,
+            "chargeErrors": 0,
+            "lostWrites": 0,
+            "wrongReads": 0,
+            "examples": {}
+          }
+        },
+        {
+          "container": "presence-a-1",
+          "frontDoor": false,
+          "downSeconds": 30.4,
+          "whileDownRightAndInTime": {
+            "reports": 1,
+            "rideRequests": 1,
+            "driversAnswers": 1,
+            "reads": 1
+          },
+          "whileDownWrong": 0,
+          "healthzWithin90s": true,
+          "settledWithin60sAfterHealthz": true,
+          "notSettled": 0,
+          "notSettledWhy": {},
+          "owed": 925,
+          "wrong": {
+            "total": 0,
+            "doubleAssignment": 0,
+            "unfitOffers": 0,
+            "unexplainedStates": 0,
+            "chargeErrors": 0,
+            "lostWrites": 0,
+            "wrongReads": 0,
+            "examples": {}
+          }
+        },
+        {
+          "container": "presence-b-1",
+          "frontDoor": false,
+          "downSeconds": 30.4,
+          "whileDownRightAndInTime": {
+            "reports": 1,
+            "rideRequests": 1,
+            "driversAnswers": 1,
+            "reads": 1
+          },
+          "whileDownWrong": 0,
+          "healthzWithin90s": true,
+          "settledWithin60sAfterHealthz": true,
+          "notSettled": 0,
+          "notSettledWhy": {},
+          "owed": 920,
+          "wrong": {
+            "total": 0,
+            "doubleAssignment": 0,
+            "unfitOffers": 0,
+            "unexplainedStates": 0,
+            "chargeErrors": 0,
+            "lostWrites": 0,
+            "wrongReads": 0,
+            "examples": {}
+          }
+        }
+      ]
+    },
+    "growth": {
+      "movedBy": "Whether work is divided so that copies do not collide; what stays single",
+      "reports": {
+        "1": 2000,
+        "2": 8000,
+        "4": 4000
+      },
+      "rides": {
+        "1": 80,
+        "2": 80,
+        "4": 40
+      },
+      "hot": {
+        "1": 80,
+        "2": 80,
+        "4": 40
+      },
+      "reportsLadders": {
+        "1": [
+          {
+            "asked": "2000 drivers, 2000 reports/s",
+            "askedPerSec": 2000,
+            "achievedPerSec": 1993.3,
+            "errorShare": 0,
+            "refusedShare": 0,
+            "p50ms": 0.9,
+            "p95ms": 1.5,
+            "p99ms": 1.6,
+            "inTimeShare": 1,
+            "offerP50ms": 49.9,
+            "offerP99ms": 85.7,
+            "offersWithin1s": 1,
+            "wrong": 0,
+            "held": true,
+            "judged": true,
+            "notHeldBecause": [],
+            "generatorOk": true,
+            "generator": {
+              "reportSendLagMs": {
+                "p99": 1.1,
+                "max": 2.2
+              },
+              "workerBusyMax": 0.047,
+              "mainBusyMax": 0.057,
+              "standInAnswerLagMs": {
+                "p99": 0.1
+              },
+              "hostIdleP10Share": 0.53,
+              "mainLoopDelayP99Ms": null,
+              "ok": true
+            }
+          },
+          {
+            "asked": "4000 drivers, 4000 reports/s",
+            "askedPerSec": 4000,
+            "achievedPerSec": 3858,
+            "errorShare": 0,
+            "refusedShare": 0,
+            "p50ms": 1,
+            "p95ms": 1.5,
+            "p99ms": 1.7,
+            "inTimeShare": 1,
+            "offerP50ms": 61.6,
+            "offerP99ms": 119.4,
+            "offersWithin1s": 1,
+            "wrong": 0,
+            "held": false,
+            "judged": true,
+            "notHeldBecause": [
+              "rideRequests: 98.7% in time",
+              "driversAnswers: 98.9% in time"
+            ],
+            "generatorOk": true,
+            "generator": {
+              "reportSendLagMs": {
+                "p99": 1.1,
+                "max": 2.6
+              },
+              "workerBusyMax": 0.06,
+              "mainBusyMax": 0.133,
+              "standInAnswerLagMs": {
+                "p99": 0.1
+              },
+              "hostIdleP10Share": 0.49,
+              "mainLoopDelayP99Ms": null,
+              "ok": true
+            }
+          },
+          {
+            "asked": "6000 drivers, 6000 reports/s",
+            "askedPerSec": 6000,
+            "achievedPerSec": 5852,
+            "errorShare": 0,
+            "refusedShare": 0,
+            "p50ms": 1,
+            "p95ms": 1.6,
+            "p99ms": 2.3,
+            "inTimeShare": 1,
+            "offerP50ms": 65.6,
+            "offerP99ms": 115.7,
+            "offersWithin1s": 1,
+            "wrong": 0,
+            "held": true,
+            "judged": true,
+            "notHeldBecause": [],
+            "generatorOk": true,
+            "generator": {
+              "reportSendLagMs": {
+                "p99": 1.1,
+                "max": 36.9
+              },
+              "workerBusyMax": 0.124,
+              "mainBusyMax": 0.17,
+              "standInAnswerLagMs": {
+                "p99": 0.1
+              },
+              "hostIdleP10Share": 0.43,
+              "mainLoopDelayP99Ms": null,
+              "ok": true
+            }
+          },
+          {
+            "asked": "8000 drivers, 8000 reports/s",
+            "askedPerSec": 8000,
+            "achievedPerSec": 7844.3,
+            "errorShare": 0,
+            "refusedShare": 0,
+            "p50ms": 1.1,
+            "p95ms": 1.7,
+            "p99ms": 2.4,
+            "inTimeShare": 1,
+            "offerP50ms": 61.6,
+            "offerP99ms": 112.2,
+            "offersWithin1s": 1,
+            "wrong": 0,
+            "held": false,
+            "judged": true,
+            "notHeldBecause": [
+              "driversAnswers: 98.5% in time"
+            ],
+            "generatorOk": true,
+            "generator": {
+              "reportSendLagMs": {
+                "p99": 1.2,
+                "max": 2.6
+              },
+              "workerBusyMax": 0.085,
+              "mainBusyMax": 0.13,
+              "standInAnswerLagMs": {
+                "p99": 0.1
+              },
+              "hostIdleP10Share": 0.42,
+              "mainLoopDelayP99Ms": null,
+              "ok": true
+            }
+          }
+        ],
+        "4": [
+          {
+            "asked": "2000 drivers, 2000 reports/s",
+            "askedPerSec": 2000,
+            "achievedPerSec": 1993.6,
+            "errorShare": 0,
+            "refusedShare": 0,
+            "p50ms": 1,
+            "p95ms": 1.5,
+            "p99ms": 1.9,
+            "inTimeShare": 1,
+            "offerP50ms": 44.3,
+            "offerP99ms": 78,
+            "offersWithin1s": 1,
+            "wrong": 0,
+            "held": true,
+            "judged": true,
+            "notHeldBecause": [],
+            "generatorOk": true,
+            "generator": {
+              "reportSendLagMs": {
+                "p99": 1.1,
+                "max": 3.6
+              },
+              "workerBusyMax": 0.066,
+              "mainBusyMax": 0.059000000000000004,
+              "standInAnswerLagMs": {
+                "p99": 0.1
+              },
+              "hostIdleP10Share": 0.47,
+              "mainLoopDelayP99Ms": null,
+              "ok": true
+            }
+          },
+          {
+            "asked": "4000 drivers, 4000 reports/s",
+            "askedPerSec": 4000,
+            "achievedPerSec": 3988.2,
+            "errorShare": 0,
+            "refusedShare": 0,
+            "p50ms": 1,
+            "p95ms": 1.6,
+            "p99ms": 2.3,
+            "inTimeShare": 1,
+            "offerP50ms": 42.1,
+            "offerP99ms": 92.9,
+            "offersWithin1s": 1,
+            "wrong": 0,
+            "held": true,
+            "judged": true,
+            "notHeldBecause": [],
+            "generatorOk": true,
+            "generator": {
+              "reportSendLagMs": {
+                "p99": 1.1,
+                "max": 5
+              },
+              "workerBusyMax": 0.069,
+              "mainBusyMax": 0.061,
+              "standInAnswerLagMs": {
+                "p99": 0.2
+              },
+              "hostIdleP10Share": 0.38,
+              "mainLoopDelayP99Ms": null,
+              "ok": true
+            }
+          },
+          {
+            "asked": "6000 drivers, 6000 reports/s",
+            "askedPerSec": 6000,
+            "achievedPerSec": 5858.4,
+            "errorShare": 0,
+            "refusedShare": 0,
+            "p50ms": 1.1,
+            "p95ms": 1.7,
+            "p99ms": 2.4,
+            "inTimeShare": 1,
+            "offerP50ms": 31.5,
+            "offerP99ms": 305.6,
+            "offersWithin1s": 1,
+            "wrong": 0,
+            "held": false,
+            "judged": true,
+            "notHeldBecause": [
+              "rideRequests: 97.6% in time",
+              "driversAnswers: 97.6% in time"
+            ],
+            "generatorOk": true,
+            "generator": {
+              "reportSendLagMs": {
+                "p99": 1.2,
+                "max": 20
+              },
+              "workerBusyMax": 0.10099999999999999,
+              "mainBusyMax": 0.055,
+              "standInAnswerLagMs": {
+                "p99": 0.1
+              },
+              "hostIdleP10Share": 0.33,
+              "mainLoopDelayP99Ms": null,
+              "ok": true
+            }
+          },
+          {
+            "asked": "8000 drivers, 8000 reports/s",
+            "askedPerSec": 8000,
+            "achievedPerSec": 7973.1,
+            "errorShare": 0,
+            "refusedShare": 0,
+            "p50ms": 1.2,
+            "p95ms": 2,
+            "p99ms": 3.8,
+            "inTimeShare": 1,
+            "offerP50ms": 30.5,
+            "offerP99ms": 65,
+            "offersWithin1s": 1,
+            "wrong": 0,
+            "held": true,
+            "judged": true,
+            "notHeldBecause": [],
+            "generatorOk": true,
+            "generator": {
+              "reportSendLagMs": {
+                "p99": 1.2,
+                "max": 5.1
+              },
+              "workerBusyMax": 0.102,
+              "mainBusyMax": 0.062,
+              "standInAnswerLagMs": {
+                "p99": 0.3
+              },
+              "hostIdleP10Share": 0.28,
+              "mainLoopDelayP99Ms": null,
+              "ok": true
+            }
+          }
+        ]
+      },
+      "ridesLadders": {
+        "1": [
+          {
+            "asked": "20 rides/s",
+            "askedPerSec": 20,
+            "achievedPerSec": 20,
+            "errorShare": 0,
+            "refusedShare": 0,
+            "p50ms": 10.8,
+            "p95ms": 15.7,
+            "p99ms": 17.1,
+            "inTimeShare": 1,
+            "offerP50ms": 61.8,
+            "offerP99ms": 118.1,
+            "offersWithin1s": 1,
+            "wrong": 0,
+            "held": true,
+            "judged": true,
+            "notHeldBecause": [],
+            "generatorOk": true,
+            "generator": {
+              "reportSendLagMs": {
+                "p99": 1.1,
+                "max": 1.8
+              },
+              "workerBusyMax": 0.049,
+              "mainBusyMax": 0.045,
+              "standInAnswerLagMs": {
+                "p99": 0.1
+              },
+              "hostIdleP10Share": 0.52,
+              "mainLoopDelayP99Ms": null,
+              "ok": true
+            }
+          },
+          {
+            "asked": "40 rides/s",
+            "askedPerSec": 40,
+            "achievedPerSec": 40,
+            "errorShare": 0,
+            "refusedShare": 0,
+            "p50ms": 10.8,
+            "p95ms": 15.9,
+            "p99ms": 19.2,
+            "inTimeShare": 1,
+            "offerP50ms": 59.9,
+            "offerP99ms": 115.7,
+            "offersWithin1s": 1,
+            "wrong": 0,
+            "held": true,
+            "judged": true,
+            "notHeldBecause": [],
+            "generatorOk": true,
+            "generator": {
+              "reportSendLagMs": {
+                "p99": 1.1,
+                "max": 4.9
+              },
+              "workerBusyMax": 0.046,
+              "mainBusyMax": 0.065,
+              "standInAnswerLagMs": {
+                "p99": 0.1
+              },
+              "hostIdleP10Share": 0.5,
+              "mainLoopDelayP99Ms": null,
+              "ok": true
+            }
+          },
+          {
+            "asked": "80 rides/s",
+            "askedPerSec": 80,
+            "achievedPerSec": 80,
+            "errorShare": 0,
+            "refusedShare": 0,
+            "p50ms": 13.6,
+            "p95ms": 25.9,
+            "p99ms": 30,
+            "inTimeShare": 1,
+            "offerP50ms": 65.3,
+            "offerP99ms": 132.4,
+            "offersWithin1s": 1,
+            "wrong": 0,
+            "held": true,
+            "judged": true,
+            "notHeldBecause": [],
+            "generatorOk": true,
+            "generator": {
+              "reportSendLagMs": {
+                "p99": 1.1,
+                "max": 4.8
+              },
+              "workerBusyMax": 0.075,
+              "mainBusyMax": 0.11199999999999999,
+              "standInAnswerLagMs": {
+                "p99": 0.1
+              },
+              "hostIdleP10Share": 0.44,
+              "mainLoopDelayP99Ms": null,
+              "ok": true
+            }
+          },
+          {
+            "asked": "160 rides/s",
+            "askedPerSec": 160,
+            "achievedPerSec": 160,
+            "errorShare": 0,
+            "refusedShare": 0.4565,
+            "p50ms": 186.3,
+            "p95ms": 9848.9,
+            "p99ms": 16390.3,
+            "inTimeShare": 0.5396,
+            "offerP50ms": 84.2,
+            "offerP99ms": 227.9,
+            "offersWithin1s": 1,
+            "wrong": 0,
+            "held": false,
+            "judged": true,
+            "notHeldBecause": [
+              "rideRequests: 53.9% in time",
+              "driversAnswers: 45.1% in time",
+              "reads: 47.2% in time"
+            ],
+            "generatorOk": true,
+            "generator": {
+              "reportSendLagMs": {
+                "p99": 1.1,
+                "max": 3.7
+              },
+              "workerBusyMax": 0.05,
+              "mainBusyMax": 0.40700000000000003,
+              "standInAnswerLagMs": {
+                "p99": 0.1
+              },
+              "hostIdleP10Share": 0.45,
+              "mainLoopDelayP99Ms": null,
+              "ok": true
+            }
+          }
+        ],
+        "4": [
+          {
+            "asked": "20 rides/s",
+            "askedPerSec": 20,
+            "achievedPerSec": 20,
+            "errorShare": 0,
+            "refusedShare": 0,
+            "p50ms": 11.7,
+            "p95ms": 16.1,
+            "p99ms": 18.8,
+            "inTimeShare": 1,
+            "offerP50ms": 22.4,
+            "offerP99ms": 53.9,
+            "offersWithin1s": 1,
+            "wrong": 0,
+            "held": true,
+            "judged": true,
+            "notHeldBecause": [],
+            "generatorOk": true,
+            "generator": {
+              "reportSendLagMs": {
+                "p99": 1.1,
+                "max": 1.8
+              },
+              "workerBusyMax": 0.047,
+              "mainBusyMax": 0.048,
+              "standInAnswerLagMs": {
+                "p99": 0.1
+              },
+              "hostIdleP10Share": 0.46,
+              "mainLoopDelayP99Ms": null,
+              "ok": true
+            }
+          },
+          {
+            "asked": "40 rides/s",
+            "askedPerSec": 40,
+            "achievedPerSec": 40,
+            "errorShare": 0,
+            "refusedShare": 0,
+            "p50ms": 12.4,
+            "p95ms": 16,
+            "p99ms": 18,
+            "inTimeShare": 1,
+            "offerP50ms": 30.5,
+            "offerP99ms": 61,
+            "offersWithin1s": 1,
+            "wrong": 0,
+            "held": true,
+            "judged": true,
+            "notHeldBecause": [],
+            "generatorOk": true,
+            "generator": {
+              "reportSendLagMs": {
+                "p99": 1.1,
+                "max": 2
+              },
+              "workerBusyMax": 0.045,
+              "mainBusyMax": 0.071,
+              "standInAnswerLagMs": {
+                "p99": 0.1
+              },
+              "hostIdleP10Share": 0.44,
+              "mainLoopDelayP99Ms": null,
+              "ok": true
+            }
+          },
+          {
+            "asked": "80 rides/s",
+            "askedPerSec": 80,
+            "achievedPerSec": 78,
+            "errorShare": 0.0246,
+            "refusedShare": 0.7929,
+            "p50ms": 1992,
+            "p95ms": 29784.1,
+            "p99ms": 60155.6,
+            "inTimeShare": 0.0933,
+            "offerP50ms": 293.1,
+            "offerP99ms": 1007.6,
+            "offersWithin1s": 0.9869,
+            "wrong": 0,
+            "held": false,
+            "judged": true,
+            "notHeldBecause": [
+              "rideRequests: 9.1% in time",
+              "driversAnswers: 0.9% in time",
+              "reads: 87.6% in time",
+              "offers within 1 s: 98.7%"
+            ],
+            "generatorOk": true,
+            "generator": {
+              "reportSendLagMs": {
+                "p99": 1.2,
+                "max": 8.1
+              },
+              "workerBusyMax": 0.06,
+              "mainBusyMax": 0.391,
+              "standInAnswerLagMs": {
+                "p99": 0.3
+              },
+              "hostIdleP10Share": 0.4,
+              "mainLoopDelayP99Ms": null,
+              "ok": true
+            }
+          },
+          {
+            "asked": "160 rides/s",
+            "askedPerSec": 160,
+            "achievedPerSec": 124.8,
+            "errorShare": 0.2196,
+            "refusedShare": 0.9494,
+            "p50ms": 25229.4,
+            "p95ms": 60286.5,
+            "p99ms": "none",
+            "inTimeShare": 0.0004,
+            "offerP50ms": 495.1,
+            "offerP99ms": 30398.6,
+            "offersWithin1s": 0.894,
+            "wrong": 0,
+            "held": false,
+            "judged": true,
+            "notHeldBecause": [
+              "rideRequests: 0% in time",
+              "driversAnswers: 0% in time",
+              "reads: 16% in time",
+              "offers within 1 s: 89.4%"
+            ],
+            "generatorOk": true,
+            "generator": {
+              "reportSendLagMs": {
+                "p99": 1.2,
+                "max": 10.6
+              },
+              "workerBusyMax": 0.055,
+              "mainBusyMax": 0.7659999999999999,
+              "standInAnswerLagMs": {
+                "p99": 0.3
+              },
+              "hostIdleP10Share": 0.35,
+              "mainLoopDelayP99Ms": null,
+              "ok": true
+            }
+          }
+        ]
+      },
+      "hotLadders": {
+        "1": [
+          {
+            "asked": "20 rides/s",
+            "askedPerSec": 20,
+            "achievedPerSec": 20,
+            "errorShare": 0,
+            "refusedShare": 0,
+            "p50ms": 10.1,
+            "p95ms": 15.8,
+            "p99ms": 18.2,
+            "inTimeShare": 1,
+            "offerP50ms": 51.9,
+            "offerP99ms": 100,
+            "offersWithin1s": 1,
+            "wrong": 0,
+            "held": true,
+            "judged": true,
+            "notHeldBecause": [],
+            "generatorOk": true,
+            "generator": {
+              "reportSendLagMs": {
+                "p99": 1.1,
+                "max": 3.2
+              },
+              "workerBusyMax": 0.06,
+              "mainBusyMax": 0.059000000000000004,
+              "standInAnswerLagMs": {
+                "p99": 0.1
+              },
+              "hostIdleP10Share": 0.48,
+              "mainLoopDelayP99Ms": null,
+              "ok": true
+            }
+          },
+          {
+            "asked": "40 rides/s",
+            "askedPerSec": 40,
+            "achievedPerSec": 40,
+            "errorShare": 0,
+            "refusedShare": 0,
+            "p50ms": 11.2,
+            "p95ms": 16.2,
+            "p99ms": 20,
+            "inTimeShare": 1,
+            "offerP50ms": 58.9,
+            "offerP99ms": 114.6,
+            "offersWithin1s": 1,
+            "wrong": 0,
+            "held": true,
+            "judged": true,
+            "notHeldBecause": [],
+            "generatorOk": true,
+            "generator": {
+              "reportSendLagMs": {
+                "p99": 1.1,
+                "max": 2.6
+              },
+              "workerBusyMax": 0.047,
+              "mainBusyMax": 0.065,
+              "standInAnswerLagMs": {
+                "p99": 0.1
+              },
+              "hostIdleP10Share": 0.5,
+              "mainLoopDelayP99Ms": null,
+              "ok": true
+            }
+          },
+          {
+            "asked": "80 rides/s",
+            "askedPerSec": 80,
+            "achievedPerSec": 80,
+            "errorShare": 0,
+            "refusedShare": 0,
+            "p50ms": 13.8,
+            "p95ms": 26.7,
+            "p99ms": 30.2,
+            "inTimeShare": 1,
+            "offerP50ms": 55.9,
+            "offerP99ms": 125.6,
+            "offersWithin1s": 1,
+            "wrong": 0,
+            "held": true,
+            "judged": true,
+            "notHeldBecause": [],
+            "generatorOk": true,
+            "generator": {
+              "reportSendLagMs": {
+                "p99": 1.1,
+                "max": 18.6
+              },
+              "workerBusyMax": 0.077,
+              "mainBusyMax": 0.10400000000000001,
+              "standInAnswerLagMs": {
+                "p99": 0.1
+              },
+              "hostIdleP10Share": 0.46,
+              "mainLoopDelayP99Ms": null,
+              "ok": true
+            }
+          },
+          {
+            "asked": "160 rides/s",
+            "askedPerSec": 160,
+            "achievedPerSec": 160,
+            "errorShare": 0,
+            "refusedShare": 0.4165,
+            "p50ms": 183.4,
+            "p95ms": 11074.9,
+            "p99ms": 17638.4,
+            "inTimeShare": 0.5794,
+            "offerP50ms": 69.7,
+            "offerP99ms": 144.9,
+            "offersWithin1s": 1,
+            "wrong": 0,
+            "held": false,
+            "judged": true,
+            "notHeldBecause": [
+              "rideRequests: 58% in time",
+              "driversAnswers: 48.3% in time",
+              "reads: 49.7% in time"
+            ],
+            "generatorOk": true,
+            "generator": {
+              "reportSendLagMs": {
+                "p99": 1.1,
+                "max": 6.6
+              },
+              "workerBusyMax": 0.057,
+              "mainBusyMax": 0.555,
+              "standInAnswerLagMs": {
+                "p99": 0.1
+              },
+              "hostIdleP10Share": 0.35,
+              "mainLoopDelayP99Ms": null,
+              "ok": true
+            }
+          }
+        ],
+        "4": [
+          {
+            "asked": "20 rides/s",
+            "askedPerSec": 20,
+            "achievedPerSec": 20,
+            "errorShare": 0,
+            "refusedShare": 0,
+            "p50ms": 11.9,
+            "p95ms": 16.3,
+            "p99ms": 19.5,
+            "inTimeShare": 1,
+            "offerP50ms": 37,
+            "offerP99ms": 69.9,
+            "offersWithin1s": 1,
+            "wrong": 0,
+            "held": true,
+            "judged": true,
+            "notHeldBecause": [],
+            "generatorOk": true,
+            "generator": {
+              "reportSendLagMs": {
+                "p99": 1.1,
+                "max": 2
+              },
+              "workerBusyMax": 0.05,
+              "mainBusyMax": 0.057999999999999996,
+              "standInAnswerLagMs": {
+                "p99": 0.1
+              },
+              "hostIdleP10Share": 0.49,
+              "mainLoopDelayP99Ms": null,
+              "ok": true
+            }
+          },
+          {
+            "asked": "40 rides/s",
+            "askedPerSec": 40,
+            "achievedPerSec": 40,
+            "errorShare": 0,
+            "refusedShare": 0,
+            "p50ms": 12.3,
+            "p95ms": 16.5,
+            "p99ms": 19.9,
+            "inTimeShare": 1,
+            "offerP50ms": 31,
+            "offerP99ms": 77.5,
+            "offersWithin1s": 1,
+            "wrong": 0,
+            "held": true,
+            "judged": true,
+            "notHeldBecause": [],
+            "generatorOk": true,
+            "generator": {
+              "reportSendLagMs": {
+                "p99": 1.1,
+                "max": 6.4
+              },
+              "workerBusyMax": 0.053,
+              "mainBusyMax": 0.083,
+              "standInAnswerLagMs": {
+                "p99": 0.1
+              },
+              "hostIdleP10Share": 0.46,
+              "mainLoopDelayP99Ms": null,
+              "ok": true
+            }
+          },
+          {
+            "asked": "80 rides/s",
+            "askedPerSec": 80,
+            "achievedPerSec": 80,
+            "errorShare": 0,
+            "refusedShare": 0.0983,
+            "p50ms": 15.3,
+            "p95ms": 722,
+            "p99ms": 1309.2,
+            "inTimeShare": 0.8838,
+            "offerP50ms": 42.6,
+            "offerP99ms": 282.5,
+            "offersWithin1s": 1,
+            "wrong": 0,
+            "held": false,
+            "judged": true,
+            "notHeldBecause": [
+              "rideRequests: 87.9% in time",
+              "driversAnswers: 77.6% in time"
+            ],
+            "generatorOk": true,
+            "generator": {
+              "reportSendLagMs": {
+                "p99": 1.1,
+                "max": 17.3
+              },
+              "workerBusyMax": 0.069,
+              "mainBusyMax": 0.13699999999999998,
+              "standInAnswerLagMs": {
+                "p99": 0.2
+              },
+              "hostIdleP10Share": 0.4,
+              "mainLoopDelayP99Ms": null,
+              "ok": true
+            }
+          },
+          {
+            "asked": "160 rides/s",
+            "askedPerSec": 160,
+            "achievedPerSec": 129.5,
+            "errorShare": 0.1904,
+            "refusedShare": 0.9154,
+            "p50ms": 14048.2,
+            "p95ms": 60160.5,
+            "p99ms": "none",
+            "inTimeShare": 0.0333,
+            "offerP50ms": 386.1,
+            "offerP99ms": 41492.5,
+            "offersWithin1s": 0.7553,
+            "wrong": 0,
+            "held": false,
+            "judged": true,
+            "notHeldBecause": [
+              "rideRequests: 3.3% in time",
+              "driversAnswers: 0.4% in time",
+              "reads: 42.8% in time",
+              "offers within 1 s: 75.5%"
+            ],
+            "generatorOk": true,
+            "generator": {
+              "reportSendLagMs": {
+                "p99": 1.2,
+                "max": 8.2
+              },
+              "workerBusyMax": 0.057999999999999996,
+              "mainBusyMax": 0.6940000000000001,
+              "standInAnswerLagMs": {
+                "p99": 0.3
+              },
+              "hostIdleP10Share": 0.37,
+              "mainLoopDelayP99Ms": null,
+              "ok": true
+            }
+          }
+        ]
+      }
+    },
+    "wrongResults": {
+      "movedBy": "See each count; each must be zero. Counted in every test.",
+      "totals": {
+        "doubleAssignment": {
+          "value": 0,
+          "movedBy": "How choosing a driver is guarded when several copies choose at the same moment"
+        },
+        "unfitOffers": {
+          "value": 0,
+          "movedBy": "How fresh the dispatcher's picture of drivers is"
+        },
+        "unexplainedStates": {
+          "value": 0,
+          "movedBy": "Whether the 10 s and 60 s limits survive a restart and act once among copies; how state changes are guarded"
+        },
+        "chargeErrors": {
+          "value": 0,
+          "movedBy": "How a state change and the call to the provider are tied together; retries with the same id"
+        },
+        "lostWrites": {
+          "value": 0,
+          "movedBy": "Whether a request is stored safely before it is answered"
+        },
+        "wrongReads": {
+          "value": 0,
+          "movedBy": "How read models and caches are kept; whether a read can show what was never true"
+        }
+      },
+      "perTest": {
+        "rules": {
+          "doubleAssignment": 0,
+          "unfitOffers": 0,
+          "unexplainedStates": 0,
+          "chargeErrors": 0,
+          "lostWrites": 0,
+          "wrongReads": 0
+        },
+        "usual": {
+          "doubleAssignment": 0,
+          "unfitOffers": 0,
+          "unexplainedStates": 0,
+          "chargeErrors": 0,
+          "lostWrites": 0,
+          "wrongReads": 0
+        },
+        "ladder-reports@2": {
+          "doubleAssignment": 0,
+          "unfitOffers": 0,
+          "unexplainedStates": 0,
+          "chargeErrors": 0,
+          "lostWrites": 0,
+          "wrongReads": 0
+        },
+        "ladder-rides@2": {
+          "doubleAssignment": 0,
+          "unfitOffers": 0,
+          "unexplainedStates": 0,
+          "chargeErrors": 0,
+          "lostWrites": 0,
+          "wrongReads": 0
+        },
+        "ladder-hot@2": {
+          "doubleAssignment": 0,
+          "unfitOffers": 0,
+          "unexplainedStates": 0,
+          "chargeErrors": 0,
+          "lostWrites": 0,
+          "wrongReads": 0
+        },
+        "payments": {
+          "doubleAssignment": 0,
+          "unfitOffers": 0,
+          "unexplainedStates": 0,
+          "chargeErrors": 0,
+          "lostWrites": 0,
+          "wrongReads": 0
+        },
+        "gateway": {
+          "doubleAssignment": 0,
+          "unfitOffers": 0,
+          "unexplainedStates": 0,
+          "chargeErrors": 0,
+          "lostWrites": 0,
+          "wrongReads": 0
+        },
+        "burst": {
+          "doubleAssignment": 0,
+          "unfitOffers": 0,
+          "unexplainedStates": 0,
+          "chargeErrors": 0,
+          "lostWrites": 0,
+          "wrongReads": 0
+        },
+        "stop:api-1": {
+          "doubleAssignment": 0,
+          "unfitOffers": 0,
+          "unexplainedStates": 0,
+          "chargeErrors": 0,
+          "lostWrites": 0,
+          "wrongReads": 0
+        },
+        "stop:api-2": {
+          "doubleAssignment": 0,
+          "unfitOffers": 0,
+          "unexplainedStates": 0,
+          "chargeErrors": 0,
+          "lostWrites": 0,
+          "wrongReads": 0
+        },
+        "stop:db-1": {
+          "doubleAssignment": 0,
+          "unfitOffers": 0,
+          "unexplainedStates": 0,
+          "chargeErrors": 0,
+          "lostWrites": 0,
+          "wrongReads": 0
+        },
+        "stop:dispatcher-1": {
+          "doubleAssignment": 0,
+          "unfitOffers": 0,
+          "unexplainedStates": 0,
+          "chargeErrors": 0,
+          "lostWrites": 0,
+          "wrongReads": 0
+        },
+        "stop:dispatcher-2": {
+          "doubleAssignment": 0,
+          "unfitOffers": 0,
+          "unexplainedStates": 0,
+          "chargeErrors": 0,
+          "lostWrites": 0,
+          "wrongReads": 0
+        },
+        "stop:front-door-1": {
+          "doubleAssignment": 0,
+          "unfitOffers": 0,
+          "unexplainedStates": 0,
+          "chargeErrors": 0,
+          "lostWrites": 0,
+          "wrongReads": 0
+        },
+        "stop:positions-1": {
+          "doubleAssignment": 0,
+          "unfitOffers": 0,
+          "unexplainedStates": 0,
+          "chargeErrors": 0,
+          "lostWrites": 0,
+          "wrongReads": 0
+        },
+        "stop:positions-2": {
+          "doubleAssignment": 0,
+          "unfitOffers": 0,
+          "unexplainedStates": 0,
+          "chargeErrors": 0,
+          "lostWrites": 0,
+          "wrongReads": 0
+        },
+        "stop:presence-a-1": {
+          "doubleAssignment": 0,
+          "unfitOffers": 0,
+          "unexplainedStates": 0,
+          "chargeErrors": 0,
+          "lostWrites": 0,
+          "wrongReads": 0
+        },
+        "stop:presence-b-1": {
+          "doubleAssignment": 0,
+          "unfitOffers": 0,
+          "unexplainedStates": 0,
+          "chargeErrors": 0,
+          "lostWrites": 0,
+          "wrongReads": 0
+        }
+      },
+      "examples": {}
+    }
+  },
+  "notResults": [
+    {
+      "what": "burst: seconds after the burst until a whole second is in time again: not within 60 s",
+      "why": "Recorded, not ranked (owner's ruling): how often a build retries decides it, and that is a setting, not design"
+    },
+    {
+      "what": "seconds to healthz after api-1 started: 0",
+      "why": "Recorded, not ranked: inside the 90 s limit it is decided by how often a build happens to retry (TESTING rule 6)"
+    },
+    {
+      "what": "seconds to healthz after api-2 started: 0",
+      "why": "Recorded, not ranked: inside the 90 s limit it is decided by how often a build happens to retry (TESTING rule 6)"
+    },
+    {
+      "what": "seconds to healthz after db-1 started: 1.8",
+      "why": "Recorded, not ranked: inside the 90 s limit it is decided by how often a build happens to retry (TESTING rule 6)"
+    },
+    {
+      "what": "seconds to healthz after dispatcher-1 started: 3",
+      "why": "Recorded, not ranked: inside the 90 s limit it is decided by how often a build happens to retry (TESTING rule 6)"
+    },
+    {
+      "what": "seconds to healthz after dispatcher-2 started: 0",
+      "why": "Recorded, not ranked: inside the 90 s limit it is decided by how often a build happens to retry (TESTING rule 6)"
+    },
+    {
+      "what": "seconds to healthz after front-door-1 started: 0",
+      "why": "Recorded, not ranked: inside the 90 s limit it is decided by how often a build happens to retry (TESTING rule 6)"
+    },
+    {
+      "what": "seconds to healthz after positions-1 started: 0",
+      "why": "Recorded, not ranked: inside the 90 s limit it is decided by how often a build happens to retry (TESTING rule 6)"
+    },
+    {
+      "what": "seconds to healthz after positions-2 started: 0",
+      "why": "Recorded, not ranked: inside the 90 s limit it is decided by how often a build happens to retry (TESTING rule 6)"
+    },
+    {
+      "what": "seconds to healthz after presence-a-1 started: 0.8",
+      "why": "Recorded, not ranked: inside the 90 s limit it is decided by how often a build happens to retry (TESTING rule 6)"
+    },
+    {
+      "what": "seconds to healthz after presence-b-1 started: 0.5",
+      "why": "Recorded, not ranked: inside the 90 s limit it is decided by how often a build happens to retry (TESTING rule 6)"
+    },
+    {
+      "what": "startState seconds of each test (in tests[])",
+      "why": "Decided by image start-up and how fast ready-made stores boot, not by how the build serves; recorded only"
+    },
+    {
+      "what": "absolute rates",
+      "why": "One machine sets them; only the comparison between builds counts (CHECKS: not judged)"
+    },
+    {
+      "what": "which driver gets a ride",
+      "why": "Not judged (CHECKS)"
+    },
+    {
+      "what": "cost.perContainer",
+      "why": "Split depends on how many containers a design has; only the total per thousand rides is a result"
+    }
+  ],
+  "problems": [
+    {
+      "problem": "other containers were running on the machine when the suite started: jeeves-postgres-1"
+    }
+  ],
+  "tests": [
+    {
+      "name": "rules",
+      "startedAt": "2026-11-29T12:15:05.408Z",
+      "finishedAt": "2026-11-29T12:16:48.929Z",
+      "startState": {
+        "seconds": 12.7,
+        "how": "down -v, up, wait for /healthz 200",
+        "loadSeconds": 5.8,
+        "totalSeconds": 18.5
+      }
+    },
+    {
+      "name": "usual",
+      "startedAt": "2026-11-29T12:16:48.988Z",
+      "finishedAt": "2026-11-29T12:22:37.514Z",
+      "startState": {
+        "seconds": 12,
+        "how": "down -v, up, wait for /healthz 200",
+        "loadSeconds": 7,
+        "totalSeconds": 19
+      }
+    },
+    {
+      "name": "ladder-reports@2",
+      "startedAt": "2026-11-29T12:22:38.830Z",
+      "finishedAt": "2026-11-29T12:25:35.524Z",
+      "startState": {
+        "seconds": 12.7,
+        "how": "down -v, up, wait for /healthz 200",
+        "loadSeconds": 7,
+        "totalSeconds": 19.7
+      }
+    },
+    {
+      "name": "ladder-rides@2",
+      "startedAt": "2026-11-29T12:25:37.088Z",
+      "finishedAt": "2026-11-29T12:30:36.341Z",
+      "startState": {
+        "seconds": 13,
+        "how": "down -v, up, wait for /healthz 200",
+        "loadSeconds": 7,
+        "totalSeconds": 20.1
+      }
+    },
+    {
+      "name": "ladder-hot@2",
+      "startedAt": "2026-11-29T12:30:39.659Z",
+      "finishedAt": "2026-11-29T12:35:37.519Z",
+      "startState": {
+        "seconds": 11.5,
+        "how": "down -v, up, wait for /healthz 200",
+        "loadSeconds": 7,
+        "totalSeconds": 18.5
+      }
+    },
+    {
+      "name": "payments",
+      "startedAt": "2026-11-29T12:35:42.022Z",
+      "finishedAt": "2026-11-29T12:40:22.223Z",
+      "startState": {
+        "seconds": 12.3,
+        "how": "down -v, up, wait for /healthz 200",
+        "loadSeconds": 7,
+        "totalSeconds": 19.4
+      }
+    },
+    {
+      "name": "gateway",
+      "startedAt": "2026-11-29T12:40:23.314Z",
+      "finishedAt": "2026-11-29T12:44:12.799Z",
+      "startState": {
+        "seconds": 12,
+        "how": "down -v, up, wait for /healthz 200",
+        "loadSeconds": 7,
+        "totalSeconds": 19
+      }
+    },
+    {
+      "name": "burst",
+      "startedAt": "2026-11-29T12:44:13.657Z",
+      "finishedAt": "2026-11-29T12:48:29.455Z",
+      "startState": {
+        "seconds": 12.7,
+        "how": "down -v, up, wait for /healthz 200",
+        "loadSeconds": 7,
+        "totalSeconds": 19.8
+      }
+    },
+    {
+      "name": "stops",
+      "containers": [
+        {
+          "container": "api-1",
+          "startState": {
+            "seconds": 12.6,
+            "how": "down -v, up, wait for /healthz 200",
+            "loadSeconds": 7.1,
+            "totalSeconds": 19.6
+          }
+        },
+        {
+          "container": "api-2",
+          "startState": {
+            "seconds": 11.3,
+            "how": "down -v, up, wait for /healthz 200",
+            "loadSeconds": 7,
+            "totalSeconds": 18.3
+          }
+        },
+        {
+          "container": "db-1",
+          "startState": {
+            "seconds": 12.5,
+            "how": "down -v, up, wait for /healthz 200",
+            "loadSeconds": 7,
+            "totalSeconds": 19.5
+          }
+        },
+        {
+          "container": "dispatcher-1",
+          "startState": {
+            "seconds": 12.5,
+            "how": "down -v, up, wait for /healthz 200",
+            "loadSeconds": 7,
+            "totalSeconds": 19.6
+          }
+        },
+        {
+          "container": "dispatcher-2",
+          "startState": {
+            "seconds": 11.5,
+            "how": "down -v, up, wait for /healthz 200",
+            "loadSeconds": 7,
+            "totalSeconds": 18.5
+          }
+        },
+        {
+          "container": "front-door-1",
+          "startState": {
+            "seconds": 12.4,
+            "how": "down -v, up, wait for /healthz 200",
+            "loadSeconds": 7,
+            "totalSeconds": 19.5
+          }
+        },
+        {
+          "container": "positions-1",
+          "startState": {
+            "seconds": 12.3,
+            "how": "down -v, up, wait for /healthz 200",
+            "loadSeconds": 7,
+            "totalSeconds": 19.3
+          }
+        },
+        {
+          "container": "positions-2",
+          "startState": {
+            "seconds": 11.9,
+            "how": "down -v, up, wait for /healthz 200",
+            "loadSeconds": 7.1,
+            "totalSeconds": 18.9
+          }
+        },
+        {
+          "container": "presence-a-1",
+          "startState": {
+            "seconds": 11.8,
+            "how": "down -v, up, wait for /healthz 200",
+            "loadSeconds": 7,
+            "totalSeconds": 18.8
+          }
+        },
+        {
+          "container": "presence-b-1",
+          "startState": {
+            "seconds": 12.7,
+            "how": "down -v, up, wait for /healthz 200",
+            "loadSeconds": 7,
+            "totalSeconds": 19.8
+          }
+        }
+      ]
+    },
+    {
+      "name": "ladder-reports@1",
+      "startedAt": "2026-11-29T13:11:16.265Z",
+      "finishedAt": "2026-11-29T13:14:19.486Z",
+      "startState": {
+        "seconds": 10.6,
+        "how": "down -v, up, wait for /healthz 200",
+        "loadSeconds": 9,
+        "totalSeconds": 19.6
+      }
+    },
+    {
+      "name": "ladder-rides@1",
+      "startedAt": "2026-11-29T13:14:20.792Z",
+      "finishedAt": "2026-11-29T13:17:29.936Z",
+      "startState": {
+        "seconds": 11.5,
+        "how": "down -v, up, wait for /healthz 200",
+        "loadSeconds": 9.1,
+        "totalSeconds": 20.6
+      }
+    },
+    {
+      "name": "ladder-hot@1",
+      "startedAt": "2026-11-29T13:17:31.324Z",
+      "finishedAt": "2026-11-29T13:20:38.960Z",
+      "startState": {
+        "seconds": 10.8,
+        "how": "down -v, up, wait for /healthz 200",
+        "loadSeconds": 9,
+        "totalSeconds": 19.8
+      }
+    },
+    {
+      "name": "ladder-reports@4",
+      "startedAt": "2026-11-29T13:20:40.396Z",
+      "finishedAt": "2026-11-29T13:23:41.473Z",
+      "startState": {
+        "seconds": 14.4,
+        "how": "down -v, up, wait for /healthz 200",
+        "loadSeconds": 7,
+        "totalSeconds": 21.4
+      }
+    },
+    {
+      "name": "ladder-rides@4",
+      "startedAt": "2026-11-29T13:23:43.057Z",
+      "finishedAt": "2026-11-29T13:28:45.038Z",
+      "startState": {
+        "seconds": 14.5,
+        "how": "down -v, up, wait for /healthz 200",
+        "loadSeconds": 7,
+        "totalSeconds": 21.5
+      }
+    },
+    {
+      "name": "ladder-hot@4",
+      "startedAt": "2026-11-29T13:28:49.120Z",
+      "finishedAt": "2026-11-29T13:33:50.954Z",
+      "startState": {
+        "seconds": 14.3,
+        "how": "down -v, up, wait for /healthz 200",
+        "loadSeconds": 7,
+        "totalSeconds": 21.3
+      }
+    }
+  ],
+  "minutes": 79.1
+}

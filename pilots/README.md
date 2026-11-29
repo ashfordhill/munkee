@@ -30,9 +30,10 @@ its results are in.**
 | `guardrails/` | Generic rules keyed to Munkee's catalogue (`rules.json`), and `apply.mjs`, which writes out the ones that match a blueprint | Through the export only |
 | `tools/` | The scripts and prompts the agents were run with | No |
 
-Builds and the suite's code are not here. They are in
-`/home/ash/github/youtube-lanes/pilots/<pilot>/` (`munkee`, `mermaid`, `suite`), each its own
-repository.
+Builds and the test suite's code are not here. They are in
+`/home/ash/github/munkee-pilot-lanes/<pilot>/` (`builds/munkee`, `builds/mermaid`, `test-suite`,
+`results`), each build its own repository. Ride dispatch has been built and tested:
+[results](ride-dispatch/RESULTS.md).
 
 ## Rules
 

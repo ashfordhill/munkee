@@ -1,0 +1,60 @@
+[10:55:55.164] building images
+[10:56:09.865] test rules (copies 2) starting
+[10:57:53.551] test rules done in 103.6 s
+[10:57:53.588] test usual (copies 2) starting
+[11:03:37.951] test usual done in 343.9 s
+[11:03:38.975] test ladder-reports@2 (copies 2) starting
+[11:06:37.516] test ladder-reports@2 done in 178.3 s
+[11:06:38.913] test ladder-rides@2 (copies 2) starting
+[11:11:39.425] test ladder-rides@2 done in 300.1 s
+[11:11:41.134] test ladder-hot@2 (copies 2) starting
+[11:15:26.376] test ladder-hot@2 done in 225 s
+[11:15:27.615] test payments (copies 2) starting
+[11:20:07.377] test payments done in 279.4 s
+[11:20:08.345] test gateway (copies 2) starting
+[11:23:59.732] test gateway done in 231.1 s
+[11:24:00.422] test burst (copies 2) starting
+[11:28:16.510] test burst done in 255.7 s
+[11:28:32.430] test stop:api-1 (copies 2) starting
+[11:30:55.575] test stop:api-1 done in 142.9 s
+[11:30:55.823] stop api-1: down shares {"reports":1,"rideRequests":0.9906,"driversAnswers":0.9952,"reads":0.9965} healthz 0s settled true wrong 0
+[11:30:55.823] test stop:api-2 (copies 2) starting
+[11:33:10.334] test stop:api-2 done in 134.3 s
+[11:33:10.555] stop api-2: down shares {"reports":1,"rideRequests":0.9843,"driversAnswers":0.9962,"reads":0.9948} healthz 0s settled true wrong 0
+[11:33:10.555] test stop:db-1 (copies 2) starting
+[11:35:27.357] test stop:db-1 done in 136.6 s
+[11:35:27.598] stop db-1: down shares {"reports":1,"rideRequests":0.0016,"driversAnswers":0.0222,"reads":0.0106} healthz 2s settled true wrong 0
+[11:35:27.598] test stop:dispatcher-1 (copies 2) starting
+[11:37:52.821] test stop:dispatcher-1 done in 145 s
+[11:37:53.051] stop dispatcher-1: down shares {"reports":1,"rideRequests":1,"driversAnswers":1,"reads":1} healthz 0s settled true wrong 0
+[11:37:53.051] test stop:dispatcher-2 (copies 2) starting
+[11:40:10.277] test stop:dispatcher-2 done in 137 s
+[11:40:10.590] stop dispatcher-2: down shares {"reports":1,"rideRequests":1,"driversAnswers":1,"reads":1} healthz 0s settled true wrong 0
+[11:40:10.590] test stop:front-door-1 (copies 2) starting
+[11:41:57.738] test stop:front-door-1 done in 107 s
+[11:41:57.912] stop front-door-1: down shares {"reports":0.066,"rideRequests":0.05,"driversAnswers":0.25,"reads":0.1087} healthz 0s settled true wrong 0
+[11:41:57.912] test stop:positions-1 (copies 2) starting
+[11:44:14.210] test stop:positions-1 done in 136 s
+[11:44:14.518] stop positions-1: down shares {"reports":0.9774,"rideRequests":1,"driversAnswers":1,"reads":1} healthz 0s settled true wrong 0
+[11:44:14.518] test stop:positions-2 (copies 2) starting
+[11:46:33.748] test stop:positions-2 done in 139 s
+[11:46:33.973] stop positions-2: down shares {"reports":0.9798,"rideRequests":1,"driversAnswers":1,"reads":1} healthz 3.3s settled true wrong 0
+[11:46:33.973] test stop:presence-a-1 (copies 2) starting
+[11:48:58.241] test stop:presence-a-1 done in 144 s
+[11:48:58.460] stop presence-a-1: down shares {"reports":1,"rideRequests":1,"driversAnswers":1,"reads":1} healthz 0.3s settled true wrong 0
+[11:48:58.460] test stop:presence-b-1 (copies 2) starting
+[11:51:13.960] test stop:presence-b-1 done in 135.2 s
+[11:51:14.170] stop presence-b-1: down shares {"reports":1,"rideRequests":1,"driversAnswers":1,"reads":1} healthz 0.3s settled true wrong 0
+[11:51:14.172] test ladder-reports@1 (copies 1) starting
+[11:54:11.813] test ladder-reports@1 done in 177.3 s
+[11:54:13.007] test ladder-rides@1 (copies 1) starting
+[11:57:22.182] test ladder-rides@1 done in 188.9 s
+[11:57:23.007] test ladder-hot@1 (copies 1) starting
+[12:00:33.971] test ladder-hot@1 done in 190.6 s
+[12:00:34.827] test ladder-reports@4 (copies 4) starting
+[12:03:34.012] test ladder-reports@4 done in 178.8 s
+[12:03:35.315] test ladder-rides@4 (copies 4) starting
+[12:08:39.834] test ladder-rides@4 done in 304 s
+[12:08:41.996] test ladder-hot@4 (copies 4) starting
+[12:13:46.906] test ladder-hot@4 done in 304.2 s
+[12:13:52.242] result written to /home/ash/github/youtube-lanes/pilots/ride-dispatch/results/mermaid-1.json (77.8 min)
