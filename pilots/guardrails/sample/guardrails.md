@@ -1,6 +1,6 @@
 # Guardrails for Sample System
 
-Picked from 82 generic guardrails for the design at revision 52 (blueprint version 3): 39 of them apply here, at 56 places. Each is listed once, under the piece whose builder has to act on it; "with" names the other pieces it is about. "Check" is what a tester can do from outside.
+Picked from 92 generic guardrails for the design at revision 52 (blueprint version 3): 48 of them apply here, at 74 places. Each is listed once, under the piece whose builder has to act on it; "with" names the other pieces it is about. "Check" is what a tester can do from outside.
 
 Flows in this design:
 
@@ -39,6 +39,22 @@ Flows in this design:
   - When Service B is already handling as many requests as it may at once (1000), it refuses the next one immediately with an explicit 'busy, try again later' instead of queueing it without bound, and it returns to normal by itself once the burst is over.
   - Why: A service that accepts everything during a burst slows down for everyone, runs out of memory and has to be restarted.
   - Check: Send Service B more simultaneous requests than the limit: the excess is refused at once with an answer that can be retried, the accepted requests finish in their usual time, and after the burst Service B answers normally without a restart.
+- **`excess-refused-at-the-way-in`**
+  - When more requests of one kind arrive at Service B than the design allows for that kind, the excess is refused at the way in, against a limit that kind has to itself: it is not passed on to be refused further in, and a burst of one kind does not make the other kinds that come in through Service B late.
+  - Why: Excess that is passed inward takes capacity from every piece it crosses before it is refused, so a burst of one kind of request delays all the kinds that share the way in.
+  - Check: Send one kind of request through Service B far above its limit while another kind arrives at its usual rate: the answer times of the second kind stay as they were, and the refusals of the first are given at the way in.
+- **`dead-copy-stops-getting-requests`**
+  - When a copy of Service B dies without warning, requests stop being sent to it within the time the design sets, a request that never reached it is sent to another copy or failed back to its caller as the design says, and a request that may have reached it is sent again only if it changes nothing or carries a request identity.
+  - Why: Until a dead copy is noticed its share of the requests fails, and a request sent again without knowing whether it arrived makes its change twice.
+  - Check: Kill one copy of Service B outright under steady traffic and count the failed requests: they stop within the set time, and no change has been made twice.
+- **`few-round-trips-for-a-step`** (with Database A)
+  - When one step of a request needs several statements in Database A, Service B sends them in as few round trips as the step allows, as one call wherever Database A can take them together and never more than the design sets for a step: it does not send them one at a time in a loop.
+  - Why: Every round trip costs the store processor time and the request a wait, so a step sent statement by statement costs several times what it costs as one call, and the store becomes the limit of the whole system.
+  - Check: Count the round trips from Service B to Database A for one request of each kind: none takes more than the design sets, and the count does not grow with the number of records the step touches.
+- **`few-round-trips-for-a-step`** (with Database B)
+  - When one step of a request needs several statements in Database B, Service B sends them in as few round trips as the step allows, as one call wherever Database B can take them together and never more than the design sets for a step: it does not send them one at a time in a loop.
+  - Why: Every round trip costs the store processor time and the request a wait, so a step sent statement by statement costs several times what it costs as one call, and the store becomes the limit of the whole system.
+  - Check: Count the round trips from Service B to Database B for one request of each kind: none takes more than the design sets, and the count does not grow with the number of records the step touches.
 
 ### Flows: Read (download lane) and Write (upload lane)
 
@@ -114,6 +130,28 @@ Flows in this design:
   - When nothing removes an entry from Cache A, it expires by itself: every entry is written with a lifetime (300 s in this design) and none is stored for ever.
   - Why: An entry without a lifetime that misses its invalidation once stays wrong until somebody notices.
   - Check: Write an entry to Cache A through the system, change its source without going through the system, and read again after the stated lifetime: the new value is returned.
+- **`ready-made-part-carries-its-load`**
+  - When Cache A is the first piece to use up its allowance, it sets the limit of the whole system: the load Cache A must carry and the processor and memory allowance it gets are written down, and the product chosen for it is shown to carry that load on that allowance before anything is built to depend on it.
+  - Why: Products that do the same job differ widely in what one request costs them, and a ready-made part that runs out first caps the system however well the rest is built.
+  - Check: Drive the written load through Cache A on its written allowance and measure it: Cache A carries the load with room to spare.
+
+## Database A (database)
+
+### Flows: Read (download lane) and Write (upload lane)
+
+- **`ready-made-part-carries-its-load`**
+  - When Database A is the first piece to use up its allowance, it sets the limit of the whole system: the load Database A must carry and the processor and memory allowance it gets are written down, and the product chosen for it is shown to carry that load on that allowance before anything is built to depend on it.
+  - Why: Products that do the same job differ widely in what one request costs them, and a ready-made part that runs out first caps the system however well the rest is built.
+  - Check: Drive the written load through Database A on its written allowance and measure it: Database A carries the load with room to spare.
+
+## Database B (database)
+
+### Flows: Read (download lane) and Write (upload lane)
+
+- **`ready-made-part-carries-its-load`**
+  - When Database B is the first piece to use up its allowance, it sets the limit of the whole system: the load Database B must carry and the processor and memory allowance it gets are written down, and the product chosen for it is shown to carry that load on that allowance before anything is built to depend on it.
+  - Why: Products that do the same job differ widely in what one request costs them, and a ready-made part that runs out first caps the system however well the rest is built.
+  - Check: Drive the written load through Database B on its written allowance and measure it: Database B carries the load with room to spare.
 
 ## Service A (service)
 
@@ -167,6 +205,18 @@ Flows in this design:
   - When a caller sends Service A the same change twice (a double click, a retry after a timeout, a resend by something in between), the change happens once and the second request gets the first one's answer: every changing request accepts an identity chosen by the caller, Service A remembers identities and their answers for a period that is chosen and written down, and the same identity with different content is refused.
   - Why: Callers cannot tell a lost request from a lost answer, so they send again, and without an identity the service cannot tell a resend from a new request.
   - Check: Send Service A one changing request twice with the same identity, first one after the other and then at the same instant, and check that one change exists and both answers match, then send that identity with different content and check that it is refused.
+- **`excess-refused-at-the-way-in`**
+  - When more requests of one kind arrive at Service A than the design allows for that kind, the excess is refused at the way in, against a limit that kind has to itself: it is not passed on to be refused further in, and a burst of one kind does not make the other kinds that come in through Service A late.
+  - Why: Excess that is passed inward takes capacity from every piece it crosses before it is refused, so a burst of one kind of request delays all the kinds that share the way in.
+  - Check: Send one kind of request through Service A far above its limit while another kind arrives at its usual rate: the answer times of the second kind stay as they were, and the refusals of the first are given at the way in.
+- **`dead-copy-stops-getting-requests`**
+  - When a copy of Service A dies without warning, requests stop being sent to it within the time the design sets, a request that never reached it is sent to another copy or failed back to its caller as the design says, and a request that may have reached it is sent again only if it changes nothing or carries a request identity.
+  - Why: Until a dead copy is noticed its share of the requests fails, and a request sent again without knowing whether it arrived makes its change twice.
+  - Check: Kill one copy of Service A outright under steady traffic and count the failed requests: they stop within the set time, and no change has been made twice.
+- **`few-round-trips-for-a-step`** (with Database A)
+  - When one step of a request needs several statements in Database A, Service A sends them in as few round trips as the step allows, as one call wherever Database A can take them together and never more than the design sets for a step: it does not send them one at a time in a loop.
+  - Why: Every round trip costs the store processor time and the request a wait, so a step sent statement by statement costs several times what it costs as one call, and the store becomes the limit of the whole system.
+  - Check: Count the round trips from Service A to Database A for one request of each kind: none takes more than the design sets, and the count does not grow with the number of records the step touches.
 
 ## Service A › Caller A (external-call module)
 
@@ -189,6 +239,10 @@ Flows in this design:
   - When Identity A replaces the keys it signs tokens with, Guard A accepts tokens signed with the new key without a restart of Service A, and stops accepting tokens signed with a key that Identity A has withdrawn.
   - Why: A guard that loads keys once rejects every user after a routine key change, or goes on trusting a key that was withdrawn because it leaked.
   - Check: Change the signing key at Identity A: a token issued afterwards is accepted by a copy of Service A that was already running, and a token signed with the withdrawn key is refused.
+- **`withdrawn-sign-in-stops-working`** (with Identity A)
+  - When a sign-in is withdrawn (the user signs out everywhere, or the account is blocked), Guard A stops accepting its token within the time the design sets: at once only if every request is checked with Identity A or against a list of withdrawn tokens, and otherwise no later than the token's own life, which is then kept short.
+  - Why: A token is proof that travels with the request, so unless something checks it against the present it stays good after the right it stood for is gone.
+  - Check: Withdraw a signed-in user at Identity A and go on calling Service A with the token they hold: the calls are refused within the time the design sets.
 
 ## Service A › Publisher A (event-publisher module)
 
@@ -228,6 +282,24 @@ Flows in this design:
   - When every connection from Store A to Database A is busy (the pool holds 20), a request that needs one waits no longer than a time that is chosen and written down and is then refused as busy; and the pools of all copies of Service A added together stay within the number of connections Database A accepts.
   - Why: Requests queueing without limit for a connection turn a slow database into a service that answers nobody, and too many copies with full pools lock each other out of the database.
   - Check: Hold every pooled connection of Service A with slow queries and send more requests, which must be refused as busy within the written wait, then run the largest allowed number of copies under load and check that Database A refuses no connection.
+
+## Identity A (identity)
+
+### Flow: Write (upload lane)
+
+- **`ready-made-part-carries-its-load`**
+  - When Identity A is the first piece to use up its allowance, it sets the limit of the whole system: the load Identity A must carry and the processor and memory allowance it gets are written down, and the product chosen for it is shown to carry that load on that allowance before anything is built to depend on it.
+  - Why: Products that do the same job differ widely in what one request costs them, and a ready-made part that runs out first caps the system however well the rest is built.
+  - Check: Drive the written load through Identity A on its written allowance and measure it: Identity A carries the load with room to spare.
+
+## Queue A (queue, topic)
+
+### Flow: Write (upload lane)
+
+- **`ready-made-part-carries-its-load`**
+  - When Queue A is the first piece to use up its allowance, it sets the limit of the whole system: the load Queue A must carry and the processor and memory allowance it gets are written down, and the product chosen for it is shown to carry that load on that allowance before anything is built to depend on it.
+  - Why: Products that do the same job differ widely in what one request costs them, and a ready-made part that runs out first caps the system however well the rest is built.
+  - Check: Drive the written load through Queue A on its written allowance and measure it: Queue A carries the load with room to spare.
 
 ## Worker A (worker)
 
@@ -269,6 +341,22 @@ Flows in this design:
   - When messages arrive in Queue A faster than Worker A can handle them, or Worker A is stopped, Worker A still takes on only so many at a time (4) and the rest wait in Queue A, which keeps them only so long (86400 s): the age of the oldest waiting message can be read from outside, and what is done when it nears that limit is written down, because a message that ages out is lost without any error.
   - Why: A consumer that takes in everything a burst offers exhausts itself or the stores behind it, and a backlog left too long is deleted by the queue without a word.
   - Check: Stop Worker A, publish a burst far larger than it handles at once and watch the age of the oldest waiting message grow, then start Worker A: the number of messages in hand never exceeds the stated number and every message is handled before the queue would have dropped it.
+- **`few-round-trips-for-a-step`** (with Database B)
+  - When one step of a request needs several statements in Database B, Worker A sends them in as few round trips as the step allows, as one call wherever Database B can take them together and never more than the design sets for a step: it does not send them one at a time in a loop.
+  - Why: Every round trip costs the store processor time and the request a wait, so a step sent statement by statement costs several times what it costs as one call, and the store becomes the limit of the whole system.
+  - Check: Count the round trips from Worker A to Database B for one request of each kind: none takes more than the design sets, and the count does not grow with the number of records the step touches.
+- **`one-group-cannot-fill-a-pass`** (with Queue A and its module Consumer A)
+  - When one group (a tenant, a zone, a key) has far more messages waiting in Queue A than the others, Worker A still gives that group no more than its share of one pass, so that messages for the other groups are taken up in the same pass and not after the busy group is done.
+  - Why: Work taken in the order it arrived lets one busy group fill every place in a pass, and the work of every other group then waits for as long as that group stays busy.
+  - Check: Give Queue A a large backlog for one group and then a single message for another: Worker A starts on that message within the time of one pass, not after the backlog.
+- **`message-age-by-one-clock`** (with Queue A and its module Consumer A)
+  - When Worker A has to judge how old a message from Queue A is, to drop one that is too old or to act before a deadline, it goes by a time that one named part stamped on the message at one named moment (when it was sent, or when it was received): it does not compare a stamp from another part's clock with its own as if the two clocks agreed.
+  - Why: An age judged by the wrong clock or at the wrong moment is off by the time in transit or by the difference between two clocks, so good messages are dropped or stale ones acted on.
+  - Check: Hold a message back in Queue A and deliver it to Worker A once just inside and once just outside the age the design allows, by the stamp the design names: the first is acted on and the second is not, whatever the clock of the receiving copy says.
+- **`attempt-ends-before-redelivery`** (with Queue A and its module Consumer A)
+  - When one attempt at a message takes longer than Queue A lets Worker A hold it, Queue A hands the message to another copy while the first is still at work: an attempt is given up before that moment or keeps telling Queue A that it is still at work, and a copy that has lost a message does not go on to complete its effects.
+  - Why: A hold time shorter than the work turns every slow message into two copies working on it at once, which doubles the load just when the consumer is slowest.
+  - Check: Make one message take Worker A longer than the hold time: the attempt is either given up in time or seen to extend its hold, and the effect of the message appears once.
 
 ## Worker A › Consumer A (event-consumer module)
 
@@ -308,4 +396,8 @@ Flows in this design:
   - When a run of Task A stops partway (its copy is stopped, or loses the run to another) and the task runs again, the new run must finish the job without repeating what was already done: every run works from the present state of the data, never from a list drawn up by an earlier run and never on the assumption that the last run finished.
   - Why: A job that assumes the previous run completed either skips the unfinished part for ever or repeats its effects.
   - Check: Kill the copy of Worker A that is running Task A halfway through its work, let the next run complete, and compare the end state with that of an uninterrupted run: they must be the same, with no effect applied twice.
+- **`run-shared-between-groups`**
+  - When one group (a tenant, a zone, a key) has far more work due than the others, a run of Task A still takes on no more than that group's share, so that what is due for the other groups is done in the same run and not an interval later.
+  - Why: A run that takes due work in the order it fell due lets one busy group use it up, and the others fall behind by a whole interval each time.
+  - Check: Make far more work due for one group than one run of Task A takes on, and a single item due for another group: that item is done in the next run.
 

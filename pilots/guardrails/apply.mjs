@@ -3,6 +3,7 @@
 //
 //   node apply.mjs <blueprint.json>              the guardrails for that design, as Markdown
 //   node apply.mjs <blueprint.json> --unmatched  the kinds in the design that no guardrail matched
+//   node apply.mjs <blueprint.json> --questions  what a designer must answer before it is built
 //   node apply.mjs --check                       checks rules.json against catalogue.json
 //
 // It needs only Node and the two JSON files beside it. README.md explains the match language.
@@ -129,7 +130,7 @@ function indexBlueprint(blueprint) {
     tiles,
     order,
     hasFlows: blueprint.actions.length > 0 && entries.length > 0,
-    collections: { services, resources, externals, modules, connections, moduleLinks, entries },
+    collections: { services, resources, externals, tiles: [...tiles.values()], modules, connections, moduleLinks, entries },
   };
 }
 
@@ -392,6 +393,164 @@ function unmatched(index) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Questions: what a designer must answer before the rules can be built without guessing. A rule
+// names its questions and raises them wherever it matches, with its own binding; a question may
+// also have a match of its own. Each is asked once for its scope: the design, a piece, or a link.
+// ---------------------------------------------------------------------------------------------
+
+const questionBook = ruleBook.questions ?? [];
+/** A setting Munkee writes as "unspecified" says nothing. */
+const blank = (value) => value === undefined || value === null || value === "unspecified";
+const rootsIn = (text) =>
+  [...text.matchAll(/\{([^{}]+)\}/g)].flatMap(([, body]) =>
+    body
+      .split("|")
+      .map((option) => option.trim())
+      .filter((option) => !/^\[.*\]$/.test(option))
+      .map((option) => option.split(/[.[]/)[0]),
+  );
+const wordsOf = (question) => [
+  question.ask,
+  question.why,
+  question.answer,
+  ...(question.choices ?? []).flatMap((item) => [item.choice, item.when]),
+];
+/** Every variable a question reads: the pieces it is about, and whatever its notes quote. */
+const variablesOf = (question) =>
+  new Set([
+    ...question.about,
+    ...(question.concerns ?? []),
+    ...(question.settledBy ?? []).map((path) => path.split(".")[0]),
+    ...(question.known ?? []).flatMap((fact) => [fact.path.split(".")[0], ...rootsIn(fact.says)]),
+    ...wordsOf(question).flatMap(rootsIn),
+  ]);
+
+function raisedQuestions(index) {
+  const byId = new Map(questionBook.map((question) => [question.id, question]));
+  const found = new Map();
+  const raise = (question, env, as, ruleId) => {
+    // The question's own variables, read from the binding of whatever raises it.
+    const own = {};
+    for (const name of variablesOf(question)) own[name] = fromEnv(env, as?.[name] ?? name);
+    const about = question.about.map((name) => own[name]);
+    if (!about.every(isPiece)) return;
+    const key = [question.id, ...about.map((piece) => `${piece.$type}:${piece.id}`)].join("|");
+    if (!found.has(key))
+      found.set(key, {
+        question,
+        about,
+        rules: [],
+        known: [],
+        concerns: [],
+        settled:
+          (question.settledBy ?? []).length > 0 && question.settledBy.every((path) => !blank(fromEnv(own, path))),
+        ask: render(question.ask, own, question.id),
+        why: render(question.why, own, question.id),
+        answer: render(question.answer, own, question.id),
+        choices: (question.choices ?? []).map((item) => ({
+          choice: render(item.choice, own, question.id),
+          when: render(item.when, own, question.id),
+        })),
+      });
+    const item = found.get(key);
+    if (ruleId && !item.rules.includes(ruleId)) item.rules.push(ruleId);
+    for (const fact of question.known ?? []) {
+      if (blank(fromEnv(own, fact.path))) continue;
+      const says = render(fact.says, own, question.id);
+      if (!item.known.includes(says)) item.known.push(says);
+    }
+    for (const name of question.concerns ?? [])
+      if (isPiece(own[name]) && !item.concerns.includes(own[name])) item.concerns.push(own[name]);
+  };
+  for (const rule of ruleBook.rules) {
+    if (!rule.questions?.length) continue;
+    for (const env of solve(rule.attachesTo.match, {}, index.collections))
+      for (const ref of rule.questions) raise(byId.get(ref.id ?? ref), env, ref.as, rule.id);
+  }
+  for (const question of questionBook)
+    if (question.attachesTo)
+      for (const env of solve(question.attachesTo.match, {}, index.collections)) raise(question, env);
+  // In the order of rules.json, so that the list reads the same from run to run.
+  const rank = new Map(questionBook.map((question, position) => [question.id, position]));
+  return [...found.values()].sort((a, b) => rank.get(a.question.id) - rank.get(b.question.id));
+}
+
+function questionsMarkdown(index) {
+  const { blueprint } = index;
+  const all = raisedQuestions(index);
+  const open = all.filter((item) => !item.settled);
+  const settled = all.filter((item) => item.settled);
+  const count = (scope) => open.filter((item) => item.question.scope === scope).length;
+  const sentence = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+  const out = [`# Questions for ${blueprint.system?.name || "this design"}`, ""];
+  out.push(
+    `The design at revision ${blueprint.revision} (blueprint version ${blueprint.blueprint}) leaves ${open.length} ` +
+      `${open.length === 1 ? "question" : "questions"} open that a builder would otherwise have to guess: ` +
+      `${count("design")} for the whole design, ${count("piece")} for single pieces and ${count("link")} for links. ` +
+      `Each is asked once, under the piece it is about; "with" names the other end of a link. ` +
+      (settled.length
+        ? `${settled.length} more ${settled.length === 1 ? "is" : "are"} answered by settings in the design and listed at the end to be confirmed.`
+        : "None is answered by a setting already in the design."),
+    "",
+  );
+  const lines = (item) => {
+    const others = item.about.slice(1).map(pieceLabel);
+    const text = [`- **\`${item.question.id}\`**${others.length ? ` (with ${list(others)})` : ""} ${item.ask}`];
+    text.push(`  - Why it matters: ${item.why}`, `  - A complete answer: ${item.answer}`);
+    if (item.choices.length) {
+      text.push("  - Choices:");
+      for (const each of item.choices) text.push(`    - ${each.choice}. ${each.when}`);
+    }
+    if (item.known.length) text.push(`  - The design already says: ${item.known.join("; ")}.`);
+    if (item.concerns.length) text.push(`  - Concerns: ${list(item.concerns.map(pieceLabel))}.`);
+    if (item.rules.length) text.push(`  - Needed by: ${item.rules.map((id) => `\`${id}\``).join(", ")}.`);
+    return text;
+  };
+  const whole = open.filter((item) => !item.about.length);
+  if (whole.length) {
+    out.push("## The whole design", "");
+    for (const item of whole) out.push(...lines(item));
+    out.push("");
+  }
+  // Pieces in the same order as the guardrails: each tile in flow order, then its modules.
+  const place = (piece) =>
+    piece.$type === "module"
+      ? [piece.$host.$order, 1 + piece.$host.components.findIndex((each) => each.id === piece.id)]
+      : [piece.$order, 0];
+  const groups = new Map();
+  for (const item of open.filter((each) => each.about.length)) {
+    const piece = item.about[0];
+    const key = `${piece.$type}:${piece.id}`;
+    if (!groups.has(key)) groups.set(key, { piece, items: [] });
+    groups.get(key).items.push(item);
+  }
+  const ordered = [...groups.values()].sort((a, b) => {
+    const [x, y] = [place(a.piece), place(b.piece)];
+    return x[0] - y[0] || x[1] - y[1];
+  });
+  for (const group of ordered) {
+    out.push(`## ${pieceLabel(group.piece)} (${kindLabel(group.piece)})`, "");
+    for (const item of group.items) out.push(...lines(item));
+    out.push("");
+  }
+  if (!open.length) out.push("No question is open for this design.", "");
+  if (settled.length) {
+    out.push(
+      "## Answered by settings already in the design",
+      "",
+      "Confirm that each value was chosen: Munkee fills some settings in by itself when a module is added.",
+      "",
+    );
+    for (const item of settled) {
+      const about = item.about.length ? ` for ${list(item.about.map(pieceLabel))}` : "";
+      out.push(`- **\`${item.question.id}\`**${about}: ${sentence(item.known.join("; "))}.`);
+    }
+    out.push("");
+  }
+  return out.join("\n");
+}
+
+// ---------------------------------------------------------------------------------------------
 // --check: rules.json against itself and against the catalogue snapshot.
 // ---------------------------------------------------------------------------------------------
 
@@ -400,13 +559,17 @@ function check() {
   const report = (id, message) => problems.push(`${id}: ${message}`);
   const tileKinds = [...catalogue.allTileKinds, "external-system"];
   const moduleKinds = Object.keys(catalogue.modules);
-  const collections = ["services", "resources", "externals", "modules", "connections", "moduleLinks", "entries"];
+  const collections = ["services", "resources", "externals", "tiles", "modules", "connections", "moduleLinks", "entries"];
   const topics = Object.keys(ruleBook.topics);
   // Words a guardrail may not use: products, hosting, and the lines of business in the catalogue.
   const banned =
     /\b(redis|valkey|memcached|postgres\w*|mysql|sqlite|mongo\w*|kafka|rabbit\w*|sqs|s3|aws|google|cloudflare|stripe|auth0|keycloak|oidc|docker|kubernetes|pod|container|video|payment\w*|shop\w*|email)\b/i;
   const ids = new Set();
   const covered = { tiles: new Set(), modules: new Set() };
+  const questions = new Map(questionBook.map((question) => [question.id, question]));
+  const asked = new Set();
+  // Words by which a rule leaves something for the designer to decide.
+  const leavesOpen = /chosen and written|written down|in writing|written choice|the design (sets|allows|says|names)/;
   for (const rule of ruleBook.rules) {
     const id = rule.id ?? "(no id)";
     if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(id)) report(id, "the id is not lowercase words joined by hyphens");
@@ -449,6 +612,22 @@ function check() {
     walk(attaches.match, false);
     for (const name of [...attaches.attach, attaches.anchor, ...(attaches.flowOf ?? [])])
       if (!bound.has(name)) report(id, `"${name}" is not bound by the match`);
+    if (leavesOpen.test(rule.text) && !rule.questions?.length) report(id, "leaves something to be chosen and asks no question about it");
+    for (const ref of rule.questions ?? []) {
+      const question = questions.get(ref.id ?? ref);
+      if (!question) {
+        report(id, `asks an unknown question "${ref.id ?? ref}"`);
+        continue;
+      }
+      asked.add(question.id);
+      for (const [name, path] of Object.entries(ref.as ?? {})) {
+        if (!variablesOf(question).has(name)) report(id, `maps "${name}", which question ${question.id} does not use`);
+        if (!bound.has(path.split(".")[0])) report(id, `maps "${name}" to "${path}", which the match does not bind`);
+      }
+      for (const name of question.about ?? [])
+        if (!bound.has((ref.as?.[name] ?? name).split(".")[0]))
+          report(id, `asks ${question.id} but binds nothing for "${name}", which the question is about`);
+    }
     if (!attaches.attach.includes(attaches.anchor)) report(id, "the anchor is not among the attached pieces");
     for (const field of ["text", "why", "observe"])
       for (const [, body] of rule[field].matchAll(/\{([^{}]+)\}/g))
@@ -480,6 +659,46 @@ function check() {
   for (const kind of moduleKinds)
     if (!covered.modules.has(kind) && !leftOut("module").includes(kind)) report("coverage", `module kind "${kind}" has no rule and no reason`);
 
+  // The questions themselves.
+  const scopes = { design: (about) => about.length === 0, piece: (about) => about.length === 1, link: (about) => about.length > 1 };
+  const seen = new Set();
+  for (const question of questionBook) {
+    const id = `question ${question.id ?? "(no id)"}`;
+    if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(question.id ?? "")) report(id, "the id is not lowercase words joined by hyphens");
+    if (seen.has(question.id)) report(id, "the id is used twice");
+    seen.add(question.id);
+    for (const field of ["ask", "why", "answer"])
+      if (typeof question[field] !== "string" || !question[field].trim()) report(id, `"${field}" is missing`);
+    if (!scopes[question.scope]) report(id, `"scope" is none of design, piece and link`);
+    if (!Array.isArray(question.about)) report(id, '"about" is missing');
+    if (problems.some((line) => line.startsWith(`${id}:`))) continue;
+    if (!scopes[question.scope](question.about))
+      report(id, `a question for ${question.scope === "design" ? "the whole design is about no piece" : question.scope === "piece" ? "a piece is about one piece" : "a link is about two pieces or more"}`);
+    if (!/\?$/.test(question.ask)) report(id, '"ask" does not end with a question mark');
+    for (const field of ["why", "answer"]) if (!/[.]$/.test(question[field])) report(id, `"${field}" does not end with a full stop`);
+    for (const field of ["ask", "why"])
+      if (/[.!?]\s+\S/.test(question[field].replace(/\{[^{}]*\}/g, "X"))) report(id, `"${field}" is more than one sentence`);
+    for (const text of [...wordsOf(question), ...(question.known ?? []).map((fact) => fact.says)]) {
+      if (typeof text !== "string" || !text.trim()) {
+        report(id, "a choice or a note has no words");
+        continue;
+      }
+      if (/\d/.test(text.replace(/\{[^{}]*\}/g, "X"))) report(id, `contains a number the designer did not choose: "${text.slice(0, 40)}"`);
+      if (banned.test(text)) report(id, `names a product, a host or a line of business: ${banned.exec(text)[0]}`);
+    }
+    // What is printed must read the same wherever the question is raised: only the pieces it is about.
+    for (const name of wordsOf(question).flatMap(rootsIn))
+      if (!question.about.includes(name)) report(id, `its words use "${name}", which it is not about`);
+    for (const path of question.settledBy ?? [])
+      if (!question.about.includes(path.split(".")[0])) report(id, `"settledBy" reads "${path}", which it is not about`);
+    for (const path of question.settledBy ?? [])
+      if (!(question.known ?? []).some((fact) => fact.path === path)) report(id, `"settledBy" names "${path}" but no note says what it holds`);
+    if (question.attachesTo) {
+      const names = new Set((question.attachesTo.match ?? []).map((step) => step.bind));
+      for (const name of question.about) if (!names.has(name)) report(id, `its own match does not bind "${name}"`);
+    } else if (!asked.has(question.id)) report(id, "no rule asks it and it has no match of its own");
+  }
+
   const lines = [`${ruleBook.rules.length} guardrails.`, "", "By topic:"];
   for (const topic of topics)
     lines.push(`  ${String(ruleBook.rules.filter((rule) => rule.covers.includes(topic)).length).padStart(3)}  ${ruleBook.topics[topic]}`);
@@ -488,6 +707,10 @@ function check() {
   for (const kind of tileKinds) lines.push(`  ${String(count(kind, "tiles")).padStart(3)}  ${kind}`);
   lines.push("", "Guardrails that can attach to each module kind:");
   for (const kind of moduleKinds) lines.push(`  ${String(count(kind, "modules")).padStart(3)}  ${kind}`);
+  const asking = ruleBook.rules.filter((rule) => rule.questions?.length).length;
+  lines.push("", `${questionBook.length} questions, asked by ${asking} of the guardrails:`);
+  for (const scope of Object.keys(scopes))
+    lines.push(`  ${String(questionBook.filter((question) => question.scope === scope).length).padStart(3)}  once for ${scope === "design" ? "the whole design" : `each ${scope}`}`);
   lines.push("", problems.length ? `${problems.length} problems:` : "No problems found.", ...problems.map((line) => `  ${line}`));
   return { text: lines.join("\n"), ok: !problems.length };
 }
@@ -497,7 +720,7 @@ function check() {
 function main(argv) {
   const flags = argv.filter((arg) => arg.startsWith("--"));
   const files = argv.filter((arg) => !arg.startsWith("--"));
-  const unknown = flags.find((flag) => !["--unmatched", "--check"].includes(flag));
+  const unknown = flags.find((flag) => !["--unmatched", "--questions", "--check"].includes(flag));
   if (unknown) fail(`Unknown option ${unknown}.`);
   if (flags.includes("--check")) {
     const result = check();
@@ -512,14 +735,21 @@ function main(argv) {
     fail(`Cannot read ${files[0]} as JSON: ${error.message}`);
   }
   const index = indexBlueprint(blueprint);
-  console.log(flags.includes("--unmatched") ? unmatched(index) : markdown(index));
+  if (flags.includes("--questions")) console.log(questionsMarkdown(index));
+  else console.log(flags.includes("--unmatched") ? unmatched(index) : markdown(index));
   return 0;
 }
 
 /** For tests: the same steps the command line takes, on a blueprint already read. */
 export const guardrailsFor = (blueprint) => {
   const index = indexBlueprint(blueprint);
-  return { instances: allInstances(index), markdown: markdown(index), unmatched: unmatched(index) };
+  return {
+    instances: allInstances(index),
+    markdown: markdown(index),
+    unmatched: unmatched(index),
+    questions: raisedQuestions(index),
+    questionsMarkdown: questionsMarkdown(index),
+  };
 };
 export { check, ruleBook };
 
@@ -529,7 +759,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
     process.exitCode = main(process.argv.slice(2));
   } catch (error) {
     if (!(error instanceof UsageError)) throw error;
-    console.error(`${error.message}\n\nUsage: node apply.mjs <blueprint.json> [--unmatched]\n       node apply.mjs --check`);
+    console.error(`${error.message}\n\nUsage: node apply.mjs <blueprint.json> [--unmatched | --questions]\n       node apply.mjs --check`);
     process.exitCode = 2;
   }
 }
