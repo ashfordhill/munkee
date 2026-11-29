@@ -16,6 +16,7 @@ import { hasModuleSelections } from "./module-generation.ts";
 import { studioComponentDefinitions } from "./studio-components.ts";
 import {
   studioDefinitions,
+  studioPerformanceFields,
   studioProductSettings,
   studioProductValue,
   studioProviderChoices,
@@ -55,9 +56,11 @@ const designNeeds = {
 /**
  * Design choices no generator consumes, as normal settings on every tile of a known kind: each
  * setting that names a ready-made product, engine or provider (`studioProductSettings`, which
- * also take a typed name), a Gateway's Routing, and an application's Execution (which decides
- * whether it has a Host). A setting a template or a process consumes (`resolveGeneration` traces
- * it) keeps that consumer's decision instead: its fixed value, or only the values it supports.
+ * also take a typed name), a Gateway's Routing, an application's Execution (which decides
+ * whether it has a Host), and the kind's optional numbers and choices (`optionalFields`: copies,
+ * read replicas, timeouts, limits). A setting a template or a process consumes
+ * (`resolveGeneration` traces it) keeps that consumer's decision instead: its fixed value, or
+ * only the values it supports.
  */
 function designControls(
   design: DesignDocument,
@@ -93,6 +96,31 @@ function designControls(
             },
           ]
         : [];
+    // An optional number or choice the kind already lists (copies, read replicas, a request
+    // timeout, a worker's concurrency): unset until the designer says, and clearable again.
+    const optional = (field: OptionalField): NormalSettingControl[] => {
+      const key = field.path.slice("settings.".length);
+      if (traced.has(canonicalJson(path(key)))) return [];
+      const value = values[key] as string | number | undefined;
+      return [
+        {
+          input: `${settings.kind}.${key}`,
+          sourcePaths: [path(key)],
+          origin: value === undefined ? "missing" : "source",
+          ...(value !== undefined && { value }),
+          supported:
+            field.control === "integer"
+              ? { integer: { min: field.min, max: field.max } }
+              : { values: field.choices.map((choice) => choice.value) },
+          consumer: `design.${key}`,
+          outputPaths: [],
+          status: "supported",
+          userNeed: `Optional: ${field.label.toLowerCase()}. Leave it unset when the design doesn't say.`,
+          canClear: true,
+          normalControl: true,
+        },
+      ];
+    };
     return [
       ...(settings.kind === "gateway"
         ? control("routing", studioGatewayRoutingSchema.options)
@@ -101,8 +129,30 @@ function designControls(
       ...(studioProductSettings[settings.kind] ?? []).flatMap((key) =>
         control(key, listedProducts(settings, key), true),
       ),
+      ...optionalFields(settings.kind).flatMap(optional),
     ];
   });
+}
+type OptionalField = { path: string; label: string } & (
+  | { control: "integer"; min: number; max: number }
+  | { control: "select"; choices: readonly { value: string }[] }
+);
+/**
+ * A kind's optional numbers and choices, as design controls: its own optional number fields (a
+ * worker's Concurrency, a cache's Time to live, a queue's Retention) and its performance fields
+ * (`studioPerformanceFields`: replicas, autoscaling, request timeout, concurrency limit, read
+ * replicas, topology, eviction, partitions, cached redirects). A text field (a database's
+ * Partition key) is not one: controls take a number or a listed value.
+ */
+function optionalFields(kind: StudioSettings["kind"]): OptionalField[] {
+  const own = studioDefinitions[kind].fields.filter(
+    (field) => field.control === "integer" && "optional" in field && field.optional,
+  );
+  return [...own, ...studioPerformanceFields[kind]].filter(
+    (field): field is typeof field & OptionalField =>
+      field.path.startsWith("settings.") &&
+      (field.control === "integer" || field.control === "select"),
+  );
 }
 /** A product setting's listed values: a provider's narrowed to its engine's row. */
 function listedProducts(settings: StudioSettings, key: string): string[] {

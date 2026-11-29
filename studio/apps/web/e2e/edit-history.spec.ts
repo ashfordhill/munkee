@@ -53,6 +53,8 @@ test("a historical preset design autosaves its useful TTL and pool controls thro
       "Description",
       "Note",
       "Options",
+      // Its copies are its template's; whether they scale by themselves is a design setting.
+      "Autoscale on",
       "Request timeout (milliseconds)",
       "Concurrency limit (requests)",
       // Its limits question stays open: settings Munkee wrote answer nothing until confirmed.

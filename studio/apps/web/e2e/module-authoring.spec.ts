@@ -751,8 +751,9 @@ test("with Runnable processes on, a stub tile's Options show what its process ru
     await inspector(page).getByRole("button", { name: "Back to Microservice" }).click();
     const timeout = inspector(page).getByLabel("Request timeout (milliseconds)", { exact: true });
     const limit = inspector(page).getByLabel("Concurrency limit (requests)", { exact: true });
-    // Off, a stub tile's process limits are no control.
-    await expect(timeout).toHaveCount(0);
+    // Off, no process runs the tile: its limits are design settings, unset and with no default.
+    await expect(timeout).toHaveValue("");
+    await expect(timeout).not.toHaveAttribute("placeholder", "1000");
     await setRunnableProcesses(page, id, true);
     await page.reload();
     await ready(page);

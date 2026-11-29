@@ -51,6 +51,12 @@ test("a tile is one page: Name, Description and Modules autosave, grow and undo"
     "Note",
     "Options",
     "Execution",
+    // Its optional design settings, unset until chosen.
+    "Minimum replicas",
+    "Maximum replicas",
+    "Autoscale on",
+    "Request timeout",
+    "Concurrency limit",
     "Questions",
     "Suggested answers",
     "Answer",
@@ -110,6 +116,10 @@ test("a tile is one page: Name, Description and Modules autosave, grow and undo"
     "Options",
     "Engine",
     "Provider",
+    // Its optional design settings, unset until chosen.
+    "Cache lifetime",
+    "Topology",
+    "Eviction",
     "Questions",
     "Answer",
     "Suggested answers",

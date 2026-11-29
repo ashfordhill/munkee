@@ -272,3 +272,27 @@ reader, a database, a cache, a queue, a worker and an outside payment provider),
   `pnpm test:e2e`: three full runs; each time two to five tests that this work doesn't touch
   (canvas, connect, module menu, product names) failed waiting for the page to load, different
   ones each run, and all passed when run again; every test passed in at least one full run.
+
+## 2026-11-29: a tile's optional numbers and choices are design settings
+
+Made by the architect of the "Card payments" pilot design, which has a database with one read
+replica, services at one to four copies and stated time and concurrency limits.
+
+- **What changed.** The optional settings each kind already lists (`studioPerformanceFields` and a
+  kind's own optional number fields) are normal settings wherever no template or process consumes
+  them (`optionalFields` in `studio/packages/spec/src/supported-authoring.ts`): Minimum and Maximum
+  replicas, Autoscale on, Request timeout and Concurrency limit on a service or gateway; Concurrency
+  and replicas on a worker; Read replicas on a database; Cache lifetime, Topology and Eviction on a
+  cache; Retention and Partitions on a queue; Cache redirects on a CDN. Each is unset until chosen
+  and can be cleared; nothing is filled in. The inspector's Options and chat's `setSetting` take
+  them, since both read the same controls. Before, they were refused unless a template or Runnable
+  processes consumed them, so a design could not say "one read replica" or "four copies" except in
+  a note. A setting a process runs (a stub tile's Request timeout with Runnable processes on) stays
+  that process's control, with the value it runs.
+- **Left refused.** A database's Partition key (a text setting: controls take a number or a listed
+  value), a queue's Mode, languages and an External API's category.
+- **Checked.** `pnpm check` (new `optional-settings.test.ts`; `gateway-tile`, `stub-queue-provider`,
+  `module-generation` and two chat tests updated to the lifted refusals), `pnpm test:e2e` (new
+  `optional-settings.spec.ts` sets Read replicas, Maximum replicas and Request timeout by mouse
+  with Undo and Redo; the page outlines in `inspector.spec.ts` and `edit-history.spec.ts` and the
+  "off" case in `module-authoring.spec.ts` updated), `pnpm --filter @munkee/web build`.

@@ -69,15 +69,17 @@ describe("a Gateway tile (the front door)", () => {
     });
   });
 
-  it("offers its routing, its execution and its product as normal settings, and no others", () => {
+  it("offers its routing, its execution and its product as normal settings, then its optional limits", () => {
     const design = frontDoor();
     expect(
-      normalSettingFields(design, installedSupport, { element: "front-door" }).map((control) => [
-        control.sourcePaths[0]?.at(-1),
-        control.value,
-        control.supported,
-        control.named ?? false,
-      ]),
+      normalSettingFields(design, installedSupport, { element: "front-door" })
+        .filter((control) => !control.canClear)
+        .map((control) => [
+          control.sourcePaths[0]?.at(-1),
+          control.value,
+          control.supported,
+          control.named ?? false,
+        ]),
     ).toEqual([
       ["routing", "path-prefix", { values: ["path-prefix", "host-name"] }, false],
       ["execution", "docker", { values: ["docker", "managed"] }, false],
@@ -111,14 +113,24 @@ describe("a Gateway tile (the front door)", () => {
     ).toMatchObject({
       provider: "HAProxy",
     });
-    expect(() => edit(design, "front-door", { maxReplicas: 2 })).toThrow(
-      "has no installed, useful editable consumer",
-    );
+    expect(() => edit(design, "front-door", { language: "go" })).toThrow();
+    // Its optional limits are unset until chosen (`optional-settings.test.ts`).
+    expect(
+      normalSettingFields(design, installedSupport, { element: "front-door" })
+        .filter((control) => control.canClear)
+        .map((control) => [control.sourcePaths[0]?.at(-1), control.value]),
+    ).toEqual([
+      ["minReplicas", undefined],
+      ["maxReplicas", undefined],
+      ["autoscaleOn", undefined],
+      ["requestTimeoutMs", undefined],
+      ["concurrencyLimit", undefined],
+    ]);
     // The service behind it has its execution, and no product.
     expect(
-      normalSettingFields(design, installedSupport, { element: "orders" }).map((control) =>
-        control.sourcePaths[0]?.at(-1),
-      ),
+      normalSettingFields(design, installedSupport, { element: "orders" })
+        .filter((control) => !control.canClear)
+        .map((control) => control.sourcePaths[0]?.at(-1)),
     ).toEqual(["execution"]);
   });
 });

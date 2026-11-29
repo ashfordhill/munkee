@@ -49,20 +49,26 @@ function edit(design: DesignDocument, element: string, change: Record<string, un
 const index = (design: DesignDocument, element: string) =>
   design.architecture?.studio?.elements.findIndex((row) => row.element === element);
 const refusal = "has no installed, useful editable consumer";
+/**
+ * The queue's controls without its optional design settings (Retention, Partitions or shards),
+ * which are there whether or not anything runs the queue (`optional-settings.test.ts`).
+ */
+const providerControls = (
+  design: DesignDocument,
+  support: GenerationInstalledSupport,
+  element: string,
+) => normalSettingFields(design, support, { element }).filter((item) => !item.canClear);
 
 describe("a Queue's Provider when only stubs use it (QG07)", () => {
   it("is the queue's normal control while Runnable processes is on, with the values its processes run", () => {
     // Off, nothing generated consumes it: it is a design choice, a listed provider or a typed name.
     const off = stubStackDesign();
     expect(
-      normalSettingFields(off, installed, { element: "visits" }).map((item) => [
-        item.consumer,
-        item.named,
-      ]),
+      providerControls(off, installed, "visits").map((item) => [item.consumer, item.named]),
     ).toEqual([["design.provider", true]]);
     const design = runStudioCommands(off, [on]);
     // Visits: Visit publisher publishes, Visit consumer consumes; both are stubs.
-    expect(normalSettingFields(design, installed, { element: "visits" })).toEqual([
+    expect(providerControls(design, installed, "visits")).toEqual([
       {
         input: "queue.provider",
         sourcePaths: [
@@ -84,13 +90,11 @@ describe("a Queue's Provider when only stubs use it (QG07)", () => {
         normalControl: true,
       },
     ]);
-    expect(
-      normalSettingFields(design, installed, { element: "uploaded" }).map((item) => item.input),
-    ).toEqual(["queue.provider"]);
+    expect(providerControls(design, installed, "uploaded").map((item) => item.input)).toEqual([
+      "queue.provider",
+    ]);
     // Without an installed processes owner there is no control.
-    expect(
-      normalSettingFields(design, { ...installed, processes: undefined }, { element: "visits" }),
-    ).toEqual([]);
+    expect(providerControls(design, { ...installed, processes: undefined }, "visits")).toEqual([]);
   });
 
   it("accepts Google Cloud by the supported command and refuses a provider nothing generates", () => {
@@ -131,7 +135,7 @@ describe("a Queue's Provider when only stubs use it (QG07)", () => {
         },
       ],
     );
-    expect(normalSettingFields(design, installed, { element: "visits" })).toMatchObject([
+    expect(providerControls(design, installed, "visits")).toMatchObject([
       { input: "queue.provider", value: "aws", status: "unsupported", normalControl: true },
     ]);
     expect(

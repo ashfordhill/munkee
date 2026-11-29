@@ -718,10 +718,15 @@ describe("studio chat tools", () => {
     expect(workspace.pending).toEqual(
       buildSupportedAuthoringCommand(base, command, installedSupport).ops,
     );
-    // Off, the same edit has no control to reach.
+    // Off, no process runs it: the same edit sets it as a design setting, unset until chosen.
     const off = new Workspace({ ...stubStackDesign(), revision: 3 });
+    expect(
+      (run(off, "getDesign").editableSettings as { tile?: string; setting: string }[]).some(
+        (item) => item.tile === "links-api" && item.setting === "requestTimeoutMs",
+      ),
+    ).toBe(true);
     expect(run(off, "applyStudioCommands", { baseRevision: 3, commands: [command] })).toMatchObject(
-      { ok: false },
+      { ok: true },
     );
   });
 

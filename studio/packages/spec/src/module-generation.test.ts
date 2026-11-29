@@ -1249,9 +1249,13 @@ describe("Favorites (V3-07, v3 contract section 3)", () => {
       "items.poolSize",
       "items.statementTimeoutMs",
     ]);
+    // The tile's limits its template runs, then its optional design settings.
     expect(fields({ element: "account-api" })).toEqual([
       "host.requestTimeoutMs",
       "host.concurrencyLimit",
+      "service.minReplicas",
+      "service.maxReplicas",
+      "service.autoscaleOn",
     ]);
   });
 

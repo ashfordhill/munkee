@@ -69,7 +69,7 @@ describe("strict OpenAI studio tools", () => {
         },
         { type: "editModule", module: "service-read-cache", description: "Preserve me" },
         { type: "editConnection", connection: "service-cache", label: "Lookup cache" },
-        { type: "setSetting", tile: "cache", setting: "topology", value: "cluster" },
+        { type: "setSetting", tile: "cache", setting: "sharding", value: "cluster" },
       ],
     };
     const encoded = wire("applyStudioCommands", args);
@@ -97,7 +97,7 @@ describe("strict OpenAI studio tools", () => {
         {
           command: 9,
           type: "setSetting",
-          problem: expect.stringContaining('Cache has no editable setting "topology"'),
+          problem: expect.stringContaining('Cache has no editable setting "sharding"'),
         },
       ],
     });
