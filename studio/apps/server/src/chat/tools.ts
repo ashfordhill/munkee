@@ -13,9 +13,11 @@ import {
   buildModulePattern,
   buildSupportedAuthoringCommand,
   type DesignDocument,
+  type DesignQuestion,
   type DesignReviewFinding,
   designGeneration,
   designOwnership,
+  designQuestions,
   designReview,
   emptyReviewScope,
   type Finding,
@@ -42,6 +44,8 @@ import {
   type NormalSettingControl,
   normalGenerationControls,
   type OperationInput,
+  questionPlaceKey,
+  questionsInOrder,
   type Rekey,
   renamedIds,
   reviewScopeProblem,
@@ -154,6 +158,16 @@ const schemas = {
   listStudioPatterns: z.strictObject({}),
   describeStudioPattern: z.strictObject({ id: studioPatternIdSchema }),
   getDesign: z.strictObject({}),
+  listQuestions: z.strictObject({
+    state: z.enum(["open", "answered", "does-not-apply"]).optional(),
+    on: z
+      .string()
+      .max(80)
+      .optional()
+      .describe(
+        'Only those shown on one piece: "design", "tile:<id>", "module:<id>" or "link:<id>"',
+      ),
+  }),
   applyStudioCommands: z.strictObject({
     preview: z.boolean().optional(),
     commands: z.array(chatCommandSchema).min(1).max(MAX_COMMANDS),
@@ -198,8 +212,10 @@ const descriptions: Record<ToolName, string> = {
   describeStudioPattern:
     "Read one reviewed guidance record: roles, required relationships, variants, invariant/failure checklist, sources, topology-only example and precise unsupported implementation obligations. Read its support limitations and obligations before proposing commands. Examples marked commands are topology-only starting points; examples marked obligation describe unsupported lifecycle contracts and must not become fake solution tiles. Never split an owner or invent a service to bypass a callback/cycle, ownership or lane restriction. No runtime template or verification is supplied.",
   getDesign:
-    "Read the design compactly, as the canvas draws it: baseRevision; the system; the actions (lane, name, entries and the tiles each lane reaches); every tile in lane order with its kind and label, settings, links (sync or async, and whether a link into a store writes or reads) and modules (kind, slots' links, and status: template, stub, custom or refused, with why); whether Runnable processes is on; editableSettings, the only normal settings; and the design's findings and warnings, with readiness findings only counted (notSpecified). The system, an action, an entry, a tile, a link or a module with a note has it as note.",
-  applyStudioCommands: `Apply commands with the canvas's own command builder and validation, or with preview: true see what they would leave without keeping them. The commands: ${chatCommandTypes.map((type) => chatCommandShapes[type]).join("; ")}. A new tile is one of listStudioDefinitions.tileKinds, linked after a tile or from a lane; IDs are assigned at creation and preserved on rename; leave id and linkId out unless you need a particular one. Without link, a new link takes its pair's default mode. A design with no system starts with addAction or addTile passing system {name}. owner is the legacy tile that writes a store. A Worker added from a lane includes a Scheduled task and needs no message channel; a Worker after a queue remains a message consumer. Webhook receiver runs in a Service with writable owned state and Runnable processes. It verifies the sender before mapping, accepts durably before 202 and processes through fenced durable work. signatureFormat is munkee (default) or stripe. bodyLimitBytes is 1024, 16384, 65536 or 262144 (string); replayWindowSeconds is 30..300. Custom verifiers, ACK/retry controls and public replay are unsupported. Event counter deliveryHorizonSeconds is 1..604800; receipt retention is seven days after database-time completion. Stable event identity is independent of aggregation dates. A standalone Event consumer may connect optional writable owned state and declare an API8 receiptConsumer with pure mapping and scoped product commands. On that standalone binding, replayDays is 1..31 and receiptDays is 1..35; receipts must cover replay. The broker and archive must cover replay too. Legacy void loops have unknown durable progress. Quarantine requeue is an explicit generated internal command, requires a verified receipt binding and refuses unknown effects; no public administration service. Scheduled task runs in Service or Worker with a writable state slot and intervalSeconds (1..604800); a declared product DELETE grant allows keepDailyTotalsMonths (1..120), supplying a UTC cutoff to registered application commands; downtime and slow work coalesce to one current database-time tick, with one outstanding durable tick across replicas. Its generated complete scaffold receives scoped commands, never timers or leases. Failed/unknown ticks stop new admission pending explicit migration. shareOwner explicitly assigns a worker to an API logical owner before sharing owned state; it never shares credentials or merges conflicting owners. setDatabaseAccess declares exact product table operations and named published views for a role; undeclared relations and template implementation tables receive no product grants. A module command derives every module's generation and the ownership it needs in the same step; a target {module} fills an in-process slot such as a Cache reader's loader, Favorites' items, or a Custom module's call to a complete Favorites module (typed add/remove/check/list; in-process only). setRunnableProcesses turns Runnable processes on for export, as Generate project's checkbox does (a design built from modules only). removeTile's alsoRemove names only tiles the person wants removed. setNote records what tiles and settings can't hold (exact numbers, mechanisms, "do it this way") as plain text on the design, a tile, a module, a link or an action; write one when the person says such a thing, never to get past a refusal. The batch is all or nothing: a refusal names each command to fix, what is wrong and the shape it takes, and nothing is kept. Accepted changes in a turn commit once, as one Undo step; the result lists renamed IDs and an automatic review of what is left.`,
+    "Read the design compactly, as the canvas draws it: baseRevision; the system; the actions (lane, name, entries and the tiles each lane reaches); every tile in lane order with its kind and label, settings, links (sync or async, and whether a link into a store writes or reads) and modules (kind, slots' links, and status: template, stub, custom or refused, with why); whether Runnable processes is on; editableSettings, the only normal settings; and the design's findings and warnings, with readiness findings only counted (notSpecified). The system, an action, an entry, a tile, a link or a module with a note has it as note. questions counts the design's questions by state; listQuestions lists them.",
+  listQuestions:
+    "List the questions the design raises for its designer: what a builder would otherwise decide alone (a time limit, a choice between two ways, the name of a store), worked out from the tiles, modules and links drawn. Each has a key, where it is shown (on: design, tile:<id>, module:<id> or link:<id>), the pieces it is about, the question (ask), why it matters, what a complete answer says, any choices, what the settings already say (settingsSay), and its state: open, answered (by an answer, or by settings outright: answeredBySettings) or does-not-apply, with the answer or the reason. state and on filter the list. Open questions come first. Answer one with applyStudioCommands answerQuestion.",
+  applyStudioCommands: `Apply commands with the canvas's own command builder and validation, or with preview: true see what they would leave without keeping them. The commands: ${chatCommandTypes.map((type) => chatCommandShapes[type]).join("; ")}. A new tile is one of listStudioDefinitions.tileKinds, linked after a tile or from a lane; IDs are assigned at creation and preserved on rename; leave id and linkId out unless you need a particular one. Without link, a new link takes its pair's default mode. A design with no system starts with addAction or addTile passing system {name}. owner is the legacy tile that writes a store. A Worker added from a lane includes a Scheduled task and needs no message channel; a Worker after a queue remains a message consumer. Webhook receiver runs in a Service with writable owned state and Runnable processes. It verifies the sender before mapping, accepts durably before 202 and processes through fenced durable work. signatureFormat is munkee (default) or stripe. bodyLimitBytes is 1024, 16384, 65536 or 262144 (string); replayWindowSeconds is 30..300. Custom verifiers, ACK/retry controls and public replay are unsupported. Event counter deliveryHorizonSeconds is 1..604800; receipt retention is seven days after database-time completion. Stable event identity is independent of aggregation dates. A standalone Event consumer may connect optional writable owned state and declare an API8 receiptConsumer with pure mapping and scoped product commands. On that standalone binding, replayDays is 1..31 and receiptDays is 1..35; receipts must cover replay. The broker and archive must cover replay too. Legacy void loops have unknown durable progress. Quarantine requeue is an explicit generated internal command, requires a verified receipt binding and refuses unknown effects; no public administration service. Scheduled task runs in Service or Worker with a writable state slot and intervalSeconds (1..604800); a declared product DELETE grant allows keepDailyTotalsMonths (1..120), supplying a UTC cutoff to registered application commands; downtime and slow work coalesce to one current database-time tick, with one outstanding durable tick across replicas. Its generated complete scaffold receives scoped commands, never timers or leases. Failed/unknown ticks stop new admission pending explicit migration. shareOwner explicitly assigns a worker to an API logical owner before sharing owned state; it never shares credentials or merges conflicting owners. setDatabaseAccess declares exact product table operations and named published views for a role; undeclared relations and template implementation tables receive no product grants. A module command derives every module's generation and the ownership it needs in the same step; a target {module} fills an in-process slot such as a Cache reader's loader, Favorites' items, or a Custom module's call to a complete Favorites module (typed add/remove/check/list; in-process only). setRunnableProcesses turns Runnable processes on for export, as Generate project's checkbox does (a design built from modules only). removeTile's alsoRemove names only tiles the person wants removed. setNote records what tiles and settings can't hold (exact numbers, mechanisms, "do it this way") as plain text on the design, a tile, a module, a link or an action; write one when the person says such a thing, never to get past a refusal. answerQuestion answers one of listQuestions by its key, or marks it as not applying with the reason: answer with what the person says, or with a choice when the person asks you to decide (then say what you chose); a complete answer says what the question's completeAnswer asks for. The batch is all or nothing: a refusal names each command to fix, what is wrong and the shape it takes, and nothing is kept. Accepted changes in a turn commit once, as one Undo step; the result lists renamed IDs and an automatic review of what is left.`,
   applyPattern:
     "Apply one curated pattern from listStudioPatterns as one validated batch: pattern {id, ...its arguments}; preview: true shows what it would leave without keeping it. A tile argument reuses an existing tile named so (by ID or name), or names a new one; give the names the person uses, since the defaults are neutral placeholders. Every step is a command the mouse could send, checked with the same builder; one refused step refuses the whole pattern and nothing changes. The result lists the tiles and modules added and an automatic review of what is left.",
   validateDesign:
@@ -485,6 +501,7 @@ function designSummary(
         };
       }),
     ...(statuses.size && { moduleStatuses: counts }),
+    questions: questionCounts(design),
     accessNote:
       "access on a link into a store is inferred from the store's owner (the owner writes, others read); declaredAccess is an explicit grant. Neither proves runtime access.",
     /** Runnable processes (`setRunnableProcesses`). */
@@ -499,6 +516,37 @@ function designSummary(
       : {}),
     availability:
       "Only editableSettings are normal controls. Other source settings are preserved intent; exact-output runtime verification remains separate.",
+  };
+}
+
+/** How many of the design's questions are open, answered and marked as not applying. */
+function questionCounts(design: DesignDocument) {
+  const all = designQuestions(design);
+  const count = (state: DesignQuestion["state"]) =>
+    all.filter((item) => item.state === state).length;
+  return {
+    open: count("open"),
+    answered: count("answered"),
+    doesNotApply: count("does-not-apply"),
+  };
+}
+
+/** One question for chat: where it is shown, what it asks and its state and answer. */
+function questionSummary(item: DesignQuestion) {
+  return {
+    key: item.key,
+    on: questionPlaceKey(item.place),
+    about: item.about.map((piece) => piece.name),
+    ask: item.ask,
+    why: item.why,
+    completeAnswer: item.completeAnswer,
+    ...(item.choices.length && { choices: item.choices }),
+    ...(item.known.length && { settingsSay: item.known }),
+    ...(item.concerns.length && { concerns: item.concerns.map((piece) => piece.name) }),
+    state: item.state,
+    ...(item.answeredBySettings && { answeredBySettings: true }),
+    ...(item.answer && { answer: item.answer }),
+    ...(item.doesNotApply && { doesNotApply: item.doesNotApply }),
   };
 }
 
@@ -657,6 +705,19 @@ export class Workspace {
           ...designSummary(this.working, validateDesign(this.working), this.installed),
           baseRevision: this.base.revision,
         };
+      case "listQuestions": {
+        const { state, on } = parsed.data as z.infer<typeof schemas.listQuestions>;
+        const all = designQuestions(this.working);
+        const shown = questionsInOrder(all).filter(
+          (item) =>
+            (!state || item.state === state) && (!on || questionPlaceKey(item.place) === on),
+        );
+        this.log(tool, true, `Listed ${shown.length} of the design's ${all.length} questions`);
+        return {
+          ...questionCounts(this.working),
+          questions: shown.map(questionSummary),
+        };
+      }
       case "listStudioPatterns":
         this.log(tool, true, "Listed the curated patterns and reviewed guidance");
         return {

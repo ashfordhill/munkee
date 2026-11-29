@@ -21,6 +21,9 @@ import {
   noteTargetSchema,
   noteTextSchema,
   productAccessSchema,
+  questionAnswerTextSchema,
+  questionKeySchema,
+  questionReasonTextSchema,
   type StudioCommand,
   type StudioComponent,
   type StudioKind,
@@ -172,6 +175,16 @@ const advertised = {
     ),
     note: noteTextSchema.describe("Plain text with line breaks; empty removes the note"),
   }),
+  answerQuestion: z.strictObject({
+    type: z.literal("answerQuestion"),
+    key: questionKeySchema.describe("The question's key, from listQuestions"),
+    answer: questionAnswerTextSchema
+      .optional()
+      .describe("The answer, plain text with line breaks; empty removes it"),
+    doesNotApply: questionReasonTextSchema
+      .optional()
+      .describe("Why the question does not apply here; empty says it applies"),
+  }),
 };
 export type ChatCommandType = keyof typeof advertised;
 export const chatCommandTypes = Object.keys(advertised) as ChatCommandType[];
@@ -267,6 +280,8 @@ export const chatCommandShapes: Record<ChatCommandType, string> = {
   setRunnableProcesses: "setRunnableProcesses {on: true|false}",
   setNote:
     'setNote {on: "design" or {tile} or {module} or {link: connection or entry id} or {action: lane}, note}: plain text kept as written, line breaks included; "" removes it',
+  answerQuestion:
+    'answerQuestion {key, answer?, doesNotApply?}: the key from listQuestions; answer is plain text ("" removes it); doesNotApply is the reason the question does not apply here ("" takes the mark back); give one or both',
 };
 
 /** Command names a model reaches for, and the command that does it. */
@@ -321,6 +336,12 @@ const insteadOf: Record<string, string> = {
   setModuleNote: "setNote",
   setLinkNote: "setNote",
   setDesignNote: "setNote",
+  answer: "answerQuestion",
+  answerQuestions: "answerQuestion",
+  setAnswer: "answerQuestion",
+  questionAnswer: "answerQuestion",
+  markQuestion: "answerQuestion",
+  dismissQuestion: "answerQuestion",
 };
 /** Studio commands chat never sends, with why. */
 const refusedTypes: Record<string, string> = {

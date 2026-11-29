@@ -216,6 +216,7 @@ describe("studio chat tools", () => {
       "listStudioPatterns",
       "describeStudioPattern",
       "getDesign",
+      "listQuestions",
       "applyStudioCommands",
       "applyPattern",
       "validateDesign",
@@ -1047,6 +1048,74 @@ describe("studio chat tools", () => {
       }),
     ).toMatchObject({ ok: false, error: expect.stringContaining('There is no tile "nowhere".') });
     expect(description("applyStudioCommands")).toContain("setNote {on:");
+  });
+
+  it("lists the design's questions and answers them with answerQuestion", () => {
+    const workspace = new Workspace({ ...emptyDesign(), revision: 2 });
+    expect(
+      run(workspace, "applyStudioCommands", {
+        commands: [
+          {
+            type: "addTile",
+            from: { lane: "upload" },
+            tile: { id: "orders", name: "Orders", kind: "service" },
+            system: { name: "Shop" },
+          },
+          {
+            type: "addTile",
+            from: { tile: "orders" },
+            tile: { id: "payments", name: "Payments", kind: "external-api" },
+            linkId: "orders-payments",
+          },
+        ],
+      }),
+    ).toMatchObject({ ok: true });
+    const listed = run(workspace, "listQuestions");
+    expect(listed).toMatchObject({ open: listed.questions.length, answered: 0, doesNotApply: 0 });
+    const call = listed.questions.find(
+      (item: { key: string }) => item.key === "outside-call@orders+payments",
+    );
+    expect(call).toMatchObject({
+      on: "link:orders-payments",
+      about: ["Orders", "Payments"],
+      state: "open",
+      ask: expect.stringContaining("How long does Orders wait for Payments"),
+      choices: expect.arrayContaining([
+        expect.objectContaining({ choice: "It fails in a way that can be tried again" }),
+      ]),
+    });
+    expect(run(workspace, "getDesign").questions).toEqual({
+      open: listed.questions.length,
+      answered: 0,
+      doesNotApply: 0,
+    });
+    expect(
+      run(workspace, "applyStudioCommands", {
+        commands: [
+          { type: "answerQuestion", key: "outside-call@orders+payments", answer: "800 ms; fails." },
+          { type: "answerQuestion", key: "dead-copy", doesNotApply: "One copy of Orders runs." },
+        ],
+      }),
+    ).toMatchObject({ ok: true });
+    const after = run(workspace, "listQuestions", { on: "link:orders-payments" });
+    expect(after.questions.map((item: { key: string; state: string }) => item.state)).toEqual([
+      "open",
+      "answered",
+    ]);
+    expect(run(workspace, "listQuestions", { state: "does-not-apply" }).questions).toEqual([
+      expect.objectContaining({ key: "dead-copy", doesNotApply: "One copy of Orders runs." }),
+    ]);
+    expect(
+      run(workspace, "applyStudioCommands", {
+        commands: [{ type: "answerQuestion", key: "page-size@orders", answer: "50" }],
+      }),
+    ).toMatchObject({ ok: false, error: expect.stringContaining("raises no question") });
+    expect(
+      run(workspace, "applyStudioCommands", {
+        commands: [{ type: "setAnswer", key: "dead-copy", answer: "x" }],
+      }),
+    ).toMatchObject({ ok: false, error: expect.stringContaining("use answerQuestion") });
+    expect(description("applyStudioCommands")).toContain("answerQuestion {key");
   });
 
   it("refuses a new tile of a legacy kind in plain words, as the link fan never offers one", () => {
