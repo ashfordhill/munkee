@@ -71,3 +71,8 @@ Created the private `ashfordhill/munkee` repository as `origin` for `master`. Th
 the owner's pending README edits and the files in `.docs/`. `pnpm check` (667 unit tests),
 `pnpm test:e2e` (84 browser tests) and `pnpm --filter @munkee/web build` passed. All ten local
 README link targets exist.
+
+## 2026-11-29 Default branch renamed to main
+
+Renamed `master` to `main` on GitHub and in the local checkout. `git remote set-head origin -a`
+confirmed GitHub's default is `main`, and `git status -sb` showed the checkout tracking `origin/main`.
