@@ -13,6 +13,7 @@ import {
 } from "./generation-catalog.ts";
 import type { GenerationCallableContract } from "./generation-support.ts";
 import { idSchema } from "./ids.ts";
+import { noteSchema } from "./note.ts";
 import type { StudioKind } from "./studio-model.ts";
 
 export const studioComponentLimits = {
@@ -374,6 +375,8 @@ export const studioComponentSchema = z.strictObject({
   name: componentName,
   description: componentDescription.optional(),
   settings: studioComponentSettingsSchema,
+  /** The designer's note on this module (`note.ts`). */
+  note: noteSchema.optional(),
 });
 export type StudioComponent = z.infer<typeof studioComponentSchema>;
 

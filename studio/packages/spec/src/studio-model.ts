@@ -1,6 +1,7 @@
 /** Finite, design-only studio settings. Defaults are creation inputs, never read migrations. */
 import { z } from "zod";
 import { idSchema, versionSchema } from "./ids.ts";
+import { noteSchema } from "./note.ts";
 import { relationshipInteractionSchema } from "./relationship-display.ts";
 import {
   studioComponentConnectionSchema,
@@ -609,6 +610,8 @@ export const studioElementBindingSchema = z
     definition: definitionRefSchema,
     settings: z.preprocess(normalizeStoredStudioSettings, studioSettingsSchema),
     owner: studioOwnerSchema.optional(),
+    /** The designer's note on this tile (`note.ts`). */
+    note: noteSchema.optional(),
   })
   .superRefine((value, ctx) => {
     if (studioDefinitionStatus(value.definition, value.settings.kind) === "kind-mismatch")
@@ -641,6 +644,8 @@ export type StudioPackage = z.infer<typeof studioPackageSchema>;
 export const studioConnectionBindingSchema = z.strictObject({
   connection: idSchema,
   settings: studioConnectionSettingsSchema,
+  /** The designer's note on this link (`note.ts`). */
+  note: noteSchema.optional(),
 });
 export type StudioConnectionBinding = z.infer<typeof studioConnectionBindingSchema>;
 /** The actor's two lanes: download (receive, view, consume) above, upload (create, post) below. */
@@ -657,6 +662,8 @@ export const studioEntrySchema = z.strictObject({
   id: idSchema,
   lane: z.preprocess((lane) => (lane === "both" ? "download" : lane), studioLaneSchema),
   element: idSchema,
+  /** The designer's note on this entry (`note.ts`). */
+  note: noteSchema.optional(),
 });
 export type StudioEntry = z.infer<typeof studioEntrySchema>;
 /**
@@ -672,6 +679,8 @@ export const studioLaneActionNameSchema = z
 export const studioLaneActionSchema = z.strictObject({
   lane: studioLaneSchema,
   name: studioLaneActionNameSchema,
+  /** The designer's note on this action (`note.ts`). */
+  note: noteSchema.optional(),
 });
 export type StudioLaneAction = z.infer<typeof studioLaneActionSchema>;
 /** Each lane's action name when none is given: the user consumes (download) or produces (upload). */

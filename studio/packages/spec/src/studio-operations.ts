@@ -8,6 +8,7 @@ import { designGeneration } from "./generation.ts";
 import { generationRuntime } from "./generation-catalog.ts";
 import { idSchema } from "./ids.ts";
 import { deriveModuleGeneration, hasModuleSelections } from "./module-generation.ts";
+import { noteFromText, noteTextSchema } from "./note.ts";
 import { sameContractRef } from "./operation-records.ts";
 import {
   type OperationBatchInput,
@@ -38,6 +39,7 @@ import {
   type StudioModel,
   studioAccessSchema,
   studioActionSchema,
+  studioActions,
   studioConnectionSettingsSchema,
   studioInteractionSchema,
   studioLimits,
@@ -51,6 +53,7 @@ import {
   newModuleIdentity,
   studioComponentTargetKind,
 } from "./studio-modules.ts";
+import { type NoteTarget, noteHolder, noteTargetSchema } from "./studio-notes.ts";
 import { idsPinned, planRename, rekeyDesign, rekeyLeftovers } from "./studio-rekey.ts";
 
 const studioName = z.string().trim().min(1).max(studioLimits.name);
@@ -192,6 +195,11 @@ export const studioCommandSchema = z.discriminatedUnion("type", [
    * `generation.processes: true`, off removes it. Only a design built from modules can turn it on.
    */
   z.strictObject({ type: z.literal("setRunnableProcesses"), on: z.boolean() }),
+  /**
+   * The designer's note on the design, a tile, a module, a link (a connection or a lane entry) or
+   * a lane's action: plain text kept as written, line breaks and all. Blank text removes it.
+   */
+  z.strictObject({ type: z.literal("setNote"), on: noteTargetSchema, note: noteTextSchema }),
 ]);
 export type StudioCommand = z.infer<typeof studioCommandSchema>;
 /** The module authoring commands (contract section 5), part of `studioCommandSchema`. */
@@ -200,6 +208,41 @@ export type ModuleCommand = Extract<
   { type: "addModule" | "connectModule" | "disconnectModule" | "removeModule" }
 >;
 export type ConnectModuleCommand = Extract<StudioCommand, { type: "connectModule" }>;
+
+/**
+ * `setNote`: the design's note is one system update; any other piece's is a studio update. The
+ * note is stored as `noteFromText` gives it, and a blank one is removed. Setting the note a piece
+ * already has is refused as no change, so Undo never gets an empty step.
+ */
+function noteBatch(design: DesignDocument, target: NoteTarget, text: string) {
+  const note = noteFromText(text);
+  const same = () => {
+    throw new Error(note ? "The note already reads that way." : "There is no note to remove.");
+  };
+  if (target === "design") {
+    const system = design.architecture?.system;
+    if (!system)
+      throw new Error(
+        "This design has no system yet. Name it first with editSystem, then set its note.",
+      );
+    if (system.note === note) same();
+    return operationBatchSchema.parse({
+      baseRevision: design.revision,
+      ops: [{ op: "updateArchitectureSystem", note: note ?? null }],
+    });
+  }
+  const studio = structuredClone(design.architecture?.studio);
+  if (studio && "action" in target) studio.actions = studioActions(studio);
+  const holder = noteHolder(design, studio, target);
+  if (typeof holder === "string") throw new Error(holder);
+  if (holder.note === note) same();
+  if (note) holder.note = note;
+  else delete holder.note;
+  return operationBatchSchema.parse({
+    baseRevision: design.revision,
+    ops: [{ op: "setStudio", studio }],
+  });
+}
 
 /**
  * No I/O and no cached architecture replacement. Toolbar and assistant callers submit this exact
@@ -218,6 +261,7 @@ export function buildStudioCommand(
       ops: databaseAuthoring(design, input),
     });
   if (input.type === "setRunnableProcesses") return runnableProcessesBatch(design, input.on);
+  if (input.type === "setNote") return noteBatch(design, input.on, input.note);
   if (input.type === "editSystem") {
     if (draft.architecture)
       return operationBatchSchema.parse({

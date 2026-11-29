@@ -17,6 +17,8 @@ import {
   newLinkId,
   newNamedTileId,
   normalSettingFields,
+  noteTargetSchema,
+  noteTextSchema,
   productAccessSchema,
   type StudioCommand,
   type StudioComponent,
@@ -159,6 +161,13 @@ const advertised = {
     database: id,
     product: productAccessSchema,
   }),
+  setNote: z.strictObject({
+    type: z.literal("setNote"),
+    on: noteTargetSchema.describe(
+      'The piece: "design", {tile}, {module}, {link: connection or entry id} or {action: lane}',
+    ),
+    note: noteTextSchema.describe("Plain text with line breaks; empty removes the note"),
+  }),
 };
 export type ChatCommandType = keyof typeof advertised;
 export const chatCommandTypes = Object.keys(advertised) as ChatCommandType[];
@@ -252,6 +261,8 @@ export const chatCommandShapes: Record<ChatCommandType, string> = {
   setDatabaseAccess:
     "setDatabaseAccess {role, database, product: {tables: [{name, operations: [SELECT|INSERT|UPDATE|DELETE]}], views: [named published view]}}; exact access only, template tables excluded",
   setRunnableProcesses: "setRunnableProcesses {on: true|false}",
+  setNote:
+    'setNote {on: "design" or {tile} or {module} or {link: connection or entry id} or {action: lane}, note}: plain text kept as written, line breaks included; "" removes it',
 };
 
 /** Command names a model reaches for, and the command that does it. */
@@ -296,6 +307,16 @@ const insteadOf: Record<string, string> = {
   enableRunnableProcesses: "setRunnableProcesses",
   setProcesses: "setRunnableProcesses",
   runnableProcesses: "setRunnableProcesses",
+  note: "setNote",
+  addNote: "setNote",
+  editNote: "setNote",
+  updateNote: "setNote",
+  removeNote: "setNote",
+  deleteNote: "setNote",
+  setTileNote: "setNote",
+  setModuleNote: "setNote",
+  setLinkNote: "setNote",
+  setDesignNote: "setNote",
 };
 /** Studio commands chat never sends, with why. */
 const refusedTypes: Record<string, string> = {

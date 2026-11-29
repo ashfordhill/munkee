@@ -98,6 +98,7 @@ test("module cards open a module page; Back, other selections, Remove and Undo r
       "Back to Transcoder",
       "Name",
       "Description",
+      "Note",
       "Remove module",
     ]);
     await expect(inspector.getByRole("button", { name: /Unlink|→|←/ })).toHaveCount(0);

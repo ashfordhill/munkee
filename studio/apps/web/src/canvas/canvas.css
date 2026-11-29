@@ -1294,7 +1294,8 @@
    is the message. Warnings never block an edit. */
 .lane-tile,
 .lane-action,
-.lane-container {
+.lane-container,
+.lane-actor {
   position: relative;
 }
 .lane-warning-mark {
@@ -1310,6 +1311,36 @@
   background: var(--warn);
   color: var(--on-warn);
   box-shadow: 0 0 0 2px var(--board-tile);
+}
+
+/* A designer's note (`NoteMark`): a small ink-coloured mark in the top-right corner, left of a
+   warning mark when there is one; inline after a module's name on its row. */
+.lane-note-mark {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--board-ink);
+  color: var(--board-tile);
+  box-shadow: 0 0 0 2px var(--board-tile);
+}
+.lane-warning-mark + .lane-note-mark {
+  right: 36px;
+}
+.lane-note-mark[data-inline] {
+  position: static;
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+/* On a module card, right after its name. */
+.lane-module-top .lane-note-mark {
+  margin-right: auto;
 }
 
 /* The inspector's list of warnings: the orange of the mark on the orange family's solid --sfam

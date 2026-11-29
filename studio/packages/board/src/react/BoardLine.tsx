@@ -57,6 +57,8 @@ export type BoardLineData = {
   /** Accessible name of the line and its chip; never drawn. */
   label?: string;
   chip?: ReactNode;
+  /** A mark at its middle, outside the layout (`LineSpec.mark`). */
+  mark?: ReactNode;
   bridges?: Point[][];
   wire?: WireTone;
   /** The pointer is over another tile or end: this wire fades. */
@@ -113,6 +115,20 @@ export function BoardLine({
       >
         {data.chip}
       </button>
+    </EdgeLabelRenderer>
+  ) : null;
+
+  // Beside a chip the mark sits at the chip's corner; otherwise at the line's middle.
+  const markAt = rect ? { x: rect.x + rect.w, y: rect.y } : mid;
+  const markNode = data?.mark ? (
+    <EdgeLabelRenderer>
+      <span
+        className="board-line-mark"
+        data-selected={selected || undefined}
+        style={{ transform: `translate(-50%, -50%) translate(${markAt.x}px, ${markAt.y}px)` }}
+      >
+        {data.mark}
+      </span>
     </EdgeLabelRenderer>
   ) : null;
 
@@ -177,6 +193,7 @@ export function BoardLine({
           style={{ stroke: "transparent", strokeWidth: WIRE_EDGE_WIDTH }}
         />
         {chipNode}
+        {markNode}
       </>
     );
   }
@@ -231,6 +248,7 @@ export function BoardLine({
         />
       ) : null}
       {chipNode}
+      {markNode}
     </>
   );
 }

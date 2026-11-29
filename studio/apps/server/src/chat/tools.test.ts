@@ -962,6 +962,63 @@ describe("studio chat tools", () => {
     });
   });
 
+  it("writes notes on the design, a tile, a module, a link and an action, and reads them back", () => {
+    const workspace = new Workspace({ ...emptyDesign(), revision: 2 });
+    const tileNote = "Idempotency key on every POST.\nKeep keys for 24 hours.";
+    const result = run(workspace, "applyStudioCommands", {
+      commands: [
+        {
+          type: "addTile",
+          from: { lane: "upload" },
+          tile: { id: "orders", name: "Orders", kind: "service" },
+          system: { name: "Shop" },
+        },
+        {
+          type: "addTile",
+          from: { tile: "orders" },
+          tile: { id: "store", name: "Store", kind: "database" },
+          linkId: "orders-store",
+        },
+        { type: "addModule", host: "orders", kind: "data-access", id: "orders-data" },
+        { type: "setNote", on: "design", note: "2,000 orders a minute at peak." },
+        { type: "setNote", on: { tile: "orders" }, note: tileNote },
+        { type: "setNote", on: { module: "orders-data" }, note: "One transaction per order." },
+        { type: "setNote", on: { link: "orders-store" }, note: "Pool of 20." },
+        { type: "setNote", on: { action: "upload" }, note: "A customer checks out." },
+      ],
+    });
+    expect(result).toMatchObject({ ok: true });
+    const design = run(workspace, "getDesign");
+    expect(design.system).toMatchObject({ name: "Shop", note: "2,000 orders a minute at peak." });
+    expect(design.actions[0]).toMatchObject({ lane: "upload", note: "A customer checks out." });
+    const orders = design.tiles.find((tile: { id: string }) => tile.id === "orders");
+    expect(orders).toMatchObject({
+      note: tileNote,
+      links: [{ id: "orders-store", note: "Pool of 20." }],
+      modules: [{ id: "orders-data", note: "One transaction per order." }],
+    });
+    // An empty note removes it; a missing piece is refused in plain words.
+    expect(
+      run(workspace, "applyStudioCommands", {
+        commands: [{ type: "setNote", on: { tile: "orders" }, note: "" }],
+      }),
+    ).toMatchObject({ ok: true });
+    expect(
+      run(workspace, "getDesign").tiles.find((tile: { id: string }) => tile.id === "orders"),
+    ).not.toHaveProperty("note");
+    expect(
+      run(workspace, "applyStudioCommands", {
+        commands: [{ type: "addNote", on: { tile: "orders" }, note: "x" }],
+      }),
+    ).toMatchObject({ ok: false, error: expect.stringContaining("use setNote") });
+    expect(
+      run(workspace, "applyStudioCommands", {
+        commands: [{ type: "setNote", on: { tile: "nowhere" }, note: "x" }],
+      }),
+    ).toMatchObject({ ok: false, error: expect.stringContaining('There is no tile "nowhere".') });
+    expect(description("applyStudioCommands")).toContain("setNote {on:");
+  });
+
   it("refuses a new tile of a legacy kind in plain words, as the link fan never offers one", () => {
     const workspace = new Workspace(tinyurl());
     const add = (kind: string) =>

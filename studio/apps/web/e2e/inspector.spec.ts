@@ -45,7 +45,13 @@ test("a tile is one page: Name, Description and Modules autosave, grow and undo"
   await expect(name).toHaveValue("Redirect service");
   await expect(inspector.getByText("Redirect service", { exact: true })).toHaveCount(0);
   await expect(inspector.getByText(/^(Purpose|Goal)$/)).toHaveCount(0);
-  expect(await outline(inspector)).toEqual(["Name", "Description", "Connections", "Modules"]);
+  expect(await outline(inspector)).toEqual([
+    "Name",
+    "Description",
+    "Note",
+    "Connections",
+    "Modules",
+  ]);
   await expect(
     inspector.getByRole("list", { name: "Connections", exact: true }).getByRole("button"),
   ).toHaveCount(4);
@@ -86,9 +92,9 @@ test("a tile is one page: Name, Description and Modules autosave, grow and undo"
   await expect(tile(page, "Redirect service")).toBeVisible();
   await expect(name).toHaveValue("Redirect service");
 
-  // A tile with neither options nor modules is its header, Description and Connections.
+  // A tile with neither options nor modules is its header, Description, Note and Connections.
   await tile(page, "URL cache").click();
-  expect(await outline(inspector)).toEqual(["Name", "Description", "Connections"]);
+  expect(await outline(inspector)).toEqual(["Name", "Description", "Note", "Connections"]);
 });
 
 test("the system page: Name, Description, then warnings; an action lists its lines", async ({
@@ -118,7 +124,7 @@ test("the system page: Name, Description, then warnings; an action lists its lin
   await expect(inspector.getByLabel("Name", { exact: true })).toHaveValue("TinyURL");
   await expect(inspector.locator(".lane-inspector-kind")).toHaveText("System");
   await expect(inspector.getByText(/^(Purpose|Goal)$/)).toHaveCount(0);
-  await expect.poll(() => outline(inspector)).toEqual(["Name", "Description", "Warnings"]);
+  await expect.poll(() => outline(inspector)).toEqual(["Name", "Description", "Note", "Warnings"]);
   await inspector.getByRole("button", { name: "Analytics store", exact: true }).click();
   await expect(tile(page, "Analytics store")).toHaveClass(/selected/);
   await page.getByRole("button", { name: "Undo", exact: true }).click();

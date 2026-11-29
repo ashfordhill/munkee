@@ -20,17 +20,7 @@ import {
   studioProviderChoices,
   validateStudio,
 } from "@munkee/spec";
-import {
-  type ComponentProps,
-  type ReactNode,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { type ReactNode, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import {
   type DraftSpec,
   type DraftValues,
@@ -44,6 +34,7 @@ import {
   componentSpec,
   deadLetterChoices,
 } from "./component-drafts.ts";
+import { DescriptionBox } from "./DescriptionBox.tsx";
 import {
   draftSettings,
   type InspectorTarget,
@@ -52,6 +43,7 @@ import {
   ownerChoices,
 } from "./inspector-drafts.ts";
 import { moduleStatusLine } from "./module-status.ts";
+import { NoteField } from "./NoteField.tsx";
 import { StudioIcon } from "./StudioIcon.tsx";
 
 const canonical = studioDefinitions.service.fields.filter((field) => field.control === "text");
@@ -91,28 +83,6 @@ type Choice = { value: string; label: string };
  * fields verbatim, and this view must not change chat tool text.
  */
 const descriptions = new Set(["element.description", "component.description"]);
-
-/**
- * The description box: 6 rows, growing with its text to half the rail's height, then scrolling.
- * Dragging its corner sets the height by hand, and the box stops growing until it is reopened.
- */
-function DescriptionBox({ value, ...props }: ComponentProps<"textarea"> & { value: string }) {
-  const box = useRef<HTMLTextAreaElement>(null);
-  const fitted = useRef<string>(undefined);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: refit whenever the text changes
-  useLayoutEffect(() => {
-    const element = box.current;
-    if (!element || (fitted.current !== undefined && element.style.height !== fitted.current))
-      return;
-    element.style.height = "";
-    const rows = element.offsetHeight;
-    const border = element.offsetHeight - element.clientHeight;
-    const rail = element.closest(".studio-rail")?.clientHeight ?? Number.POSITIVE_INFINITY;
-    element.style.height = `${Math.max(rows, Math.min(element.scrollHeight + border, rail / 2))}px`;
-    fitted.current = element.style.height;
-  }, [value]);
-  return <textarea ref={box} rows={6} value={value} {...props} />;
-}
 
 /** One autosaving control. Text/integer edits debounce; selects commit through `onSelect`. */
 function DraftField({
@@ -378,6 +348,12 @@ function ComponentDraftForm({
         ) : null}
       </header>
       {description ? draftField(description) : null}
+      <NoteField
+        projectId={spec.projectId}
+        target={{ module: id }}
+        design={design}
+        label={component.name}
+      />
       {issuer ? (
         <p className="studio-field-help">
           {issuer.name} identifies this service on internal calls.
@@ -616,6 +592,12 @@ function TargetForm({
         {ref.kind === "element" ? warnings : null}
       </header>
       {description ? draftField(description) : null}
+      <NoteField
+        projectId={spec.projectId}
+        target={ref.kind === "system" ? "design" : { tile: ref.id }}
+        design={design}
+        label={spec.label}
+      />
       {ref.kind === "system" ? warnings : null}
       {options.length ? (
         <section aria-labelledby={`${idPrefix}-options`}>

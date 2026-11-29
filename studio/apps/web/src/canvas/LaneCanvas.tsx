@@ -49,6 +49,7 @@ import {
   type LaneGraph,
   laneActionName,
   moduleKinds,
+  notedPieces,
   studioKindLabel,
   studioWarnings,
 } from "@munkee/spec";
@@ -59,6 +60,7 @@ import { layoutEngine } from "./elk.ts";
 import { LineLegend } from "./LineLegend.tsx";
 import { laneLayoutInput } from "./laneLayout.ts";
 import { BoardModuleAdding, type ModuleAdding } from "./ModuleMenu.tsx";
+import { NoteMark } from "./NoteMark.tsx";
 import { canonicalLine, drawnSelection, type WorkspaceSelection } from "./selection.ts";
 import { ActionTile } from "./tiles/ActionTile.tsx";
 import { ACTOR_NAME, ActorTile } from "./tiles/ActorTile.tsx";
@@ -131,7 +133,10 @@ export function LaneCanvas({
   adding?: ModuleAdding;
   ref?: Ref<BoardHandle>;
 }) {
-  const { tiles, lines, warnings, kindLabel, wire, slot } = useMemo(() => {
+  const { tiles, lines, warnings, kindLabel, wire, slot, notes } = useMemo(() => {
+    const notes = notedPieces(design);
+    const lineMark = (id: string) =>
+      notes.links.has(id) ? { mark: <NoteMark noted inline /> } : {};
     const name = (id: string) => laneNodeName(design, graph, id);
     // A tile's colour slot; the user and the actions have none and are slate.
     const laneNodes = new Set(
@@ -166,7 +171,7 @@ export function LaneCanvas({
             ...dot(node.id),
             shape: "rect",
             label: ACTOR_NAME,
-            content: <ActorTile />,
+            content: <ActorTile noted={notes.design} />,
           }
         : node.action
           ? {
@@ -180,6 +185,7 @@ export function LaneCanvas({
                   lane={node.action}
                   name={name(node.id)}
                   warnings={warnings.get(node.id)}
+                  noted={notes.actions.has(node.action)}
                 />
               ),
             }
@@ -197,6 +203,7 @@ export function LaneCanvas({
                   label={kindLabel(node.id)}
                   host={moduleKinds(design, node.id).length > 0}
                   warnings={warnings.get(node.id)}
+                  noted={notes.tiles.has(node.id)}
                 />
               ),
             },
@@ -211,8 +218,9 @@ export function LaneCanvas({
       label: `${name(edge.source)} to ${name(edge.target)}`,
       detail: design.connections.find((item) => item.id === edge.id)?.planned.label,
       ...(input.lines[i]?.band !== undefined && { band: input.lines[i]?.band }),
+      ...lineMark(edge.id),
     }));
-    return { tiles, lines, warnings, kindLabel, wire, slot };
+    return { tiles, lines, warnings, kindLabel, wire, slot, notes };
   }, [design, graph, wires]);
 
   // The Detailed view: containers in place of module hosts, and the projection's lines.
@@ -242,6 +250,8 @@ export function LaneCanvas({
             loaders={container.loaders}
             addable={container.addable}
             warnings={warnings.get(tile.id)}
+            noted={notes.tiles.has(tile.id)}
+            notedModules={notes.modules}
           />
         ),
       };
@@ -257,9 +267,14 @@ export function LaneCanvas({
       },
       group: line.connection,
       detail: design.connections.find((item) => item.id === line.connection)?.planned.label,
+      // One mark per relationship: on its first drawn line.
+      ...(notes.links.has(line.connection) &&
+        projection.lines.find((other) => other.connection === line.connection) === line && {
+          mark: <NoteMark noted inline />,
+        }),
     }));
     return { projection, tiles: detailedTiles, lines: detailedLines };
-  }, [view, design, graph, tiles, warnings, kindLabel, wire, slot]);
+  }, [view, design, graph, tiles, warnings, kindLabel, wire, slot, notes]);
 
   // The drawn line last clicked, so it (not its first sibling) shows as the selected line.
   const [clicked, setClicked] = useState<string>();

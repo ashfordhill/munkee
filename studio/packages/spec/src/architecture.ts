@@ -4,6 +4,7 @@ import { isExternalResponsibility, systemChoicesSchema } from "./architecture-ch
 import type { DesignDocument } from "./design.ts";
 import { type Finding, finding } from "./findings.ts";
 import { idSchema } from "./ids.ts";
+import { noteSchema } from "./note.ts";
 import { studioModelSchema } from "./studio-model.ts";
 import { validateStudio } from "./studio-validation.ts";
 
@@ -29,6 +30,8 @@ export const architectureSchema = z.strictObject({
   system: z.strictObject({
     name: z.string().trim().min(1).max(120),
     description,
+    /** The designer's note on the design as a whole (`note.ts`). */
+    note: noteSchema.optional(),
     ...systemChoicesSchema.shape,
   }),
   nodes: z.array(architectureNodeSchema).max(50).default([]),

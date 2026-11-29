@@ -42,7 +42,7 @@ test("a historical preset design autosaves its useful TTL and pool controls thro
     await ready(page);
     expect(await values()).toEqual({ ttl: 420, mirror: 420 });
     await tile(page, "Watch API").click();
-    // One page in the sketch's order: Name, Description, Options, Connections, then Modules.
+    // One page in the sketch's order: Name, Description, Note, Options, Connections, then Modules.
     expect(
       await inspector
         .locator("form label, form h3")
@@ -50,13 +50,14 @@ test("a historical preset design autosaves its useful TTL and pool controls thro
     ).toEqual([
       "Name",
       "Description",
+      "Note",
       "Options",
       "Request timeout (milliseconds)",
       "Concurrency limit (requests)",
       "Connections",
       "Modules",
     ]);
-    // A module's card opens its own page: Back, Name, Description, Options, then Remove module.
+    // A module's card opens its own page: Back, Name, Description, Note, Options, then Remove module.
     await inspector.getByRole("button", { name: "Open Details reader", exact: true }).click();
     await expect(inspector.getByRole("tablist")).toHaveCount(0);
     expect(
@@ -67,6 +68,7 @@ test("a historical preset design autosaves its useful TTL and pool controls thro
       "Watch API",
       "Name",
       "Description",
+      "Note",
       "Options",
       "Pool size (connections)",
       "Statement timeout (milliseconds)",

@@ -4,6 +4,7 @@ import { connectionSchema, elementSchema, plannedConnectionSchema } from "./desi
 import { designScopeSchema } from "./design-scope.ts";
 import { generationSchema } from "./generation.ts";
 import { idSchema } from "./ids.ts";
+import { noteSchema } from "./note.ts";
 import { operationContractsSchema } from "./operation-contracts.ts";
 import { ownershipSchema } from "./ownership.ts";
 import { studioModelSchema } from "./studio-model.ts";
@@ -25,6 +26,8 @@ export const operationSchema = z.discriminatedUnion("op", [
     op: z.literal("updateArchitectureSystem"),
     name: architectureSchema.shape.system.shape.name.optional(),
     description: architectureSchema.shape.system.shape.description.optional(),
+    /** The design's note; null removes it. */
+    note: noteSchema.nullable().optional(),
   }),
   /** Replaces only studio intent; the C1 context is retained. */
   z.strictObject({ op: z.literal("setStudio"), studio: studioModelSchema.nullable() }),

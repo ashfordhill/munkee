@@ -136,6 +136,13 @@
   pointer-events: all;
 }
 
+/* A line's mark (`LineSpec.mark`), centred on the line; the line under it takes the clicks. */
+.board-line-mark {
+  position: absolute;
+  display: flex;
+  pointer-events: none;
+}
+
 .board-chip[data-selected] {
   outline: 2px dashed var(--board-line);
   outline-offset: 1px;

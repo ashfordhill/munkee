@@ -205,6 +205,8 @@ function applyOne(design: DesignDocument, op: Operation, index: number): void {
       if (!design.architecture) throw needsArchitecture("updating its text");
       if (op.name !== undefined) design.architecture.system.name = op.name;
       if (op.description !== undefined) design.architecture.system.description = op.description;
+      if (op.note === null) delete design.architecture.system.note;
+      else if (op.note !== undefined) design.architecture.system.note = op.note;
       return;
     }
     case "setStudio": {

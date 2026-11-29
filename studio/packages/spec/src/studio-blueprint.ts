@@ -65,6 +65,8 @@ const elementBase = {
   definition,
   /** The C1 node (external system) that reuses this element at C1, if any. */
   context: idSchema.optional(),
+  /** The designer's note on this tile: plain text, as written. */
+  note: text.optional(),
 };
 
 const componentTargetKindSchema = z.enum([
@@ -88,6 +90,8 @@ export const blueprintComponentSchema = z.strictObject({
   thirdParty: z.array(text),
   /** Element kinds the settings need a link to before the component is ready. */
   requires: z.array(z.strictObject({ kinds: z.array(componentTargetKindSchema), reason: text })),
+  /** The designer's note on this module: plain text, as written. */
+  note: text.optional(),
 });
 /** One C2 deployable: one future generated service. */
 export const blueprintServiceSchema = z.strictObject({
@@ -140,6 +144,8 @@ export const blueprintConnectionSchema = z.strictObject({
   channelUse: studioChannelUseSchema.optional(),
   timeoutMs: z.int().optional(),
   retry: studioRetrySchema.optional(),
+  /** The designer's note on this link: plain text, as written. */
+  note: text.optional(),
 });
 /** A component's use of a sibling component or, through a traced C2 connection, an element. */
 export const blueprintComponentLinkSchema = z.strictObject({
@@ -154,12 +160,19 @@ export const blueprintComponentLinkSchema = z.strictObject({
   slot: z.literal("workload").optional(),
 });
 /** What the user does in a lane (at most one action per lane): the word on its action tile. */
-export const blueprintActionSchema = z.strictObject({ lane: studioLaneSchema, name: text });
+export const blueprintActionSchema = z.strictObject({
+  lane: studioLaneSchema,
+  name: text,
+  /** The designer's note on this action: plain text, as written. */
+  note: text.optional(),
+});
 /** A tile a lane's action reaches directly: the lane, its action's name and the tile. */
 export const blueprintEntrySchema = z.strictObject({
   lane: studioLaneSchema,
   action: text,
   element: idSchema,
+  /** The designer's note on this entry: plain text, as written. */
+  note: text.optional(),
 });
 export const blueprintOmissionSchema = z.strictObject({
   kind: z.enum(["element", "connection", "component", "component-link", "entry"]),
@@ -170,7 +183,8 @@ export const designBlueprintSchema = z.strictObject({
   blueprint: z.literal(blueprintVersion),
   /** Semantic design revision the blueprint was read from. */
   revision: z.int().nonnegative(),
-  system: z.strictObject({ name: text, description: text }),
+  /** `note`: the designer's note on the design as a whole, plain text as written. */
+  system: z.strictObject({ name: text, description: text, note: text.optional() }),
   /** The user's actions, in lane order (download, then upload). */
   actions: z.array(blueprintActionSchema),
   /** The actions' lane entries, sorted by lane then element. */
@@ -422,6 +436,7 @@ function projectLegacyBlueprint(design: DesignDocument, projectName: string): De
       ...(element.description && { description: element.description }),
       definition: { ...binding.definition, status: status === "known" ? "known" : "unresolved" },
       ...(contextFor.has(element.id) && { context: contextFor.get(element.id) }),
+      ...(binding.note && { note: binding.note }),
     } as const;
     if (applicationKinds.has(settings.kind)) {
       endpointKind.set(element.id, "service");
@@ -485,11 +500,17 @@ function projectLegacyBlueprint(design: DesignDocument, projectName: string): De
         kinds: [...need.kinds],
         reason: need.reason,
       })),
+      ...(item.note && { note: item.note }),
     });
   }
 
   const connectionSettings = new Map(
     (studio?.connections ?? []).map((item) => [item.connection, item.settings]),
+  );
+  const connectionNotes = new Map(
+    (studio?.connections ?? []).flatMap((item) =>
+      item.note ? [[item.connection, item.note] as const] : [],
+    ),
   );
   const connections: DesignBlueprint["connections"] = [];
   for (const connection of byId(design.connections)) {
@@ -515,6 +536,7 @@ function projectLegacyBlueprint(design: DesignDocument, projectName: string): De
       ...(settings?.channelUse && { channelUse: settings.channelUse }),
       ...(settings?.timeoutMs !== undefined && { timeoutMs: settings.timeoutMs }),
       ...(settings?.retry && { retry: { ...settings.retry } }),
+      ...(connectionNotes.has(connection.id) && { note: connectionNotes.get(connection.id) }),
     });
   }
   // C1 integrations with external systems that have no C2 element. People are not generated.
@@ -553,6 +575,7 @@ function projectLegacyBlueprint(design: DesignDocument, projectName: string): De
       lane: entry.lane,
       action: actionName.get(entry.lane) ?? "",
       element: entry.element,
+      ...(entry.note && { note: entry.note }),
     });
   }
   const order = (x: string, y: string) => (x < y ? -1 : x > y ? 1 : 0);
@@ -586,8 +609,13 @@ function projectLegacyBlueprint(design: DesignDocument, projectName: string): De
     system: {
       name: architecture?.system.name ?? projectName,
       description: architecture?.system.description ?? "",
+      ...(architecture?.system.note && { note: architecture.system.note }),
     },
-    actions: actions.map((action) => ({ lane: action.lane, name: action.name })),
+    actions: actions.map((action) => ({
+      lane: action.lane,
+      name: action.name,
+      ...(action.note && { note: action.note }),
+    })),
     entries,
     services,
     resources,

@@ -64,6 +64,7 @@ import { commitAction } from "../studio/actions.ts";
 import { ConnectionForm } from "../studio/ConnectionForm.tsx";
 import { DraftFeedback } from "../studio/DraftFeedback.tsx";
 import { TargetInspector } from "../studio/InspectorForm.tsx";
+import { NoteField } from "../studio/NoteField.tsx";
 import { OperationChanges } from "../studio/OperationChanges.tsx";
 import { type CanvasView, useStudioPreferences } from "../studio/preferences.ts";
 import { StudioIcon } from "../studio/StudioIcon.tsx";
@@ -768,6 +769,12 @@ function Inspector({
           </dd>
         </dl>
         <ConnectionForm projectId={project.id} connection={edge.id} design={design} />
+        <NoteField
+          projectId={project.id}
+          target={{ link: edge.id }}
+          design={design}
+          label={`${name(edge.source)} to ${name(edge.target)}`}
+        />
       </div>
     );
   }
@@ -861,6 +868,12 @@ function ActionInspector({
       </p>
       <WarningList warnings={studioWarnings(design).filter((item) => item.node === node)} />
       <ActionForm projectId={projectId} lane={lane} design={design} />
+      <NoteField
+        projectId={projectId}
+        target={{ action: lane }}
+        design={design}
+        label={name(node)}
+      />
       <dl className="lane-facts">
         <dt>Lane</dt>
         <dd>
@@ -1008,6 +1021,12 @@ function EntrySummary({
         from={edge.source}
         to={edge.target}
         onSelect={onSelect}
+      />
+      <NoteField
+        projectId={projectId}
+        target={{ link: edge.id }}
+        design={design}
+        label={`${name(edge.source)} to ${name(edge.target)}`}
       />
     </div>
   );

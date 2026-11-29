@@ -30,6 +30,7 @@ import { StudioIcon } from "../studio/StudioIcon.tsx";
 import { DatabaseAccess } from "./DatabaseAccess.tsx";
 import { LaneIcon } from "./LaneIcon.tsx";
 import { GenerationDot, ModuleAddButton, type ModuleAdding } from "./ModuleMenu.tsx";
+import { NoteMark } from "./NoteMark.tsx";
 import { HumanFigure } from "./tiles/HumanFigure.tsx";
 import { WarningList } from "./Warnings.tsx";
 
@@ -223,6 +224,7 @@ function ModuleCards({
             >
               <span className="lane-module-top">
                 <strong>{item.name}</strong>
+                <NoteMark noted={!!item.note} inline />
                 {generation ? (
                   <span className="lane-generation-pill" data-generation={generation}>
                     <GenerationDot generation={generation} />

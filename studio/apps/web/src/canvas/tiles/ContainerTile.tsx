@@ -35,6 +35,7 @@ import { StudioIcon } from "../../studio/StudioIcon.tsx";
 import type { DetailedLoader, DetailedRow } from "../detailedView.ts";
 import { CONTAINER } from "../detailedView.ts";
 import { BoardModuleAdding, ModuleAddButton } from "../ModuleMenu.tsx";
+import { NoteMark } from "../NoteMark.tsx";
 import { WarningMark } from "../Warnings.tsx";
 
 /** The board's tile border (`.board-tile` in board.css): the face starts this far inside. */
@@ -73,6 +74,8 @@ export function ContainerTile({
   addable = false,
   warnings,
   wire,
+  noted,
+  notedModules,
 }: {
   /** The tile's ID, which its `+` adds modules to. */
   id?: string;
@@ -92,6 +95,10 @@ export function ContainerTile({
   warnings?: readonly string[];
   /** Its wires’ colour (`wireTone` at 0.5), for its rows’ port marks and dots. */
   wire?: WireTone;
+  /** It has a designer's note: a mark beside the warning's corner. */
+  noted?: boolean;
+  /** Its modules with a designer's note: each row gets a small mark after its name. */
+  notedModules?: ReadonlySet<string>;
 }) {
   const live = useContext(ModuleRows);
   const adding = useContext(BoardModuleAdding);
@@ -128,6 +135,7 @@ export function ContainerTile({
           {label ? <span className="lane-container-kind">{label}</span> : null}
         </span>
         <WarningMark messages={warnings} />
+        <NoteMark noted={noted} />
       </div>
       <ol className="lane-container-rows" aria-label="Modules">
         {rows.map((row) => {
@@ -168,6 +176,7 @@ export function ContainerTile({
                   <StudioIcon name={module.icon} size={16} />
                 </span>
                 <span className="lane-container-row-name">{row.name}</span>
+                <NoteMark noted={notedModules?.has(row.module)} inline />
                 {row.connects ? (
                   <span
                     className="lane-container-row-dot"

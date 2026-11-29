@@ -47,7 +47,7 @@
 //
 // Changes from automation-illustrator: no store, lanes, compare camera, word-web, present mode,
 // insert previews or departing tiles; connect mode is new. Tiles, lines and tabs come in as props,
-// with caller content on each tile face, line chip and fan item.
+// with caller content on each tile face, line chip, line mark and fan item.
 import "@xyflow/react/dist/base.css";
 import "./board.css";
 import {
@@ -164,6 +164,11 @@ export type LineSpec = {
   group?: string;
   /** A box drawn on the line (phrasing content, such as an icon), kept clear by ELK. */
   chip?: Size & { content: ReactNode };
+  /**
+   * A small mark at the line's middle (phrasing content, such as an icon), drawn over it and left
+   * out of the layout, so adding one moves nothing. It takes no clicks: the line does.
+   */
+  mark?: ReactNode;
   /** Its band: it shares no run with lines of other bands, except next to a port (`meetAtPorts`). */
   band?: number;
   /** The source's `out` port it leaves from; default: mid-height. */
@@ -494,6 +499,7 @@ function lineEdges(
       ...(linked(l) || hovered === l.id ? { linked: true } : {}),
       ...(l.label ? { label: l.label } : {}),
       ...(l.chip ? { chip: l.chip.content } : {}),
+      ...(l.mark ? { mark: l.mark } : {}),
       ...(anchors.has(l.id) ? { anchors: anchors.get(l.id) } : {}),
       ...(fading && !picked(l) ? { faded: true } : {}),
       ...(l.wire ? { wire: l.wire(rankOf.get(l.id)?.rank ?? 0, rankOf.get(l.id)?.of ?? 1) } : {}),
