@@ -64,3 +64,10 @@ Gateway, and the Front door's inspector shows Routing and Gateway product.
   tests and the web build were not run.
 - **For the next unit.** The test suite's checker has three known faults, listed at the end of
   `RESULTS.md`. Fix them before the test suite is used on another pilot.
+
+## 2026-11-29 GitHub publication
+
+Created the private `ashfordhill/munkee` repository as `origin` for `master`. The upload includes
+the owner's pending README edits and the files in `.docs/`. `pnpm check` (667 unit tests),
+`pnpm test:e2e` (84 browser tests) and `pnpm --filter @munkee/web build` passed. All ten local
+README link targets exist.

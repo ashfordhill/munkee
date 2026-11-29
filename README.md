@@ -1,31 +1,126 @@
 # Munkee
 
-Munkee is a diagram studio for designing a web application's backend. You draw the system on a
-lane canvas, from the user's actions to the services, modules and stores that handle them, and
-edit each tile in an inspector or by talking to a chat agent that uses the same commands as the
-mouse. Each project keeps its design with full undo history, and a read-only blueprint API serves
-the design to other tools. Munkee starts empty: make a project and draw.
+Successor to [Jeeves](https://www.github.com/ashfordhill).
 
-## Running it
+## Under Evaluation
 
-Needs Node 24, pnpm 12.16.1 and Docker (for Postgres).
+![](.docs/build-planner.svg)
 
-```sh
-pnpm install --frozen-lockfile
-pnpm dev
-```
+- Another lane will likely be experimented with in order to see what happens when Munkee diagrams are also provided with additional guardrails/specs to help formulate a generated build plan. And compare metrics of:
+  - Munkee generated spec -> builder 
+  - Munkee generated spec -> planner -> builder
 
-Then open http://127.0.0.1:4400/. `pnpm dev` starts Postgres in Docker (`studio/compose.yaml`,
-project `munkee`), the API server and the web dev server. Chat needs a model provider: add a key
-or sign in under Settings.
+### Questions
 
-## Ports
+- Can we squeeze additional value out of diagrams for code accuracy/quality when prompting agents?
+- Can we streamline [certain types of] language-agnostic testing if we know what the system looks like via diagram?
 
-Everything listens on 127.0.0.1 only, on ports chosen to run beside Jeeves.
+### AI Tool Usage Notes
 
-| What | Port |
-| --- | --- |
-| Web dev server | 4400 |
-| API server | 4410 |
-| Web / API during Playwright | 4401 / 4411 |
-| Postgres (Docker) | 54339, databases `munkee` and `munkee_e2e` |
+Claude Code (CLI) is still king compared to Codex (CLI). I love Fable 5.2 but obviously I have to use it sparingly. I use Opus 5.5 at work within a proprietary agent but it's still not as good as Opus 5.5 with Claude Code, which I use for my projects here.
+
+Especially for UI work, Claude is *extremely* superior, which is unfortunate because I have extra credits for OpenAI models. Maybe there is a way to make Codex better with proper tool enhancements.
+
+### Limitations
+
+I run out of Claude 5-hr and even 7-day usage caps quite often and I'm already on the Max subscription plan. Additionally, running these experimental builds (which are simpler than real builds), takes a while so I usually have to set up agents in the morning to run and again before I get to bed, when it comes to executing experiments.
+
+Because of that, I'm not able to realistically repeatedly run builds over and over to shake out any 'this builder got lucky with its implementation' occurences, though I do plan on repeating builds at a later point in the project.
+
+## Evaluations
+
+Planned evals:
+
+- ride dispatching (Uber-ish)
+- quick card payments (Stripe-ish)
+- social media posting/feeds
+
+### Ride dispatch pilot (Uber): first results (2026-11-29)
+
+> Human comments in quote notation like this
+
+> Compiled by Fable 5.2, Claude Code. Some of these metrics are not great indicators for "is this a good system design?". I'm more curious why some metrics are performing better than others. Sometimes the reasons are trivial.
+
+One [brief](pilots/ride-dispatch/BRIEF.md) for a ride dispatch back end went to two architect agents who could not see each other's work. Fresh builder agents built each design, and one hidden test suite ran on both builds, twice each.
+
+- **Munkee build:** built from a Munkee diagram, its text version and generated guardrails. Guardrails are generic rules attached to the kinds of tile in the diagram, such as what a service does when it is full.
+  - [The full Munkee output with the guardrails](pilots/designs/ride-dispatch/munkee/design/): the [text version of the diagram](pilots/designs/ride-dispatch/munkee/design/design.md) and the [guardrails](pilots/designs/ride-dispatch/munkee/design/guardrails.md).
+- **Mermaid build:** built from a Mermaid drawing and whatever notes its architect chose to write.
+  - [The Mermaid drawing](pilots/designs/ride-dispatch/mermaid/design/architecture.md) and [the architect's notes](pilots/designs/ride-dispatch/mermaid/design/).
+
+**The Munkee design**
+
+[![The Munkee diagram of ride dispatch](.docs/ride-dispatch-munkee.png)](.docs/ride-dispatch-munkee.png)
+
+**The Mermaid design**
+
+<a href=".docs/ride-dispatch-mermaid.png"><img src=".docs/ride-dispatch-mermaid.png" alt="The Mermaid drawing of ride dispatch" width="760"></a>
+
+> This diagram is obviously very difficult to read for humans
+
+### Results
+
+The Mermaid build did better on most measures.
+
+| Measure | Mermaid build | Munkee build |
+| --- | --- | --- |
+| Rule checks passed | 31 of 31 | 31 of 31 |
+| Usual traffic answered in time | yes | yes |
+| Position reports a second held | 8,000 | 2,000 to 4,000 |
+| Ride requests a second held | 80 | 40 |
+| Same, with every ride in one zone | 80 | none |
+| Processor seconds per 1,000 rides | 33 | 47 |
+| Position reports in time during a burst of ride requests | 100% | 26–34% |
+| Median time from drop-off to charge | 61–108 ms | 29 ms |
+| Requests late or failed while one copy is down | 0.3–3% | under 0.2% |
+| Confirmed wrong results | 0 | 0 |
+
+- **Conditions:** every container had half a processor core and 1 GB, and each service of a build's own code ran as 2 copies. Usual traffic was 2,000 drivers reporting their position once a second plus 20 ride requests a second.
+- **One build per design:** this shows these two builds, not yet a pattern.
+- **Everything measured:** [the full results](pilots/ride-dispatch/RESULTS.md).
+
+### Why each differs
+
+- **Position reports and the burst (from the designs):**
+  - The Munkee design names Envoy as the front door. On half a core it runs out near 3,750 requests a second; the Mermaid design's HAProxy carried 8,000. HAProxy is not in Munkee's list of gateway products.
+  - The Mermaid architect's notes told the front door to cap position reports and ride requests separately and to refuse the excess itself.
+  - The Munkee guardrail `refuse-when-full` puts refusal in the services, so every excess request still crosses the front door.
+- **Ride requests (part design, part builder):** both builds are limited by their one database. The Munkee build sends about 40 statements per ride and the Mermaid build makes about 8 calls.
+  - The Mermaid architect's notes asked for one database call per step of a ride.
+  - The Munkee design asked for one transaction per request plus wake-up notices, and the builder sent the statements one at a time.
+- **Every ride in one zone (a builder's fault, not the design):** the Munkee build's matcher lets the busy zone take every place for outgoing offers, so rides in other zones wait 8 seconds or more. The Mermaid notes set a limit of 32 pairs per call, which prevents this.
+- **Cost:** of the 14 extra processor seconds, about 7 are Envoy, 5 the database and 2 the handling of position reports.
+- **Charge speed (from the designs):** the Munkee design wakes the charger as the drop-off is saved. The Mermaid design checks every 200 ms.
+- **A copy killed:** Envoy, as the Munkee builder set it up, drops a dead copy after 2 failed connections and sends the request to another copy. The builder's plan ties this to two guardrails. HAProxy, as set up in the Mermaid build, takes about 1.4 seconds to notice.
+
+### The flagged wrong results
+
+The test suite flagged 27 wrong results, all on the Munkee build and all after it had been overloaded.
+
+- **22 are mistakes of the test suite's checker:** it treats a request whose early tries timed out as not done.
+- **5 cannot be decided** from what was recorded.
+
+The checker gets fixed before the test suite is used again.
+
+### What this suggests
+
+The Mermaid architect was free to write notes with exact numbers and mechanisms, and its builders followed them. Munkee's tiles could not hold those, so its builders had to decide 52 things themselves against 43. The generic guardrails helped in one place (dead copies) and hurt in one (where requests are refused).
+
+> This is a common problem - if someone overprescribes a builder, sometimes it can result in a worse build than letting the builder (or planner agent) making decisions on its own. On the other hand, too much freedom can lead to disorganization and opportunity for blind spots. Finding that balance is difficult.
+>
+> If Munkee can provide guardrails from lessons learned while offering benefits in test suite generation capabilities, then I think it would be more valuable than having an agent prompt. 
+>
+> First I would like to make sure Munkee diagrams are additive to build quality and not pigeonholing planners/builders into inferior designs. And from there explore test suite generation behaviors.
+
+### Next stage
+
+Munkee changes first, then a second pilot on a different system.
+
+- **Munkee changes:**
+  - Free notes on the design and on any tile, module or link.
+  - Product settings that accept any name.
+  - **Questions**: each tile and link comes with questions that depend on what it is and what it connects to, taken from the guardrails. The designer or a planner answers them before the design is exported.
+
+
+- **Card payments pilot:** two blind architects again, both free to write notes. The Munkee architect also gets Munkee's questions. Each architect may put questions to the owner once, and a blind agent answers in the owner's place. The test is whether Munkee's questions leave the builders less to decide and give a better build.
+- **Why not ride dispatch again?** changes learned from ride dispatch would pass a ride dispatch retest by construction. It's not out of the cards but it'd be good to get a variety of design plans with the new goal of 
