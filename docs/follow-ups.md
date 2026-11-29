@@ -45,6 +45,24 @@ Munkee generates nothing.
   (TinyURL, marketplace, YouTube v3), plan unit codes (RG05, V3-19, QL04, SD03 and others) and
   generated code.
 
+## Questions (unit 2)
+
+- **Settings that answer a question.** A question whose `settledBy` settings all have values counts
+  as answered, even when Munkee wrote the values itself (a new module's initial settings). Decide
+  whether such a question should stay open until someone confirms the values.
+- **Where a question is shown.** The place rules (the design, a module, a drawn link, else the first
+  tile) are Munkee's choice, not the guardrails author's. A worker that consumes no queue and has no
+  logic of its own raises no question of its own: the guardrails ask a worker only about the queues
+  it consumes.
+- **Answers are never pruned.** An answer whose question no longer arises is kept for good, so a
+  design keeps answers for pieces long removed (up to 2,000 answers).
+- **Two matchers for one language.** `pilots/guardrails/apply.mjs` matches the guardrails with its
+  own code, and the spec matches the questions with `design-questions.ts`. They read the same match
+  language; `apply.mjs` could import the spec's matcher for the rules too.
+- **Old pilot blueprints.** The blueprints under `pilots/guardrails/` were built before questions
+  were served, so `pnpm design-notes` refuses them; rebuild them with
+  `tools/build-blueprints.mjs` to use them there.
+
 ## Left as they were
 
 - **Test designs.** Tests bring their own designs: the old studies and the small field-project

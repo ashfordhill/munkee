@@ -141,3 +141,78 @@ Unit 1 of 3 (unit 2, questions Munkee asks, and unit 3, a review, are for other 
   notes written on the user, a tile, a module, a link, an entry and an action with their marks in
   Detailed and Simple; a Gateway set to HAProxy and a Database to CockroachDB / PlanetScale,
   and a service's host to Fly.io, shown on their tiles in both views.
+
+## 2026-11-29: questions Munkee asks about a design
+
+Unit 2 of 3 (unit 1 was notes and product names; unit 3 is a review by another agent).
+
+- **One home (commit 1).** The 39 questions, the sets of kinds and the 58 situations that raise
+  them moved from `pilots/guardrails/rules.json` to `studio/packages/spec/src/design-questions.json`
+  (ids kept), matched by `design-questions.ts`: plain, erasable TypeScript that imports only its
+  data, so plain Node 24 loads it. `pilots/guardrails/apply.mjs` takes the questions, the sets and
+  each asking rule's summary and match from there (a rule names its `situation`); it keeps its own
+  matcher for the guardrails. Its output for the sample, the version 2 sample and the wide design
+  is byte for byte what it was, and `node test/run.mjs` passes its 17 checks. Nothing in `studio/`
+  reads `pilots/`.
+- **A design's questions.** `designQuestions(design)` (`studio-blueprint.ts`, layer in
+  `studio-questions.ts`) works them out from the design's blueprint. Each has a key (the question's
+  id, then `@` and the IDs of its pieces joined by `+`, as `outside-call@orders+payments`), its
+  words with the pieces' names, why it matters, what a complete answer says, choices, what the
+  settings already say, a place and a state. **Place:** the design's own questions are the design's
+  (the system inspector, counted on the user); one whose first piece is a module is that module's;
+  one about two tiles with a link drawn between them is that link's; any other is its first tile's.
+  Each question has one place. **State:** `does-not-apply` (a reason is stored), `answered` (an
+  answer is stored, or every `settledBy` setting has a value), else `open`. IDs never follow names
+  in Munkee, so keys survive renames; `rekeyDesign` also rewrites them should an ID ever change.
+- **Answering.** `studio.answers` holds `{key, answer?, doesNotApply?}`. One studio command,
+  `answerQuestion {key, answer?, doesNotApply?}`, sets either as a `setStudio` edit, so Undo and
+  Redo take it; blank text removes that part, an edit that changes nothing is refused, and only a
+  question the design raises now can be answered. An answer whose question stops arising stays
+  stored, is not shown or served, and is back when the question returns.
+- **Studio (commit 3).** A Questions section in the inspector of a tile, a module, a link and the
+  design (`QuestionList.tsx`): open ones first and unfolded; each shows the pieces it is also about,
+  why it matters, a complete answer, what settings say, suggested choices (a click puts the choice
+  in the answer box and saves; the text stays editable), the answer box (autosaves like a note,
+  `question-drafts.ts`) and "Doesn't apply here…" with a reason box. The system inspector lists
+  every open question grouped by piece with a count (`OpenQuestions`); a click selects the tile,
+  module or line. A header button shows the open count and opens that panel. On the canvas a
+  small blue count sits in the top-left of a tile, the user and a container, after a module's name
+  on its row and card, and on a line beside its note mark (`QuestionMark.tsx`); exports leave it
+  out.
+- **Chat (commit 2).** `listQuestions {state?, on?}` lists them; `answerQuestion` is a chat command
+  that compiles to the same studio command; `getDesign.questions` counts them by state.
+- **Blueprint (v2 and v3).** Each question is served on its place (`system.questions`, a service's,
+  resource's, external's, component's or connection's `questions`) with its state, answer or
+  reason and `answeredBySettings`; `openQuestions` lists the open ones with where each is served.
+- **Export fix.** Diagram export wrote the board snapshot's lines into its capture details as
+  JSON, and a line's `mark` (a React element, since unit 1's note marks) made that fail with
+  "Converting circular structure to JSON". It showed only once questions put marks on most lines;
+  `ExportDiagram.tsx` now leaves marks out of the details.
+- **For builders.** `pnpm design-notes <blueprint.json>` (`design-notes.ts`,
+  `design-notes-cli.ts`, plain Node) prints one Markdown page: the open questions, then the design,
+  each tile and module, and each link or entry with something to say, with its note and its
+  questions and answers. It refuses a blueprint served before questions existed, in plain words.
+- **Decided without asking.** Nobody could answer questions in this run, so every question in the
+  test designs is left open except those the tests answer to check answering. A question that
+  settings answer outright counts as answered, shown with the settings and "Confirm these were
+  chosen", even where Munkee wrote the value itself (a new Rate limiter's limit and window): Munkee
+  cannot tell a default from a choice (`pilots/guardrails/README.md`, point 6). The place rules
+  above are mine; the guardrails' author files a link question under its first piece. Answer text
+  follows the note's rules (10,000 characters); a reason is up to 2,000; a design keeps up to 2,000
+  answers. Answers are never pruned. Chat is told to answer with what the person says, or to choose
+  when asked and say what it chose.
+- **Checked.** `pnpm check` (714 tests; new `design-questions.test.ts`, `questions.test.ts`,
+  `design-notes.test.ts`, `routes/questions.test.ts`, `question-drafts.test.ts`,
+  `QuestionMark.test.tsx`, a chat test, and the frozen v2 fixture updated for the added fields),
+  `pnpm test:e2e` (new `questions.spec.ts`; the page outlines in `inspector.spec.ts` and
+  `edit-history.spec.ts` now include Questions; 87 passed, after two earlier runs had three
+  unrelated tests fail once each and pass when rerun), `pnpm --filter @munkee/web build`, `node
+  pilots/guardrails/apply.mjs --check` and `node pilots/guardrails/test/run.mjs`, and by mouse in the
+  running Studio on the `munkee_e2e` database: a design with a gateway, two services, a database, a
+  cache, a worker (from the download lane, with its Scheduled task) and an outside API raised 16
+  questions (3 for the design, 2 on the gateway, 1 on each service, 2 on the database, 2 on the
+  cache, 1 on each gateway link, 2 on the outside API's link, 1 on the worker's Scheduled task);
+  adding a Rate limiter added one more, answered by its settings. Counts in Simple and Detailed,
+  the panel, a choice, an answer, a reason, Undo and Redo, and `pnpm design-notes` on the served
+  blueprint. Chat was not tried in the browser (no model is configured here); its tests cover it.
+  The projects made for this were deleted.
