@@ -1,0 +1,33 @@
+You are reviewing work on Munkee, the diagram studio in this repository. This is a working copy. Read AGENTS.md and the latest entries of docs/handoff.md first.
+
+Start your shell with: export PATH=/home/ash/.nvm/versions/node/v24.21.0/bin:$PATH
+Then run `pnpm install --frozen-lockfile` once.
+
+This is unit 3 of 3: the review. Two agents before you made these changes, and wrote a handoff entry each:
+- Unit 1: free-text notes on the design, on any tile, module and link; and any product name where a setting names a product, engine or provider. Its brief is pilots/tools/munkee-questions/unit1.txt.
+- Unit 2: questions that Munkee asks about a design, answering them, and a page of notes and answers for builders. Its brief is pilots/tools/munkee-questions/unit2.txt.
+
+Your job is to find what is wrong or missing and fix it.
+
+1. Read both briefs, then read every commit the two units made (`git log`, `git show`). For each numbered point and each bullet of the briefs, find where it is met. Fix what is not met or is met badly.
+
+2. Use it as a designer would, by mouse in the running Studio. Make a design of about seven tiles for a system of your own choosing: something with a way in, two or three services, a database, a cache or queue, a worker and an outside party. Then:
+   - write notes on the design, a tile, a module and a link;
+   - name a product that is on no list;
+   - go through every question the design raises; answer most, mark one as not applying, leave two open;
+   - undo and redo some of this;
+   - remove a link and put it back, and see that its answers come back;
+   - do some of the same through the chat agent's commands;
+   - fetch the blueprint and run `pnpm design-notes` on it. Read the page as a builder would: is everything a designer said there, attached to the right piece, and are the open questions plain to see?
+
+3. Read the questions your design raised as their reader would. A question that is unclear once made concrete, that names the wrong piece, or that is asked twice is a defect: fix the matching or the wording in the spec package, and keep the ids.
+
+4. `pnpm check`, `pnpm test:e2e` and `pnpm --filter @munkee/web build` must pass when you finish.
+
+Rules.
+- Follow the conventions in AGENTS.md. Commit your fixes locally, with a handoff entry that lists what you found, what you fixed and what you left. Stage files by name, never with `git add -A`. Never edit the root README.md. Never push.
+- The `munkee` database holds the owner's projects. Leave them as they are. Leave your own design there, named "Review design", for the owner to open.
+- Do not open pilots/card-payments or pilots/social-feed. Do not use the web.
+- Nobody can answer questions in this run.
+
+Reply with the word DONE alone on the first line, with no formatting. Then list what you found and fixed, what you left, the checks with their results, and how many questions your design raised.

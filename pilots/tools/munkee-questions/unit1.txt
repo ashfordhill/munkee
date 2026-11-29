@@ -1,0 +1,32 @@
+You are working on Munkee, the diagram studio in this repository. This is a working copy made for you. Read AGENTS.md, the latest entries of docs/handoff.md and docs/follow-ups.md before you start.
+
+Start your shell with: export PATH=/home/ash/.nvm/versions/node/v24.21.0/bin:$PATH
+Then run `pnpm install --frozen-lockfile` once.
+
+Why this work. A system designed in Munkee was built by agents and measured against one built from a free-form design. The Munkee side lost ground partly because of what Munkee would not let its designer say:
+- The designer could write nothing beyond what tiles and settings hold: no exact numbers, no mechanisms, no "do it this way".
+- A setting that names a product takes one of a fixed list. A Gateway's product could not be HAProxy, for example. Other kinds refuse to have their engine or provider set at all.
+
+This is unit 1 of 3. Make two changes. Each must work by mouse in the inspector, through the chat agent's commands and in the blueprint API, through the one path those already share. Unit 2 (questions that Munkee asks the designer) and unit 3 (a review) are for other agents: do not start them.
+
+A. Notes.
+- A designer can attach a free-text note to the design as a whole, to any tile, to any module inside a tile and to any link.
+- A note is plain text with its line breaks kept. Allow at least 4,000 characters.
+- It is edited in the inspector of the piece (for the whole design, where the design's name and description are edited), set through a design command that the chat agent can use too, and undone and redone like any other edit.
+- The blueprint API serves each note on the piece it belongs to.
+- On the canvas, a piece that has a note shows a small mark, so that a reader knows to open it. Nothing more than that.
+
+B. Any product name.
+- Find every setting that names a ready-made product, engine or provider (a Gateway's product, a database's engine, a cache, a queue or broker, and so on).
+- For each, the designer can also type a name that is not on the list. The list stays, as suggestions.
+- The typed name is kept as typed, shown on the tile the way a listed one is, accepted through chat, and served by the blueprint API.
+- Where a kind refuses to have its engine or provider changed at all, find out why (docs, tests, history). Lift the refusal where it was there only because no generator consumed the value. In your handoff entry, list what you left refused and why.
+
+Rules.
+- Follow the conventions in AGENTS.md. Add tests for each change. `pnpm check`, `pnpm test:e2e` and `pnpm --filter @munkee/web build` must pass. Check both changes by mouse in the running Studio.
+- Make one local commit for each change, with the handoff entry in the second. Stage files by name, never with `git add -A`. Never edit the root README.md. Never push.
+- The `munkee` database holds the owner's projects. Leave them as they are; delete only projects you made.
+- Do not open pilots/card-payments or pilots/social-feed: they hold a test this work must stay blind to. Do not use the web.
+- Nobody can answer questions in this run. Decide what is open yourself and say what you decided in the handoff entry.
+
+Reply with the word DONE alone on the first line, with no formatting. Then say what changed, the two commit hashes, the checks you ran with their results, and what is still refused.

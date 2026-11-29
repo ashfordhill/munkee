@@ -1,0 +1,43 @@
+You are working on Munkee, the diagram studio in this repository. This is a working copy made for you. Read AGENTS.md and the latest entries of docs/handoff.md before you start: unit 1 (notes on any piece, and any product name) was done just before you.
+
+Start your shell with: export PATH=/home/ash/.nvm/versions/node/v24.21.0/bin:$PATH
+Then run `pnpm install --frozen-lockfile` once.
+
+Why this work. Builder agents working from a Munkee design had to decide 52 things for themselves. For 12 of them, a generic rule that came with the design said a value "must be chosen and written down", and nobody had chosen it. The owner wants Munkee to ask the designer such things while the design is drawn. Every tile, module and link comes with questions that depend on what it is and what it is connected to: a service that writes to a database raises different questions from a service that calls an outside API. The designer, a planner agent or the owner answers them, and the answers travel with the design to the builders.
+
+This is unit 2 of 3: the questions. Unit 3 is a review by another agent.
+
+Where the questions come from. pilots/guardrails/ holds generic rules keyed to Munkee's catalogue (rules.json), each now with the questions it raises, a README.md that explains the fields and the matching, and apply.mjs, which matches rules and questions to a blueprint. Read all three. The questions were written by their author for exactly this use.
+
+What to build.
+
+1. One home for the questions. The questions, and the matching that decides which of them a design raises and on which piece, live in Munkee's spec package as data and code with tests. Nothing in studio/ may depend on pilots/ (AGENTS.md). Keep the ids. pilots/guardrails/apply.mjs must go on working for the rules; if it needs the questions, it takes them from the spec package, not from a second copy.
+
+2. The questions of a design. For any design Munkee works out its questions. Each has a stable key (the question's id and the piece or pieces it is about), the question made concrete with the names of those pieces, why it matters, what a complete answer says, and the suggested choices where the question has them.
+
+3. Answering.
+   - An answer is free text kept in the design under the question's key. It is set through a design command, by mouse and by chat alike, and undone and redone like any other edit.
+   - A question can instead be marked as not applying here, with a reason.
+   - When the design changes so that a question no longer arises, its answer is kept and no longer shown or served. If the question arises again, the answer is back.
+
+4. Studio.
+   - The inspector of a tile, module or link lists its questions, open ones first. Each shows why it matters, what an answer must say, any suggested choices (one click fills the answer, which stays editable), and an answer box.
+   - One panel lists every open question of the design with a count. Clicking one selects its piece.
+   - On the canvas, a piece with open questions shows a small count. Keep all of it plain, and reuse the components the inspector already has.
+
+5. Chat. The chat agent can list a design's questions and answer them, through the same commands.
+
+6. Blueprint API. Each question is served on its piece with its answer and its state (open, answered, does not apply), and the design carries a list of the open ones.
+
+7. For builders. A script in this repository, run as `pnpm design-notes <blueprint.json>`, prints one Markdown page for a blueprint: at the top the questions still open, then for each piece its note (from unit 1) and its questions with their answers. Builders read this page instead of the Studio.
+
+8. Docs. Bring docs/ up to date as AGENTS.md asks.
+
+Rules.
+- Follow the conventions in AGENTS.md. Add tests. `pnpm check`, `pnpm test:e2e` and `pnpm --filter @munkee/web build` must pass. Check the whole of it by mouse in the running Studio, on a small design you make for the purpose: a gateway, two services, a database, a cache, a worker and an outside API.
+- Commit locally in sensible steps, with a handoff entry in the last. Stage files by name, never with `git add -A`. Never edit the root README.md. Never push.
+- The `munkee` database holds the owner's projects. Leave them as they are; delete only projects you made.
+- Do not open pilots/card-payments or pilots/social-feed: they hold a test this work must stay blind to. Do not use the web.
+- Nobody can answer questions in this run. Decide what is open yourself and say what you decided in the handoff entry.
+
+Reply with the word DONE alone on the first line, with no formatting. Then say what changed, the commit hashes, the checks you ran with their results, how many questions your small design raised, and anything you left undone.

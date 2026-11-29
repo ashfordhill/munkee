@@ -1,0 +1,37 @@
+One more piece of work on your guardrails, in this folder.
+
+What happened since. A design drawn in Munkee was handed to builder agents together with the guardrails that matched it. The builders logged everything they had to decide for themselves: 52 things, and for 12 of them they named a guardrail as the place the answer should have been. The rule said a value "must be chosen and written down", and nobody had chosen it before the build began.
+
+The owner now wants Munkee to ask the designer these things while the design is drawn. Every tile, module and link comes with questions that depend on what it is and what it is connected to: a service that writes to a database raises different questions from a service that calls an outside API. The designer, a planner agent or the owner answers them in Munkee, and the answers go to the builders with the design. The guardrails stay as rules for builders. The questions come on top.
+
+Your task: give the rules their questions.
+
+1. For every rule in rules.json, add the questions a designer must answer for that rule to be buildable without guessing: each value the rule leaves open, each choice between ways of meeting it, each "who" and "where". A rule that leaves nothing open gets no question. Use the rule's own binding and placeholders, so that a question names the actual pieces of the design.
+
+2. Add the questions that no rule of yours raises yet but the context raises. Go through every kind of tile, every kind of module and every kind of link between kinds in the catalogue, and ask what a builder cannot do well without being told. Where such a question shows that a rule is missing, add the rule too, by your old bar.
+
+3. Each question has:
+   - a stable id;
+   - the question itself: one sentence, put to the designer, concrete;
+   - why it matters: one sentence on what goes wrong, in a way someone could measure, when nobody decides;
+   - what a complete answer says: a number with its unit, one of some named choices, the name of a part, and so on;
+   - where only a few answers are sensible, those choices, with a line on when each fits;
+   - whether it is asked once for the whole design, once for each piece, or once for each link.
+
+4. The bar for a question: its answer changes the code, or how the system behaves under load or failure. Leave out what a competent builder would decide the same way without asking, and anything about taste. A design of six to eight tiles should end with a list a person can get through in one sitting: aim for no more than about 40 questions on such a design, and merge questions that are always answered together.
+
+5. Lessons from the measured build. Fold each in as a question, and as a rule if you have none for it. State each generically and never name a system.
+   - Where excess requests are refused. Two kinds of request shared one way in. A burst of one kind made the other kind late, because the excess was passed on and refused only inside the service. Ask where the excess is refused (at the way in, or in the service) and whether each kind of request has a limit of its own.
+   - How many round trips a step takes. A request step that sent its statements to the database one at a time cost about five times the round trips of the same step done as one call. The database, on a small processor allowance, was the limit of the whole system. Ask how many round trips to a store one step of a request may take.
+   - How much one group may take in one pass. A worker that claims work in batches let one busy group take every place, and work for the other groups waited for seconds. Ask for the most that one group (a tenant, a zone, a queue) may take in one pass.
+   - Which product a ready-made part is, given its allowance. Two products doing the same job differed by nearly a factor of two in processor time for each request, and that set the limit of the system. Ask which product it is and what it must carry on the allowance it gets.
+   - Which clock a time limit runs on. Wherever something expires, or must be "at most N seconds old", ask which part's clock stamps it and at what moment (when sent, or when received).
+   - How a copy that stops is noticed. Ask how soon requests stop going to a copy that died without warning, and whether a request that never reached it is sent to another copy.
+
+6. apply.mjs: `node apply.mjs <blueprint.json> --questions` prints the questions the design raises, grouped by piece, each once. Leave its other output as it is.
+
+7. Update README.md (the fields of a question, and how questions are matched) and your tests.
+
+The Munkee repository to read is now the copy at /home/ash/github/munkee-pilot-lanes/munkee-ref. Do not open /home/ash/github/munkee, and open nothing else outside this folder and that copy. Do not use the web. You still know nothing about the systems these questions will be used on, and must not look for them.
+
+Reply with the word DONE alone on the first line, with no formatting. Then say how many rules have questions, how many questions there are in all, how many the sample design raises, and which rules you added.
