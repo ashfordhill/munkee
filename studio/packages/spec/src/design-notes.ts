@@ -129,10 +129,13 @@ export function designNotesMarkdown(blueprint: DesignNotesBlueprint | DesignBlue
       if (item.state === "does-not-apply" && item.doesNotApply)
         lines.push(`  - Does not apply here: ${indented(item.doesNotApply)}`);
       if (item.answer) lines.push(`  - Answer: ${indented(item.answer)}`);
-      if (item.answeredBySettings && !item.answer)
-        lines.push(`  - Answered by the design's settings: ${item.known?.join("; ")}.`);
-      else if (item.known?.length)
-        lines.push(`  - The design's settings say: ${item.known.join("; ")}.`);
+      if (item.known?.length)
+        lines.push(
+          `  - The design's settings say: ${item.known.join("; ")}.` +
+            (item.confirmSettings && item.state === "open"
+              ? " Nobody has confirmed them, and Munkee may have filled them in itself."
+              : ""),
+        );
       if (item.concerns?.length) lines.push(`  - About: ${item.concerns.map(nameOf).join(", ")}.`);
       if (item.state === "open") {
         lines.push(
@@ -145,29 +148,83 @@ export function designNotesMarkdown(blueprint: DesignNotesBlueprint | DesignBlue
     }
     return lines;
   };
-  const section = (heading: string, piece: Piece, always: boolean, level = "##") => {
+  // Where else each tile and module is asked about: a link's questions, the design's, another
+  // piece's that name it, so a builder reading one piece's section finds them all.
+  const askedElsewhere = new Map<string, Set<string>>();
+  const placed: [string, string | undefined, Piece][] = [
+    ["The whole design", undefined, blueprint.system],
+    ...blueprint.services.flatMap((service): [string, string, Piece][] => [
+      [service.name, service.id, service],
+      ...service.components.map((item): [string, string, Piece] => [
+        `${service.name} › ${item.name}`,
+        item.id,
+        item,
+      ]),
+    ]),
+    ...[...blueprint.resources, ...blueprint.externals].map((item): [string, string, Piece] => [
+      item.name,
+      item.id,
+      item,
+    ]),
+    ...blueprint.connections.map((item): [string, string | undefined, Piece] => [
+      linkName(item),
+      undefined,
+      item,
+    ]),
+  ];
+  for (const [where, own, piece] of placed)
+    for (const item of piece.questions ?? [])
+      for (const id of new Set([...item.about, ...(item.concerns ?? [])]))
+        if (id !== own) askedElsewhere.set(id, (askedElsewhere.get(id) ?? new Set()).add(where));
+
+  const section = (heading: string, piece: Piece, always: boolean, level = "##", id?: string) => {
     if (!always && !piece.note && !piece.questions?.length) return;
     out.push(`${level} ${heading}`, "");
     if (piece.note) out.push(quote(piece.note), "");
     const lines = questions(piece);
     if (lines.length) out.push(...lines, "");
-    if (!piece.note && !lines.length) out.push("No note and no questions.", "");
+    const elsewhere = [...(askedElsewhere.get(id ?? "") ?? [])];
+    if (!piece.note && !lines.length)
+      out.push(
+        elsewhere.length ? "No note and no questions of its own." : "No note and no questions.",
+        "",
+      );
+    if (elsewhere.length)
+      out.push(
+        `Also asked about it, under ${elsewhere.map((where) => `**${where}**`).join(", ")}.`,
+        "",
+      );
   };
+  /** What a link does, as its label says it, with its access to a store where it has one. */
+  const linkWords = (connection: DesignBlueprint["connections"][number]) =>
+    `link: ${connection.action}${connection.access ? `, ${connection.access} access` : ""}`;
 
   section("The whole design", blueprint.system, true);
   for (const action of blueprint.actions)
     section(`The user's action: ${action.name} (${action.lane} lane)`, action, false);
   for (const service of blueprint.services) {
-    section(`${service.name} (${service.kind})`, service, true);
+    section(`${service.name} (${service.kind})`, service, true, "##", service.id);
     for (const module of service.components)
-      section(`${service.name} › ${module.name} (${module.kind} module)`, module, true, "###");
+      section(
+        `${service.name} › ${module.name} (${module.kind} module)`,
+        module,
+        true,
+        "###",
+        module.id,
+      );
   }
   for (const resource of blueprint.resources)
-    section(`${resource.name} (${resource.kind})`, resource, true);
+    section(`${resource.name} (${resource.kind})`, resource, true, "##", resource.id);
   for (const external of blueprint.externals)
-    section(`${external.name} (${tiles.get(external.id)?.kind})`, external, true);
+    section(
+      `${external.name} (${tiles.get(external.id)?.kind})`,
+      external,
+      true,
+      "##",
+      external.id,
+    );
   for (const connection of blueprint.connections)
-    section(`${linkName(connection)} (link: ${connection.action})`, connection, false);
+    section(`${linkName(connection)} (${linkWords(connection)})`, connection, false);
   for (const entry of blueprint.entries)
     section(`${entry.action} → ${nameOf(entry.element)} (lane entry)`, entry, false);
   return `${out.join("\n").replace(/\n+$/, "")}\n`;

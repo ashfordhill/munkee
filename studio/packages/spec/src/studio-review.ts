@@ -80,7 +80,8 @@ export type StudioChange = {
     | "package"
     | "entry"
     | "component"
-    | "component-connection";
+    | "component-connection"
+    | "answer";
   id: string;
   name: string;
   change: "added" | "updated" | "removed";
@@ -134,6 +135,8 @@ export function studioChanges(base: DesignDocument, working: DesignDocument): St
     for (const item of studio?.components ?? []) add("component", item.id, item.name, item);
     for (const item of studio?.componentConnections ?? [])
       add("component-connection", item.id, item.id, item);
+    // An answer to one of the design's questions, by its key (`question-answer.ts`).
+    for (const item of studio?.answers ?? []) add("answer", item.key, item.key, item);
     return new Map(entries);
   };
   const before = index(base);

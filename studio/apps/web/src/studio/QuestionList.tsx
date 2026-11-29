@@ -3,6 +3,8 @@
 // come first and start unfolded. Each shows why it matters, what a complete answer says, what the
 // settings already say, its suggested choices (a click puts the choice in the answer box, where it
 // stays editable) and the answer box; or it can be marked as not applying here, with a reason.
+// Settings never answer a question by themselves: where they hold every value it asks for, one
+// click confirms them as its answer (`confirmedSettings`).
 // Answers autosave like a note (`answerSpec`), as one edit that Undo takes back. The system
 // inspector also lists every open question of the design (`OpenQuestions`), each a button that
 // selects its piece.
@@ -17,6 +19,10 @@ const stateWords = {
   answered: "Answered",
   "does-not-apply": "Doesn't apply",
 } as const;
+
+/** The answer that confirms what a question's settings say. */
+export const confirmedSettings = (question: DesignQuestion) =>
+  `As the settings say: ${question.known.join("; ")}.`;
 
 /** "1 open question", "3 open questions". */
 export const openWords = (count: number) => `${count} open question${count === 1 ? "" : "s"}`;
@@ -110,17 +116,31 @@ function QuestionItem({
           <dd>{question.completeAnswer}</dd>
           {question.known.length ? (
             <>
-              <dt>{question.answeredBySettings ? "Its settings answer it" : "Settings say"}</dt>
+              <dt>Settings say</dt>
               <dd>
                 {question.known.join("; ")}.
-                {question.answeredBySettings ? " Confirm these were chosen, or answer below." : ""}
+                {question.confirmSettings
+                  ? " Munkee may have filled these in itself: confirm them, or answer below."
+                  : ""}
               </dd>
             </>
           ) : null}
         </dl>
-        {question.choices.length ? (
+        {question.choices.length || question.confirmSettings ? (
           <fieldset className="studio-question-choices">
             <legend>Suggested answers</legend>
+            {question.confirmSettings ? (
+              <button
+                type="button"
+                aria-pressed={answer === confirmedSettings(question)}
+                onClick={() =>
+                  formDrafts.change(entry.key, { answer: confirmedSettings(question) }, true)
+                }
+              >
+                <strong>Confirm the settings</strong>
+                <span>Fits when the values the settings say were chosen for this design.</span>
+              </button>
+            ) : null}
             {question.choices.map((choice) => (
               <button
                 key={choice.choice}

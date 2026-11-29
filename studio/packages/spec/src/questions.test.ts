@@ -5,6 +5,7 @@ import { installedSupport } from "./installed-support.ts";
 import { designBlueprint, designBlueprintV3, designQuestions } from "./studio-blueprint.ts";
 import type { StudioCommand } from "./studio-operations.ts";
 import { openQuestionCounts, questionsInOrder } from "./studio-questions.ts";
+import { studioChanges } from "./studio-review.ts";
 import { buildSupportedAuthoringCommand } from "./supported-authoring.ts";
 
 function run(design: DesignDocument, command: StudioCommand): DesignDocument {
@@ -120,11 +121,16 @@ describe("a design's questions", () => {
       ["limit-and-key@catalog-limiter", { module: "catalog-limiter" }],
       ["limiter-store-away@catalog-limiter+catalog-cache", { module: "catalog-limiter" }],
     ]);
-    // A new limiter's limit and window are settings, which answer its first question outright.
-    expect(limiter[0]).toMatchObject({ state: "answered", answeredBySettings: true });
-    expect(limiter[0]?.known.length).toBeGreaterThan(0);
+    // A new limiter's limit and window are settings Munkee wrote itself: they are shown, in the
+    // inspector's words, but the question stays open until someone confirms them or answers.
+    expect(limiter[0]).toMatchObject({ state: "open", confirmSettings: true });
+    expect(limiter[0]?.known).toEqual([
+      "Rate limiter allows 100 requests in a window",
+      "the window of Rate limiter is 60 s",
+      "Rate limiter tells callers apart by: Signed-in account",
+    ]);
     const counts = openQuestionCounts(designQuestions(design));
-    expect(counts.get("module:catalog-limiter")).toBe(1);
+    expect(counts.get("module:catalog-limiter")).toBe(2);
     expect(counts.get("design")).toBe(3);
     expect(counts.get("link:orders-payments")).toBe(2);
   });
@@ -218,25 +224,58 @@ describe("answering", () => {
   });
 
   it("keeps an answer whose question no longer arises, and serves it again when it does", () => {
-    const answered = answer(shop(), "outside-call@orders+payments", "800 ms; it fails.");
-    const removed = run(answered, { type: "removeTile", tile: "payments" } as StudioCommand);
-    expect(keys(removed)).not.toContain("outside-call@orders+payments");
-    expect(removed.architecture?.studio?.answers).toEqual([
-      { key: "outside-call@orders+payments", answer: "800 ms; it fails." },
-    ]);
-    expect(JSON.stringify(designBlueprintV3(removed))).not.toContain("800 ms; it fails.");
-    expect(
-      refusal(removed, {
-        type: "answerQuestion",
-        key: "outside-call@orders+payments",
-        answer: "x",
-      }),
-    ).toMatch(/raises no question/);
+    // Catalog reads Orders DB, which Orders writes: how fresh must Catalog's reads be?
+    const linked = run(shop(), {
+      type: "linkTiles",
+      from: { tile: "catalog" },
+      to: "orders-db",
+      linkId: "catalog-orders-db",
+    } as StudioCommand);
+    const key = "read-promise@catalog+orders-db";
+    expect(keys(linked)).toContain(key);
+    const answered = answer(linked, key, "5 s old at most.");
+    const removed = run(answered, {
+      type: "removeLink",
+      link: "catalog-orders-db",
+    } as StudioCommand);
+    expect(keys(removed)).not.toContain(key);
+    expect(removed.architecture?.studio?.answers).toEqual([{ key, answer: "5 s old at most." }]);
+    expect(JSON.stringify(designBlueprintV3(removed))).not.toContain("5 s old at most.");
+    expect(refusal(removed, { type: "answerQuestion", key, answer: "x" })).toMatch(
+      /raises no question/,
+    );
 
-    const back = run(removed, tile("orders", "payments", "Payments", "external-api"));
+    const back = run(removed, {
+      type: "linkTiles",
+      from: { tile: "catalog" },
+      to: "orders-db",
+      linkId: "catalog-orders-db-2",
+    } as StudioCommand);
+    expect(designQuestions(back).find((item) => item.key === key)).toMatchObject({
+      state: "answered",
+      answer: "5 s old at most.",
+      place: { link: "catalog-orders-db-2" },
+    });
+  });
+
+  it("forgets the answers about a tile or a module that is removed, so a new one with its ID starts clean", () => {
+    let design = answer(shop(), "outside-call@orders+payments", "800 ms; it fails.");
+    design = answer(design, "service-limits@catalog", "2 s, 100, 6 copies");
+    design = run(design, { type: "removeTile", tile: "payments" } as StudioCommand);
+    expect(design.architecture?.studio?.answers?.map((item) => item.key)).toEqual([
+      "service-limits@catalog",
+    ]);
+    const again = run(design, tile("orders", "payments", "Payments", "external-api"));
     expect(
-      designQuestions(back).find((item) => item.key === "outside-call@orders+payments"),
-    ).toMatchObject({ state: "answered", answer: "800 ms; it fails." });
+      designQuestions(again).find((item) => item.key === "outside-call@orders+payments"),
+    ).toMatchObject({ state: "open" });
+
+    design = run(design, { type: "addModule", host: "catalog", kind: "rate-limiter", id: "lim" });
+    design = answer(design, "limit-and-key@lim", "10 a minute for each account.");
+    design = run(design, { type: "removeModule", module: "lim" });
+    expect(design.architecture?.studio?.answers?.map((item) => item.key)).toEqual([
+      "service-limits@catalog",
+    ]);
   });
 
   it("keeps its key when a piece is renamed", () => {
@@ -248,6 +287,13 @@ describe("answering", () => {
     const limits = designQuestions(design).find((item) => item.key === "service-limits@orders");
     expect(limits?.ask).toMatch(/^How long may one request to Checkout run/);
     expect(limits?.answer).toBe("2 s, 100, 6 copies");
+  });
+
+  it("counts an answer as a change of the design, as chat reports what it saved", () => {
+    const before = shop();
+    expect(studioChanges(before, answer(before, "stop-time", "30 s"))).toEqual([
+      { type: "answer", id: "stop-time", name: "stop-time", change: "added" },
+    ]);
   });
 
   it("lists open questions first", () => {

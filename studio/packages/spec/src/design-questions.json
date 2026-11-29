@@ -511,7 +511,7 @@
         },
         {
           "path": "limiter.settings.key",
-          "says": "{limiter} tells callers apart by {limiter.settings.key}"
+          "says": "{limiter} tells callers apart by: {limiter.settings.key}"
         }
       ],
       "settledBy": ["limiter.settings.limit", "limiter.settings.windowSeconds"]

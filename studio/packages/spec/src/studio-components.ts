@@ -548,7 +548,8 @@ export type StudioComponentDefinition<K extends StudioComponentKind = StudioComp
   runtimeSupport?: never;
 };
 
-const label = (value: string) =>
+/** A module setting's value in the words its select shows ("sliding-window" → "Sliding window"). */
+export const studioComponentValueLabel = (value: string) =>
   ({
     "immutable-positive": "No, the value stays the same",
     versioned: "Yes, keep the newest version",
@@ -591,7 +592,9 @@ const label = (value: string) =>
     session: "Session",
     required: "Required",
     optional: "Optional",
+    policy: "Signed-in account",
   })[value] ?? value;
+const label = studioComponentValueLabel;
 const select = (
   key: string,
   text: string,

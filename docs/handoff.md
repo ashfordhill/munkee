@@ -216,3 +216,59 @@ Unit 2 of 3 (unit 1 was notes and product names; unit 3 is a review by another a
   the panel, a choice, an answer, a reason, Undo and Redo, and `pnpm design-notes` on the served
   blueprint. Chat was not tried in the browser (no model is configured here); its tests cover it.
   The projects made for this were deleted.
+
+## 2026-11-29: review of notes, product names and questions
+
+Unit 3 of 3: a review of units 1 and 2 against their briefs, by reading every commit and by using
+the Studio as a designer would. The design made for it, "Review design" in the `munkee` database
+(Event tickets: a way in, a gateway, Booking API with a Rate limiter, Catalog API with a Cache
+reader, a database, a cache, a queue, a worker and an outside payment provider), is left there.
+
+- **Found and fixed.**
+  - *Settings answered questions by themselves.* A question whose settings held every value it
+    asks for counted as answered, so a new Rate limiter's limit-and-key question, Munkee's own 100
+    requests in 60 s, was "answered" although nobody chose it, the inspector showed no Limit or
+    Window for that limiter, and the designer's note said something else. Runnable processes did
+    the same for every service's limits. This is the pilot's failure again (values nobody chose),
+    and the guardrails' author lists such questions "to be confirmed". Now such a question stays
+    open; it is served and listed with `confirmSettings: true` (was `answeredBySettings`), the
+    inspector says Munkee may have filled the values in and offers "Confirm the settings" as a
+    suggested answer (one click writes "As the settings say: …", still editable), chat is told to
+    ask the person, and the builders' page says nobody confirmed them.
+  - *A removed tile's answers passed to the next tile with its ID.* The next "Microservice" is
+    `microservice` again, so it inherited the removed one's answers. An edit that removes a tile or
+    a module now drops the answers about it (`forgetRemovedAnswers` in `studio-operations.ts`);
+    Undo brings them back with the piece. Answers about a link still come back when the link is
+    drawn again. Unit 2's test that expected the old behaviour now checks it with a link.
+  - *Raw values in questions.* "the provider of Front door is set to traefik", "Rate limiter tells
+    callers apart by policy", a webhook's "jeeves". Settings are now quoted in the inspector's words
+    (Traefik, Self-hosted RabbitMQ, a typed name as typed; the limiter's `policy` reads "Signed-in
+    account"), through an optional `label` in the questions' catalogue; `apply.mjs` passes none, so
+    the pilots' output is unchanged.
+  - *The builders' page.* A tile whose questions all sit on its links said "No note and no
+    questions" (the worker, the outside API); every tile and module now ends with where else it is
+    asked about. A store link's heading gave only its label ("Reads & writes" on a read-only link);
+    it now adds its access.
+  - *Chat said "Saved 0 design changes"* after saving an answer: the review's change count now
+    counts answers, and says "1 design change".
+- **Left** (in `docs/follow-ups.md`): Rate limiter settings the inspector doesn't show; answers
+  about removed links kept for good; `stop-time` and `dead-copy` leave workers out, and
+  `outside-repeat` can't say "both" (the guardrails' wording). Every brief point and bullet of
+  units 1 and 2 was found met otherwise.
+- **The design's questions.** 24, read as a builder would: 3 for the design, 2 on the gateway, 1 on
+  each service, 2 on the database, 2 on the cache, 2 on the queue, 2 on the Rate limiter, 1 on each
+  gateway link, 2 on the payment link, 1 on the publish link, 3 on the consume link and 1 on
+  Catalog API's read link. None asked twice or named the wrong piece. Answered 21 (by mouse, by a
+  choice, by "Confirm the settings" and through chat), 1 marked as not applying, 2 left open
+  (`way-in-limits@gateway`, `consumer-pace@worker-service+message-channel`).
+- **Checked.** By mouse in the running Studio: notes on the design, a tile, a module and a link;
+  a queue's provider typed as NATS JetStream; answers, choices, a reason; Undo and Redo of answers
+  and a note; a link removed (its answer kept, not served) and drawn again (answer back); the open
+  questions panel selecting a module; Simple and Detailed counts. Chat through a second server with
+  a scripted model on the same database (`listQuestions`, `answerQuestion`, `setNote`,
+  `setSetting` with a typed engine, a mark as not applying). `pnpm design-notes` on the served
+  blueprint. `pnpm check` (717 tests), `pnpm --filter @munkee/web build`,
+  `node pilots/guardrails/apply.mjs --check` and `node pilots/guardrails/test/run.mjs` pass.
+  `pnpm test:e2e`: three full runs; each time two to five tests that this work doesn't touch
+  (canvas, connect, module menu, product names) failed waiting for the page to load, different
+  ones each run, and all passed when run again; every test passed in at least one full run.

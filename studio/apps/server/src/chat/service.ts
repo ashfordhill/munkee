@@ -668,7 +668,7 @@ function reviewSummary(
 ): string {
   const saved = !committed
     ? "No design edits saved."
-    : `Saved ${savedChanges} design changes at revision ${committed.design.revision} as one Undo step.`;
+    : `Saved ${savedChanges} design change${savedChanges === 1 ? "" : "s"} at revision ${committed.design.revision} as one Undo step.`;
   const requirements = [...new Set(review.obligations.map((item) => item.id.replaceAll("-", " ")))];
   const names =
     requirements.slice(0, 5).join(", ") +

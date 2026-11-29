@@ -8,8 +8,10 @@
  *   is that link's. Any other is its first tile's. Each question has one place, and the canvas
  *   counts it there.
  * - **State.** `does-not-apply` when it is marked so with a reason; `answered` when it has an
- *   answer, or when settings in the design answer it outright (`answeredBySettings`); else
- *   `open`.
+ *   answer; else `open`. Settings never answer a question by themselves: Munkee writes some of
+ *   them itself (a new Rate limiter's limit and window), and some are not shown in the inspector,
+ *   so a question whose settings hold every value it asks for (`confirmSettings`) stays open until
+ *   someone confirms them or answers.
  * - An answer whose question no longer arises is kept in the design and not shown or served.
  */
 import {
@@ -21,9 +23,30 @@ import {
 } from "./design-questions.ts";
 import type { QuestionAnswer } from "./question-answer.ts";
 import type { DesignBlueprint } from "./studio-blueprint.ts";
-import { type StudioComponentKind, studioComponentDefinitions } from "./studio-components.ts";
+import {
+  type StudioComponentKind,
+  studioComponentDefinitions,
+  studioComponentValueLabel,
+} from "./studio-components.ts";
+import { studioDefinitions } from "./studio-definitions.ts";
+import type { StudioKind } from "./studio-model.ts";
 
-/** Munkee's own catalogue, for working out the slot a module link fills. */
+/**
+ * A setting's value as the inspector words it: a tile's listed choice by its label (a typed
+ * product name stays as typed), a module's value by its select's words.
+ */
+function settingLabel(piece: QuestionRow, path: string, value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  if (piece.$type === "module") return studioComponentValueLabel(value);
+  const kind = (piece.settings as { kind?: string } | undefined)?.kind;
+  const definition = kind ? studioDefinitions[kind as StudioKind] : undefined;
+  const field = definition?.fields.find((item) => item.path === path);
+  return field?.control === "select"
+    ? field.choices.find((choice) => choice.value === value)?.label
+    : undefined;
+}
+
+/** Munkee's own catalogue, for working out the slot a module link fills and wording settings. */
 export const studioQuestionCatalogue: QuestionCatalogue = {
   targetKinds: [
     "identity",
@@ -36,6 +59,7 @@ export const studioQuestionCatalogue: QuestionCatalogue = {
     "external-api",
   ],
   slots: (kind) => studioComponentDefinitions[kind as StudioComponentKind]?.slots,
+  label: settingLabel,
 };
 
 /** Where a question is shown: the design, a tile, a module or a link (a connection). */
@@ -63,8 +87,11 @@ export type DesignQuestion = {
   choices: QuestionChoice[];
   /** What settings in the design already say about it. */
   known: string[];
-  /** Settings in the design answer it outright. */
-  answeredBySettings: boolean;
+  /**
+   * Settings in the design hold a value for everything it asks (`known` says them). It stays open
+   * until someone confirms them or answers: Munkee may have written them itself.
+   */
+  confirmSettings: boolean;
   state: QuestionState;
   answer?: string;
   /** Why it does not apply here. */
@@ -116,7 +143,7 @@ export function questionsOfBlueprint(
     const saved = stored.get(item.key);
     const state: QuestionState = saved?.doesNotApply
       ? "does-not-apply"
-      : saved?.answer || item.settled
+      : saved?.answer
         ? "answered"
         : "open";
     return {
@@ -131,7 +158,7 @@ export function questionsOfBlueprint(
       completeAnswer: item.completeAnswer,
       choices: item.choices,
       known: item.known,
-      answeredBySettings: item.settled,
+      confirmSettings: item.settled,
       state,
       ...(saved?.answer && { answer: saved.answer }),
       ...(saved?.doesNotApply && { doesNotApply: saved.doesNotApply }),

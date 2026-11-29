@@ -55,7 +55,8 @@ test("a historical preset design autosaves its useful TTL and pool controls thro
       "Options",
       "Request timeout (milliseconds)",
       "Concurrency limit (requests)",
-      "Questions · 1 open",
+      // Its limits question stays open: settings Munkee wrote answer nothing until confirmed.
+      "Questions · 2 open",
       "Answer",
       "Answer",
       "Connections",

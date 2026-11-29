@@ -54,6 +54,8 @@ test("a tile is one page: Name, Description and Modules autosave, grow and undo"
     "Questions",
     "Suggested answers",
     "Answer",
+    // Its limits question: its settings are offered as an answer to confirm.
+    "Suggested answers",
     "Answer",
     "Connections",
     "Modules",

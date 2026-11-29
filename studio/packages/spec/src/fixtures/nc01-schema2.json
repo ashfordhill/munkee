@@ -842,8 +842,8 @@
                 "why": "For that long two copies can give different answers to the same request, which shows as values that flip between old and new.",
                 "completeAnswer": "A time in seconds, no longer than the design accepts an answer being out of date.",
                 "known": ["Cache reader serves its own copy for 60 s"],
-                "state": "answered",
-                "answeredBySettings": true
+                "state": "open",
+                "confirmSettings": true
               }
             ]
           },
@@ -877,8 +877,8 @@
                   "Click publisher sends up to 500 messages together",
                   "Click publisher holds a message back for up to 50 ms"
                 ],
-                "state": "answered",
-                "answeredBySettings": true
+                "state": "open",
+                "confirmSettings": true
               }
             ]
           },
@@ -947,8 +947,8 @@
               "one copy of Redirect service handles 5000 requests at once",
               "up to 30 copies of Redirect service may run"
             ],
-            "state": "answered",
-            "answeredBySettings": true
+            "state": "open",
+            "confirmSettings": true
           }
         ]
       },
@@ -1026,8 +1026,8 @@
               "one copy of Shorten service handles 200 requests at once",
               "up to 6 copies of Shorten service may run"
             ],
-            "state": "answered",
-            "answeredBySettings": true
+            "state": "open",
+            "confirmSettings": true
           }
         ]
       },
@@ -1105,8 +1105,8 @@
               "one copy of Stats API handles 200 requests at once",
               "up to 6 copies of Stats API may run"
             ],
-            "state": "answered",
-            "answeredBySettings": true
+            "state": "open",
+            "confirmSettings": true
           }
         ]
       }
@@ -1140,8 +1140,8 @@
             "why": "Products that do the same job can differ by a factor of two in processor time for one request, so an unmeasured choice can halve what the whole system carries before Analytics store runs out.",
             "completeAnswer": "The product and its version, a processor and memory allowance, and the load at the busiest (requests, messages or connections a second).",
             "known": [
-              "the engine of Analytics store is set to clickhouse",
-              "the provider of Analytics store is set to self-hosted"
+              "the engine of Analytics store is set to ClickHouse",
+              "the provider of Analytics store is set to Self-hosted"
             ],
             "state": "open"
           },
@@ -1202,7 +1202,7 @@
             "ask": "Which product is Click events, what processor and memory allowance does it get, and what load must it carry on that allowance?",
             "why": "Products that do the same job can differ by a factor of two in processor time for one request, so an unmeasured choice can halve what the whole system carries before Click events runs out.",
             "completeAnswer": "The product and its version, a processor and memory allowance, and the load at the busiest (requests, messages or connections a second).",
-            "known": ["the provider of Click events is set to self-hosted"],
+            "known": ["the provider of Click events is set to Self-hosted RabbitMQ"],
             "state": "open"
           },
           {
@@ -1257,8 +1257,8 @@
             "why": "Products that do the same job can differ by a factor of two in processor time for one request, so an unmeasured choice can halve what the whole system carries before URL cache runs out.",
             "completeAnswer": "The product and its version, a processor and memory allowance, and the load at the busiest (requests, messages or connections a second).",
             "known": [
-              "the engine of URL cache is set to redis-compatible",
-              "the provider of URL cache is set to self-hosted"
+              "the engine of URL cache is set to Redis-compatible",
+              "the provider of URL cache is set to Self-hosted"
             ],
             "state": "open"
           },
@@ -1321,8 +1321,8 @@
             "why": "Products that do the same job can differ by a factor of two in processor time for one request, so an unmeasured choice can halve what the whole system carries before URL database runs out.",
             "completeAnswer": "The product and its version, a processor and memory allowance, and the load at the busiest (requests, messages or connections a second).",
             "known": [
-              "the engine of URL database is set to postgresql",
-              "the provider of URL database is set to self-hosted"
+              "the engine of URL database is set to PostgreSQL",
+              "the provider of URL database is set to Self-hosted"
             ],
             "state": "open"
           },
@@ -1779,6 +1779,30 @@
         "ask": "Which kinds of request come in through Shorten service, how many of each must be carried at the busiest, what is the limit for each, and is the excess refused at Shorten service or further in?"
       },
       {
+        "key": "service-limits@redirect",
+        "on": {
+          "kind": "service",
+          "id": "redirect"
+        },
+        "ask": "How long may one request to Redirect service run, how many requests may one copy of it handle at once, and how many copies may run?"
+      },
+      {
+        "key": "service-limits@shorten",
+        "on": {
+          "kind": "service",
+          "id": "shorten"
+        },
+        "ask": "How long may one request to Shorten service run, how many requests may one copy of it handle at once, and how many copies may run?"
+      },
+      {
+        "key": "service-limits@stats-api",
+        "on": {
+          "kind": "service",
+          "id": "stats-api"
+        },
+        "ask": "How long may one request to Stats API run, how many requests may one copy of it handle at once, and how many copies may run?"
+      },
+      {
         "key": "publish-when-queue-away@redirect+click-events",
         "on": {
           "kind": "connection",
@@ -1817,6 +1841,14 @@
           "id": "click-events"
         },
         "ask": "Must messages on Click events about the same thing be applied in the order they were sent, and what is that thing?"
+      },
+      {
+        "key": "batch-hold@redirect-click-publisher",
+        "on": {
+          "kind": "component",
+          "id": "redirect-click-publisher"
+        },
+        "ask": "How many messages may Click publisher hold back to send together, and for how long at most?"
       },
       {
         "key": "database-connections@analytics-store",
@@ -1873,6 +1905,14 @@
           "id": "url-cache"
         },
         "ask": "How old may an entry in URL cache be, is it removed when what it copies changes or left to run out, and how long is URL cache waited for before the store behind it is asked instead?"
+      },
+      {
+        "key": "in-process-lifetime@redirect-cache-reader",
+        "on": {
+          "kind": "component",
+          "id": "redirect-cache-reader"
+        },
+        "ask": "How long may a copy go on serving the entries that Cache reader keeps inside it before it looks again?"
       },
       {
         "key": "own-logic-waits@analytics",

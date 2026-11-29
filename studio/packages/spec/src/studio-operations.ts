@@ -532,6 +532,7 @@ export function buildStudioCommand(
   const before = renames.length ? structuredClone(design) : design;
   for (const item of before === design ? [] : renames) rekeyDesign(before, item.from, item.to);
   const derived = derive ? deriveModuleGeneration(before, draft) : [];
+  forgetRemovedAnswers(before, draft);
   ops.push({ op: "setStudio", studio: draft.architecture.studio });
   ops.push(...derived);
   const [left] = rekeyLeftovers(
@@ -543,6 +544,31 @@ export function buildStudioCommand(
       `Renaming can't update every use of its old ID (${left}), so nothing was changed.`,
     );
   return operationBatchSchema.parse({ baseRevision: design.revision, ops });
+}
+
+/** The IDs of a design's tiles and modules: what an answer's key names. */
+const pieceIds = (design: DesignDocument) =>
+  new Set([
+    ...design.elements.map((item) => item.id),
+    ...(design.architecture?.studio?.components ?? []).map((item) => item.id),
+  ]);
+/**
+ * Drops the answers about a tile or a module this edit removes. An answer whose question stops
+ * arising is otherwise kept, but a removed piece's ID is free for the next new piece (another
+ * "Microservice" is `microservice` again), which must not inherit the old piece's answers. Undo
+ * brings them back with the piece. IDs re-keyed by a rename are already rewritten here.
+ */
+function forgetRemovedAnswers(before: DesignDocument, draft: DesignDocument) {
+  const studio = draft.architecture?.studio;
+  if (!studio?.answers) return;
+  const now = pieceIds(draft);
+  const gone = new Set([...pieceIds(before)].filter((id) => !now.has(id)));
+  if (!gone.size) return;
+  const kept = studio.answers.filter(
+    (item) => !(item.key.split("@")[1]?.split("+") ?? []).some((id) => gone.has(id)),
+  );
+  if (kept.length) studio.answers = kept;
+  else delete studio.answers;
 }
 
 /**

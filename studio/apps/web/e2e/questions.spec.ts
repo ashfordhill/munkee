@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import {
+  addModuleFrom,
   clickLine,
   createStudy,
   expect,
@@ -148,6 +149,27 @@ test("asks a design's questions on its pieces and takes their answers by mouse",
       "does-not-apply",
     ]);
     expect(blueprint.openQuestions).toHaveLength(total - 3);
+
+    // A new Rate limiter's limit and window are settings Munkee wrote: its question stays open
+    // until they are confirmed, which one click does.
+    await stillBoard(page);
+    await tile(page, "Catalog").click();
+    await addModuleFrom(page, tile(page, "Catalog"), "Rate limiter");
+    const limit = inspector.locator('li[data-question^="limit-and-key@"]');
+    await expect(limit.locator(".studio-question-state")).toHaveText("Open");
+    await expect(limit).toContainText("Munkee may have filled these in itself");
+    await limit.getByRole("button", { name: /^Confirm the settings/ }).click();
+    await expect(limit.getByLabel("Answer", { exact: true })).toHaveValue(
+      /^As the settings say: Rate limiter allows 100 requests in a window; the window of Rate limiter is 60 s/,
+    );
+    await expect
+      .poll(async () =>
+        (await answers(page, id)).some(
+          (item) => item.key.startsWith("limit-and-key@") && item.answer?.startsWith("As the"),
+        ),
+      )
+      .toBe(true);
+    await expect(limit.locator(".studio-question-state")).toHaveText("Answered");
     expect(errors).toEqual([]);
   } finally {
     await page.request.delete(`/api/projects/${id}`);

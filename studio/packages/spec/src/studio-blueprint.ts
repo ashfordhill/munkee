@@ -84,8 +84,11 @@ export const blueprintQuestionSchema = z.strictObject({
   answer: text.optional(),
   /** Why the question does not apply to this design. */
   doesNotApply: text.optional(),
-  /** Settings in the design answer it (they are in `known`); confirm they were chosen. */
-  answeredBySettings: z.literal(true).optional(),
+  /**
+   * Settings in the design hold a value for everything it asks (they are in `known`). It stays
+   * open until someone confirms them or answers: Munkee may have written them itself.
+   */
+  confirmSettings: z.literal(true).optional(),
 });
 export type BlueprintQuestion = z.output<typeof blueprintQuestionSchema>;
 /** A piece's questions; absent when it has none. */
@@ -496,7 +499,7 @@ function projectLegacyBlueprint(design: DesignDocument, projectName: string): De
     state: item.state,
     ...(item.answer && { answer: item.answer }),
     ...(item.doesNotApply && { doesNotApply: item.doesNotApply }),
-    ...(item.answeredBySettings && { answeredBySettings: true as const }),
+    ...(item.confirmSettings && { confirmSettings: true as const }),
   });
   const at = <T extends { questions?: BlueprintQuestion[] }>(
     piece: T,

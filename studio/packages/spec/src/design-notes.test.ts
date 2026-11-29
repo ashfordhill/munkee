@@ -73,6 +73,42 @@ describe("design notes", () => {
     );
   });
 
+  it("point each piece to its questions shown elsewhere, and say what settings nobody confirmed", () => {
+    let design = run(shop(), {
+      type: "addTile",
+      from: { tile: "orders" },
+      side: "after",
+      tile: { id: "orders-db", name: "Orders DB", kind: "database" },
+      linkId: "orders-orders-db",
+    });
+    design = run(design, {
+      type: "setNote",
+      on: { link: "orders-orders-db" },
+      note: "One transaction per order.",
+    });
+    design = run(design, {
+      type: "addModule",
+      host: "orders",
+      kind: "rate-limiter",
+      id: "limiter",
+    });
+    const page = designNotesMarkdown(designBlueprintV3(design));
+    // Payments' questions are on the link to it; its own section says where.
+    expect(page).toContain(
+      "## Payments (external API)\n\nNo note and no questions of its own.\n\nAlso asked about it, under **Orders → Payments**.\n",
+    );
+    expect(page).toMatch(
+      /Also asked about it, under \*\*The whole design\*\*, .*\*\*Orders → Payments\*\*/,
+    );
+    // A link to a store says its access as well as its label.
+    expect(page).toContain("## Orders → Orders DB (link: Reads & writes, write access)");
+    // Settings Munkee wrote itself leave the question open, in the inspector's words.
+    expect(page).toContain("Open. `limit-and-key@limiter`");
+    expect(page).toContain(
+      "  - The design's settings say: Rate limiter allows 100 requests in a window; the window of Rate limiter is 60 s; Rate limiter tells callers apart by: Signed-in account. Nobody has confirmed them, and Munkee may have filled them in itself.",
+    );
+  });
+
   it("refuse what isn't a blueprint with questions, in plain words", () => {
     expect(designNotesProblem({ code: "UNSUPPORTED_BLUEPRINT_CONTENT" })).toMatch(/\?version=3/);
     expect(designNotesProblem({ blueprint: 1 })).toMatch(/expected 2 or 3/);

@@ -87,6 +87,11 @@ export type QuestionCatalogue = {
   slots: (
     moduleKind: string,
   ) => readonly { id: string; module?: string; targets?: readonly string[] }[] | undefined;
+  /**
+   * A setting's value in the words the inspector shows for it ("Traefik" for `traefik`), for a
+   * tile or a module row and a path such as "settings.provider"; undefined keeps the value.
+   */
+  label?: (piece: QuestionRow, path: string, value: unknown) => string | undefined;
 };
 
 /** The parts of a blueprint the questions read. */
@@ -124,26 +129,40 @@ export function questionCollections(
   catalogue: QuestionCatalogue,
 ): QuestionCollections {
   const tiles = new Map<string, QuestionRow>();
+  // `$labels`: each setting's value in the inspector's words, by path, where they differ.
+  const labelled = (row: QuestionRow): QuestionRow => {
+    const settings = row.settings;
+    if (!catalogue.label || !settings || typeof settings !== "object") return row;
+    const labels: Record<string, string> = {};
+    for (const [key, value] of Object.entries(settings)) {
+      const words = catalogue.label(row, `settings.${key}`, value);
+      if (words !== undefined && words !== String(value)) labels[`settings.${key}`] = words;
+    }
+    return Object.keys(labels).length ? { ...row, $labels: labels } : row;
+  };
   const services = blueprint.services.map(
-    (row): QuestionRow => ({
-      ...row,
-      $type: "service",
-      $kind: row.kind,
-    }),
+    (row): QuestionRow =>
+      labelled({
+        ...row,
+        $type: "service",
+        $kind: row.kind,
+      }),
   );
   const resources = blueprint.resources.map(
-    (row): QuestionRow => ({
-      ...row,
-      $type: "resource",
-      $kind: row.kind,
-    }),
+    (row): QuestionRow =>
+      labelled({
+        ...row,
+        $type: "resource",
+        $kind: row.kind,
+      }),
   );
   const externals = blueprint.externals.map(
-    (row): QuestionRow => ({
-      ...row,
-      $type: "external",
-      $kind: row.source === "element" ? "external-api" : "external-system",
-    }),
+    (row): QuestionRow =>
+      labelled({
+        ...row,
+        $type: "external",
+        $kind: row.source === "element" ? "external-api" : "external-system",
+      }),
   );
   for (const tile of [...services, ...resources, ...externals]) tiles.set(String(tile.id), tile);
 
@@ -151,12 +170,12 @@ export function questionCollections(
   const moduleById = new Map<string, QuestionRow>();
   for (const service of services)
     for (const component of (service.components as readonly QuestionRow[] | undefined) ?? []) {
-      const module: QuestionRow = {
+      const module: QuestionRow = labelled({
         ...component,
         $type: "module",
         $kind: component.kind,
         $host: service,
-      };
+      });
       modules.push(module);
       moduleById.set(String(module.id), module);
     }
@@ -300,8 +319,19 @@ function nameOf(value: QuestionRow): string {
   return typeof value.name === "string" ? value.name : String(value.id ?? "");
 }
 
+/** A value as words: a setting's label where the piece has one (`$labels`), else the value. */
+function valueWords(env: Env, path: string, value: unknown): string {
+  if (typeof value === "object" && value !== null) return nameOf(value as QuestionRow);
+  const [root = "", ...rest] = path.split(".");
+  const labels = (env[root] as QuestionRow | undefined)?.$labels as
+    | Readonly<Record<string, string>>
+    | undefined;
+  return labels?.[rest.join(".")] ?? String(value);
+}
+
 /**
- * Fills "{var}" (a piece's name), "{var.path}" (a value) and "{var.path[ unit]|other.path|[words
+ * Fills "{var}" (a piece's name), "{var.path}" (a value, in its label's words where the piece has
+ * one) and "{var.path[ unit]|other.path|[words
  * used when nothing is set]}" (the first alternative that has a value, with its unit). A
  * placeholder with no value and no fallback is left as written, for the tests to find.
  */
@@ -314,7 +344,7 @@ export function renderQuestionText(template: string, env: Env): string {
       if (!parts) return whole;
       const value = fromEnv(env, parts[1] ?? "");
       if (value === undefined || value === null) continue;
-      return `${typeof value === "object" ? nameOf(value as QuestionRow) : String(value)}${parts[2] ?? ""}`;
+      return `${valueWords(env, parts[1] ?? "", value)}${parts[2] ?? ""}`;
     }
     return whole;
   });

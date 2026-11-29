@@ -47,15 +47,21 @@ Munkee generates nothing.
 
 ## Questions (unit 2)
 
-- **Settings that answer a question.** A question whose `settledBy` settings all have values counts
-  as answered, even when Munkee wrote the values itself (a new module's initial settings). Decide
-  whether such a question should stay open until someone confirms the values.
+- **Settings shown nowhere.** A question's settings can hold values the inspector does not show:
+  a Rate limiter that is not Generated has no Limit or Window field, yet its question quotes them
+  ("allows 100 requests in a window"). The question stays open (unit 3), but the designer can't
+  change those values by mouse, only answer otherwise in words. Show them, or stop quoting them.
 - **Where a question is shown.** The place rules (the design, a module, a drawn link, else the first
   tile) are Munkee's choice, not the guardrails author's. A worker that consumes no queue and has no
   logic of its own raises no question of its own: the guardrails ask a worker only about the queues
   it consumes.
-- **Answers are never pruned.** An answer whose question no longer arises is kept for good, so a
-  design keeps answers for pieces long removed (up to 2,000 answers).
+- **Answers about removed links are kept for good.** Answers about a removed tile or module are
+  dropped with it (unit 3), but an answer about a link that is removed stays stored (so it comes
+  back when the link is drawn again), up to 2,000 answers.
+- **Questions that leave a piece out.** `stop-time` and `dead-copy` concern only tiles that answer
+  requests, so a worker's copies are not listed although they also stop with work in hand.
+  `outside-repeat` offers "It recognises a repeat", "It can be asked" or "Neither", but an outside
+  party can do both. Both are the guardrails author's wording; unit 3 left them.
 - **Two matchers for one language.** `pilots/guardrails/apply.mjs` matches the guardrails with its
   own code, and the spec matches the questions with `design-questions.ts`. They read the same match
   language; `apply.mjs` could import the spec's matcher for the rules too.
