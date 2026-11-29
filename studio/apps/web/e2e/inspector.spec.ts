@@ -49,6 +49,8 @@ test("a tile is one page: Name, Description and Modules autosave, grow and undo"
     "Name",
     "Description",
     "Note",
+    "Options",
+    "Execution",
     "Connections",
     "Modules",
   ]);
@@ -92,9 +94,17 @@ test("a tile is one page: Name, Description and Modules autosave, grow and undo"
   await expect(tile(page, "Redirect service")).toBeVisible();
   await expect(name).toHaveValue("Redirect service");
 
-  // A tile with neither options nor modules is its header, Description, Note and Connections.
+  // A store with no modules is its header, Description, Note, its product Options and Connections.
   await tile(page, "URL cache").click();
-  expect(await outline(inspector)).toEqual(["Name", "Description", "Note", "Connections"]);
+  expect(await outline(inspector)).toEqual([
+    "Name",
+    "Description",
+    "Note",
+    "Options",
+    "Engine",
+    "Provider",
+    "Connections",
+  ]);
 });
 
 test("the system page: Name, Description, then warnings; an action lists its lines", async ({

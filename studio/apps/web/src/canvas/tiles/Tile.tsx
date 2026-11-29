@@ -33,6 +33,7 @@ export function Tile({
   kind,
   name,
   label,
+  product,
   host,
   warnings,
   noted,
@@ -43,6 +44,11 @@ export function Tile({
   name: string;
   /** Its kind label (`studioKindLabel`); none for a tile without studio settings. */
   label?: string;
+  /**
+   * The products, engines or providers it names (`studioTileProducts`), on a line under its kind
+   * label; its name then keeps to one line.
+   */
+  product?: string;
   /** It can take modules (`moduleKinds`): its band is the host colour. */
   host?: boolean;
   /** Its design warnings, shown as a mark in the corner. */
@@ -60,8 +66,15 @@ export function Tile({
           <StudioIcon name={visual?.icon} size={36} />
         </span>
       </span>
-      <span className="lane-tile-name">{name}</span>
+      <span className="lane-tile-name" data-short={product ? true : undefined}>
+        {name}
+      </span>
       {label ? <span className="lane-tile-kind">{label}</span> : null}
+      {product ? (
+        <span className="lane-tile-product" title={product}>
+          {product}
+        </span>
+      ) : null}
       <WarningMark messages={warnings} />
       <NoteMark noted={noted} />
       {adding && groups?.length && id !== undefined ? (

@@ -132,7 +132,11 @@ export function ContainerTile({
         </span>
         <span className="lane-container-title">
           <span className="lane-container-name">{name}</span>
-          {label ? <span className="lane-container-kind">{label}</span> : null}
+          {label ? (
+            <span className="lane-container-kind" title={label}>
+              {label}
+            </span>
+          ) : null}
         </span>
         <WarningMark messages={warnings} />
         <NoteMark noted={noted} />

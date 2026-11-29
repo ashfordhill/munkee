@@ -947,18 +947,48 @@ describe("studio chat tools", () => {
       routing: "path-prefix",
       provider: "envoy",
     });
-    // The product is one of the catalogue's; another is refused with the choices.
+    // A product the list doesn't have is kept as typed; a listed one's label is that value.
     expect(
       run(workspace, "applyStudioCommands", {
         commands: [
-          { type: "setSetting", tile: "front-door", setting: "provider", value: "haproxy" },
+          { type: "setSetting", tile: "front-door", setting: "provider", value: "HAProxy" },
+        ],
+      }),
+    ).toMatchObject({ ok: true });
+    const settings = () =>
+      workspace.working.architecture?.studio?.elements.find((row) => row.element === "front-door")
+        ?.settings;
+    expect(settings()).toMatchObject({ provider: "HAProxy" });
+    run(workspace, "applyStudioCommands", {
+      commands: [
+        {
+          type: "setSetting",
+          tile: "front-door",
+          setting: "provider",
+          value: "Amazon API Gateway",
+        },
+      ],
+    });
+    expect(settings()).toMatchObject({ provider: "aws-api-gateway" });
+    // getDesign lists it with its suggestions and says it takes any name; a line break is refused.
+    expect(
+      run(workspace, "getDesign").editableSettings.find(
+        (row: { tile?: string; setting: string }) =>
+          row.tile === "front-door" && row.setting === "provider",
+      ),
+    ).toMatchObject({
+      supported: { values: expect.arrayContaining(["envoy", "traefik"]) },
+      alsoTakes: "any other product's name, kept as typed",
+    });
+    expect(
+      run(workspace, "applyStudioCommands", {
+        commands: [
+          { type: "setSetting", tile: "front-door", setting: "provider", value: "Ha\nProxy" },
         ],
       }),
     ).toMatchObject({
       ok: false,
-      error: expect.stringContaining(
-        "provider on Front door takes one of unspecified, envoy, kong, nginx, traefik, aws-api-gateway, external",
-      ),
+      error: expect.stringContaining("or any other product's name"),
     });
   });
 

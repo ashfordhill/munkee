@@ -46,6 +46,7 @@ import {
   studioExternalProviderSchema,
   studioLaneSchema,
   studioOwnerSchema,
+  studioProductSchema,
   studioRetrySchema,
   studioSettingsSchema,
 } from "./studio-model.ts";
@@ -114,7 +115,8 @@ export const blueprintExternalSchema = z.discriminatedUnion("source", [
     source: z.literal("element"),
     ...elementBase,
     category: studioExternalCategorySchema,
-    provider: studioExternalProviderSchema,
+    /** A listed provider, or the name the designer typed. */
+    provider: studioProductSchema(studioExternalProviderSchema),
   }),
   z.strictObject({ source: z.literal("context"), id: idSchema, name: text, description: text }),
 ]);

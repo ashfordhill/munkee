@@ -49,12 +49,11 @@ function edit(design: DesignDocument, element: string, change: Record<string, un
   if (!result.ok) throw new Error(JSON.stringify(result.errors));
   return result.design;
 }
+/** A tile's generation controls; its design choices (Execution, products) are product-names.test's. */
 const controls = (design: DesignDocument, element: string) =>
-  normalSettingFields(design, installed, { element }).map((item) => [
-    item.input,
-    item.value,
-    item.origin,
-  ]);
+  normalSettingFields(design, installed, { element })
+    .filter((item) => !item.consumer.startsWith("design."))
+    .map((item) => [item.input, item.value, item.origin]);
 const process = (design: DesignDocument, tile: string) =>
   resolveGeneration(design, installed).model?.processes?.find((row) => row.tile === tile);
 
@@ -91,9 +90,11 @@ describe("process settings on stub tiles (v3 contract, section 4, D5)", () => {
       normalControl: true,
     });
     expect(timeout?.selection).toBeUndefined();
-    // Without an installed processes owner there is no control.
+    // Without an installed processes owner there is no process control.
     expect(
-      normalSettingFields(design, { ...installed, processes: undefined }, { element: "links-api" }),
+      normalSettingFields(design, { ...installed, processes: undefined }, { element: "links-api" })
+        .filter((item) => !item.consumer.startsWith("design."))
+        .map((item) => item.input),
     ).toEqual([]);
   });
 

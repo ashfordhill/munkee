@@ -52,8 +52,14 @@ const refusal = "has no installed, useful editable consumer";
 
 describe("a Queue's Provider when only stubs use it (QG07)", () => {
   it("is the queue's normal control while Runnable processes is on, with the values its processes run", () => {
+    // Off, nothing generated consumes it: it is a design choice, a listed provider or a typed name.
     const off = stubStackDesign();
-    expect(normalSettingFields(off, installed, { element: "visits" })).toEqual([]);
+    expect(
+      normalSettingFields(off, installed, { element: "visits" }).map((item) => [
+        item.consumer,
+        item.named,
+      ]),
+    ).toEqual([["design.provider", true]]);
     const design = runStudioCommands(off, [on]);
     // Visits: Visit publisher publishes, Visit consumer consumes; both are stubs.
     expect(normalSettingFields(design, installed, { element: "visits" })).toEqual([

@@ -69,16 +69,18 @@ describe("a Gateway tile (the front door)", () => {
     });
   });
 
-  it("offers its routing and its product as normal settings, and no others", () => {
+  it("offers its routing, its execution and its product as normal settings, and no others", () => {
     const design = frontDoor();
     expect(
       normalSettingFields(design, installedSupport, { element: "front-door" }).map((control) => [
         control.sourcePaths[0]?.at(-1),
         control.value,
         control.supported,
+        control.named ?? false,
       ]),
     ).toEqual([
-      ["routing", "path-prefix", { values: ["path-prefix", "host-name"] }],
+      ["routing", "path-prefix", { values: ["path-prefix", "host-name"] }, false],
+      ["execution", "docker", { values: ["docker", "managed"] }, false],
       [
         "provider",
         "traefik",
@@ -93,6 +95,7 @@ describe("a Gateway tile (the front door)", () => {
             "external",
           ],
         },
+        true,
       ],
     ]);
     const edited = edit(edit(design, "front-door", { provider: "envoy" }), "front-door", {
@@ -102,12 +105,20 @@ describe("a Gateway tile (the front door)", () => {
       provider: "envoy",
       routing: "host-name",
     });
-    // A product the catalogue doesn't list and a setting with no control stay refused.
-    expect(() => edit(design, "front-door", { provider: "haproxy" })).toThrow();
+    // A product the list doesn't have is kept as typed; a setting with no control stays refused.
+    expect(
+      settingsOf(edit(design, "front-door", { provider: "HAProxy" }), "front-door"),
+    ).toMatchObject({
+      provider: "HAProxy",
+    });
     expect(() => edit(design, "front-door", { maxReplicas: 2 })).toThrow(
       "has no installed, useful editable consumer",
     );
-    // Other kinds gain nothing from this.
-    expect(normalSettingFields(design, installedSupport, { element: "orders" })).toEqual([]);
+    // The service behind it has its execution, and no product.
+    expect(
+      normalSettingFields(design, installedSupport, { element: "orders" }).map((control) =>
+        control.sourcePaths[0]?.at(-1),
+      ),
+    ).toEqual(["execution"]);
   });
 });

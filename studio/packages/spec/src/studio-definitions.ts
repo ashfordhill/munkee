@@ -10,6 +10,7 @@ import type {
 } from "./studio-model.ts";
 import {
   createStudioSettings,
+  listedProvidersFor,
   studioAccessSchema,
   studioAllowsRequestPolicies,
   studioAutoscaleSignalSchema,
@@ -866,6 +867,85 @@ export function studioKindLabel(settings: StudioSettings): string {
 }
 
 /**
+ * The settings that name a ready-made product, engine or provider, by kind, in the order a tile
+ * shows them. Each takes one of its listed values or a name the designer types
+ * (`studioProductSchema`). An application's Host is one only while its execution is managed.
+ */
+export const studioProductSettings: Readonly<
+  Partial<Record<StudioKind, readonly ("engine" | "provider" | "host")[]>>
+> = {
+  service: ["host"],
+  worker: ["host"],
+  billing: ["provider", "host"],
+  redirect: ["host"],
+  notification: ["provider", "host"],
+  identity: ["provider", "host"],
+  uploads: ["host"],
+  gateway: ["provider", "host"],
+  browser: ["provider"],
+  database: ["engine", "provider"],
+  cache: ["engine", "provider"],
+  queue: ["provider"],
+  "object-store": ["provider"],
+  search: ["engine", "provider"],
+  cdn: ["provider"],
+  "external-api": ["provider"],
+};
+/**
+ * A typed product name as a product setting stores it: the listed value it names, by value or
+ * label in any case and spacing ("Amazon S3" → `aws-s3`, "envoy" → `envoy`), or else the name as
+ * typed, without surrounding spaces.
+ */
+export function studioProductValue(kind: StudioKind, key: string, typed: string): string {
+  const fold = (text: string) =>
+    text
+      .trim()
+      .toLowerCase()
+      .replace(/[\s_]+/g, "-");
+  const field = studioDefinitions[kind].fields.find((item) => item.path === `settings.${key}`);
+  const choices = field?.control === "select" ? field.choices : [];
+  const wanted = fold(typed);
+  return (
+    choices.find((choice) => fold(choice.value) === wanted || fold(choice.label) === wanted)
+      ?.value ?? typed.trim()
+  );
+}
+/** Listed values that say how or where, not which product, so a tile doesn't show them. */
+const unnamedProducts = new Set(["unspecified", "external", "self-hosted"]);
+/** A product setting's value in words: its listed label, or the name as the designer typed it. */
+export function studioProductLabel(settings: StudioSettings, key: string): string | undefined {
+  const value = (settings as unknown as Record<string, unknown>)[key];
+  if (typeof value !== "string") return undefined;
+  const field = studioDefinitions[settings.kind].fields.find(
+    (item) => item.path === `settings.${key}`,
+  );
+  const listed =
+    field?.control === "select"
+      ? field.choices.find((choice) => choice.value === value)
+      : undefined;
+  return listed?.label ?? value;
+}
+/**
+ * The products, engines and providers a tile names, listed or typed, in the same words
+ * (["PostgreSQL", "Neon"], ["HAProxy"]). Unspecified, External and Self-hosted name no product.
+ */
+export function studioTileProducts(settings: StudioSettings): string[] {
+  return (studioProductSettings[settings.kind] ?? []).flatMap((key) => {
+    const value = (settings as unknown as Record<string, unknown>)[key];
+    if (typeof value !== "string" || unnamedProducts.has(value)) return [];
+    const label = studioProductLabel(settings, key);
+    return label ? [label] : [];
+  });
+}
+/**
+ * Its kind label (`studioKindLabel`) and then its products on one line ("Gateway · HAProxy",
+ * "Database · PostgreSQL · Neon"), as a container's header and chat say it.
+ */
+export function studioTileLabel(settings: StudioSettings): string {
+  return [studioKindLabel(settings), ...studioTileProducts(settings)].join(" · ");
+}
+
+/**
  * Performance descriptors, kept outside `definition.fields`; the inspector appends them to Options.
  * Every field is optional: an empty input means unspecified and is never filled on read.
  */
@@ -982,9 +1062,13 @@ export function resolveStudioDefinition(ref: DefinitionRef): StudioDefinition | 
 }
 /** Visible provider options use the very same finite compatibility rows as validation. */
 export function studioProviderChoices(settings: StudioSettings): readonly StudioChoice[] {
-  if (settings.kind === "database") return choices(studioDatabaseProviders[settings.engine]);
-  if (settings.kind === "cache") return choices(studioCacheProviders[settings.engine]);
-  if (settings.kind === "search") return choices(studioSearchProviders[settings.engine]);
+  // A typed engine goes with any listed provider.
+  if (settings.kind === "database")
+    return choices(listedProvidersFor(studioDatabaseProviders, settings.engine));
+  if (settings.kind === "cache")
+    return choices(listedProvidersFor(studioCacheProviders, settings.engine));
+  if (settings.kind === "search")
+    return choices(listedProvidersFor(studioSearchProviders, settings.engine));
   const field = studioDefinitions[settings.kind].fields.find(
     (field) =>
       field.path === "settings.provider" &&

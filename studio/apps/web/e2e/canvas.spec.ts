@@ -124,7 +124,8 @@ test("draws a YouTube design on the lane canvas", async ({ page }) => {
       "Search indexer",
     ])
       await expect(tile(page, name)).toBeVisible();
-    // Each tile's kind label: names leave the kind out, and a channel says Queue or Topic.
+    // Each tile's kind label: names leave the kind out, and a channel says Queue or Topic. The
+    // products a tile names are on a line of their own ("MySQL").
     for (const [name, label] of [
       ["Metadata", "Database"],
       ["Hot metadata", "Cache"],
@@ -136,6 +137,7 @@ test("draws a YouTube design on the lane canvas", async ({ page }) => {
       ["Watch API", "Service"],
     ] as const)
       await expect(tile(page, name).locator(".lane-tile-kind")).toHaveText(label);
+    await expect(tile(page, "Metadata").locator(".lane-tile-product")).toHaveText("MySQL");
     await expect(tile(page, "Watch").locator(".lane-tile-kind")).toHaveCount(0);
     await expect(tile(page, "User").locator(".lane-tile-kind")).toHaveCount(0);
 

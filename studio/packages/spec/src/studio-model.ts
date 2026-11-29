@@ -87,6 +87,37 @@ export function studioDefinitionStatus(ref: DefinitionRef, kind: StudioKind) {
   return declared && ref.version === studioDefinitionVersion ? "known" : "unresolved";
 }
 
+/** The longest product name a designer can type. */
+export const studioProductNameLimit = 80;
+// biome-ignore lint/suspicious/noControlCharactersInRegex: matching control characters is the point
+const productNameControls = /[\u0000-\u001f\u007f]/;
+/**
+ * A product, engine or provider the designer names that the list doesn't have ("HAProxy"): one
+ * line of plain text, kept as typed apart from surrounding spaces.
+ */
+export const studioProductNameSchema = z
+  .string()
+  .trim()
+  .min(1, "Type the product's name.")
+  .max(studioProductNameLimit, `Use ${studioProductNameLimit} characters or fewer.`)
+  .refine((name) => !productNameControls.test(name), "A product name is one line of text.");
+/**
+ * A setting that names a ready-made product, engine or provider: one of `listed` (the list the
+ * inspector and chat suggest) or any other name the designer types (`studioProductNameSchema`).
+ * Its type stays the listed values' union, widened by `string & {}` so a typed name fits.
+ */
+export function studioProductSchema<E extends Readonly<Record<string, string>>>(
+  listed: z.ZodEnum<E>,
+) {
+  type Named = E[keyof E] | (string & {});
+  return z.union([listed, studioProductNameSchema], {
+    error: `Choose one of ${listed.options.join(", ")}, or type a product's name (${studioProductNameLimit} characters at most, one line).`,
+  }) as unknown as z.ZodType<Named, Named>;
+}
+/** Whether `value` is one of a product setting's listed values, not a typed name. */
+export const studioListedProduct = (listed: readonly string[], value: unknown) =>
+  typeof value === "string" && listed.includes(value);
+
 export const studioExecutionSchema = z.enum(["docker", "managed"]);
 export const studioLanguageSchema = z.enum(["typescript", "go"]);
 export type StudioLanguage = z.infer<typeof studioLanguageSchema>;
@@ -202,7 +233,7 @@ function applicationSettings<K extends StudioKind, S extends z.ZodRawShape>(kind
       z.strictObject({
         ...common,
         execution: z.literal(studioExecutionSchema.enum.managed),
-        host: studioHostSchema,
+        host: studioProductSchema(studioHostSchema),
       }),
     ])
     .superRefine((value, ctx) => checkScaling(value as Scaling, ctx));
@@ -225,7 +256,7 @@ export const studioBillingSettingsSchema = applicationSettings("billing", {
   frontDoor: z.enum(["required", "none"]).optional(),
   ...scalingFields,
   ...requestFields,
-  provider: studioBillingProviderSchema,
+  provider: studioProductSchema(studioBillingProviderSchema),
 });
 export const studioRedirectSettingsSchema = applicationSettings("redirect", {
   language: kindLanguageSchema("redirect"),
@@ -242,7 +273,7 @@ export const studioNotificationSettingsSchema = applicationSettings("notificatio
   frontDoor: z.enum(["required", "none"]).optional(),
   ...scalingFields,
   ...requestFields,
-  provider: studioNotificationProviderSchema,
+  provider: studioProductSchema(studioNotificationProviderSchema),
 });
 export const studioIdentitySettingsSchema = applicationSettings("identity", {
   language: kindLanguageSchema("identity"),
@@ -250,7 +281,7 @@ export const studioIdentitySettingsSchema = applicationSettings("identity", {
   frontDoor: z.enum(["required", "none"]).optional(),
   ...scalingFields,
   ...requestFields,
-  provider: studioIdentityProviderSchema.optional(),
+  provider: studioProductSchema(studioIdentityProviderSchema).optional(),
 });
 export const studioUploadsSettingsSchema = applicationSettings("uploads", {
   language: kindLanguageSchema("uploads"),
@@ -266,13 +297,13 @@ export const studioGatewaySettingsSchema = applicationSettings("gateway", {
   ...scalingFields,
   ...requestFields,
   routing: studioGatewayRoutingSchema,
-  provider: studioGatewayProviderSchema,
+  provider: studioProductSchema(studioGatewayProviderSchema),
 });
 export const studioBrowserSettingsSchema = z.discriminatedUnion("delivery", [
   z.strictObject({
     kind: z.literal("browser"),
     delivery: z.literal(studioDeliverySchema.enum.standalone),
-    provider: studioBrowserProviderSchema,
+    provider: studioProductSchema(studioBrowserProviderSchema),
   }),
   z.strictObject({
     kind: z.literal("browser"),
@@ -283,6 +314,28 @@ export const studioBrowserSettingsSchema = z.discriminatedUnion("delivery", [
 
 const undecidedProviders = ["unspecified", "external"] as const;
 const hostedProviders = ["unspecified", "self-hosted", "aws", "google-cloud", "external"] as const;
+/**
+ * Whether a listed engine and a listed provider go together (the compatibility rows below). A
+ * typed engine or provider is the designer's own pairing, so it always fits.
+ */
+export function listedPairFits(
+  rows: Readonly<Record<string, readonly string[]>>,
+  engine: string,
+  provider: string,
+): boolean {
+  const providers = Object.hasOwn(rows, engine) ? rows[engine] : undefined;
+  const listed = new Set(Object.values(rows).flat());
+  return !providers || !listed.has(provider) || providers.includes(provider);
+}
+/** The listed providers that go with an engine: its row, or every listed one for a typed engine. */
+export function listedProvidersFor(
+  rows: Readonly<Record<string, readonly string[]>>,
+  engine: string,
+): readonly string[] {
+  return Object.hasOwn(rows, engine)
+    ? (rows[engine] ?? [])
+    : [...new Set(Object.values(rows).flat())];
+}
 export const studioDatabaseEngineSchema = z.enum([
   "unspecified",
   "postgresql",
@@ -373,13 +426,13 @@ export const studioPartitionKeySchema = z
 export const studioDatabaseSettingsSchema = z
   .strictObject({
     kind: z.literal("database"),
-    engine: studioDatabaseEngineSchema,
-    provider: studioDatabaseProviderSchema,
+    engine: studioProductSchema(studioDatabaseEngineSchema),
+    provider: studioProductSchema(studioDatabaseProviderSchema),
     readReplicas: boundedInteger(studioLimits.readReplicas).optional(),
     partitionKey: studioPartitionKeySchema.optional(),
   })
   .superRefine((value, ctx) => {
-    if (!studioDatabaseProviders[value.engine].some((provider) => provider === value.provider))
+    if (!listedPairFits(studioDatabaseProviders, value.engine, value.provider))
       ctx.addIssue({
         code: "custom",
         path: ["provider"],
@@ -389,14 +442,14 @@ export const studioDatabaseSettingsSchema = z
 export const studioCacheSettingsSchema = z
   .strictObject({
     kind: z.literal("cache"),
-    engine: studioCacheEngineSchema,
-    provider: studioCacheProviderSchema,
+    engine: studioProductSchema(studioCacheEngineSchema),
+    provider: studioProductSchema(studioCacheProviderSchema),
     ttlSeconds: boundedInteger(studioLimits.ttlSeconds).optional(),
     topology: studioCacheTopologySchema.optional(),
     eviction: studioCacheEvictionSchema.optional(),
   })
   .superRefine((value, ctx) => {
-    if (!studioCacheProviders[value.engine].some((provider) => provider === value.provider))
+    if (!listedPairFits(studioCacheProviders, value.engine, value.provider))
       ctx.addIssue({
         code: "custom",
         path: ["provider"],
@@ -406,23 +459,23 @@ export const studioCacheSettingsSchema = z
 export const studioQueueSettingsSchema = z.strictObject({
   kind: z.literal("queue"),
   mode: studioQueueModeSchema,
-  provider: studioQueueProviderSchema,
+  provider: studioProductSchema(studioQueueProviderSchema),
   retentionSeconds: boundedInteger(studioLimits.retentionSeconds).optional(),
   partitions: boundedInteger(studioLimits.partitions).optional(),
 });
 export const studioObjectStoreSettingsSchema = z.strictObject({
   kind: z.literal("object-store"),
-  provider: studioObjectStoreProviderSchema,
+  provider: studioProductSchema(studioObjectStoreProviderSchema),
   access: studioObjectAccessSchema,
 });
 export const studioSearchSettingsSchema = z
   .strictObject({
     kind: z.literal("search"),
-    engine: studioSearchEngineSchema,
-    provider: studioSearchProviderSchema,
+    engine: studioProductSchema(studioSearchEngineSchema),
+    provider: studioProductSchema(studioSearchProviderSchema),
   })
   .superRefine((value, ctx) => {
-    if (!studioSearchProviders[value.engine].some((provider) => provider === value.provider))
+    if (!listedPairFits(studioSearchProviders, value.engine, value.provider))
       ctx.addIssue({
         code: "custom",
         path: ["provider"],
@@ -431,7 +484,7 @@ export const studioSearchSettingsSchema = z
   });
 export const studioCdnSettingsSchema = z.strictObject({
   kind: z.literal("cdn"),
-  provider: studioCdnProviderSchema,
+  provider: studioProductSchema(studioCdnProviderSchema),
   origin: idSchema.optional(),
   imageResizing: studioCdnImageResizingSchema.optional(),
   cacheRedirects: studioCdnRedirectCachingSchema.optional(),
@@ -439,7 +492,7 @@ export const studioCdnSettingsSchema = z.strictObject({
 export const studioExternalApiSettingsSchema = z.strictObject({
   kind: z.literal("external-api"),
   category: studioExternalCategorySchema,
-  provider: studioExternalProviderSchema,
+  provider: studioProductSchema(studioExternalProviderSchema),
 });
 
 /** The catalog reuses these exact validators; it never reflects arbitrary legacy config. */

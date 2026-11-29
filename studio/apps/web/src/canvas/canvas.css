@@ -150,6 +150,22 @@
   flex: none;
   margin-top: auto;
 }
+/* The products a tile names, under its kind label; its name keeps to one line then. */
+.lane-tile-name[data-short] {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+.lane-tile-product {
+  flex: none;
+  overflow: hidden;
+  max-width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 15px;
+  color: var(--board-ink);
+}
 
 /* Container face (Detailed view): a header band (the name on one line, the kind label below it;
    sky blue when the container can take modules, else mint) above a divider, then one row per

@@ -14,6 +14,7 @@ import {
   type GenerationInstalledSupport,
   idSchema,
   laneFromSchema,
+  type NormalSettingControl,
   newLinkId,
   newNamedTileId,
   normalSettingFields,
@@ -22,6 +23,7 @@ import {
   productAccessSchema,
   type StudioCommand,
   type StudioComponent,
+  type StudioKind,
   studioActionSchema,
   studioCommandSchema,
   studioComponentKindSchema,
@@ -34,6 +36,8 @@ import {
   studioLinkFanKinds,
   studioModuleSlotIdSchema,
   studioOwnerSchema,
+  studioProductNameSchema,
+  studioProductValue,
 } from "@munkee/spec";
 import { z } from "zod";
 
@@ -434,12 +438,14 @@ const label = (design: DesignDocument, target: { element: string } | { component
     ? (design.elements.find((item) => item.id === target.element)?.name ?? target.element)
     : (moduleOf(design, target.component)?.name ?? target.component);
 
-/** A control's values in words: "an integer 1–300000" or "one of required, optional". */
-function supportedText(
-  supported: { values: readonly (string | number)[] } | { integer: { min: number; max: number } },
-) {
+/**
+ * A control's values in words: "an integer 1–300000", "one of required, optional", or for a
+ * product setting "one of envoy, kong, … or any other product's name".
+ */
+function supportedText(control: Pick<NormalSettingControl, "supported" | "named">) {
+  const { supported } = control;
   return "values" in supported
-    ? `one of ${supported.values.join(", ")}`
+    ? `one of ${supported.values.join(", ")}${control.named ? ", or any other product's name" : ""}`
     : `an integer ${supported.integer.min}–${supported.integer.max}`;
 }
 
@@ -472,7 +478,7 @@ function mergeSettings(
       ? `${name}'s editable settings: ${controls
           .map(
             (control) =>
-              `${String(control.sourcePaths[0]?.at(-1))} (${supportedText(control.supported)}, now ${JSON.stringify(control.value ?? null)})`,
+              `${String(control.sourcePaths[0]?.at(-1))} (${supportedText(control)}, now ${JSON.stringify(control.value ?? null)})`,
           )
           .join("; ")}.`
       : `${name} has no editable settings now; getDesign.editableSettings lists every one.`;
@@ -486,9 +492,7 @@ function mergeSettings(
     }
     if (raw === null) {
       if (!control.process && !control.canClear)
-        throw new Error(
-          `${key} can't be cleared on ${name}; give it ${supportedText(control.supported)}.`,
-        );
+        throw new Error(`${key} can't be cleared on ${name}; give it ${supportedText(control)}.`);
       delete next[key];
       continue;
     }
@@ -498,18 +502,29 @@ function mergeSettings(
       const { min, max } = control.supported.integer;
       if (typeof value !== "number" || !Number.isInteger(value) || value < min || value > max)
         throw new Error(
-          `${key} on ${name} takes ${supportedText(control.supported)}, not ${JSON.stringify(raw)}.`,
+          `${key} on ${name} takes ${supportedText(control)}, not ${JSON.stringify(raw)}.`,
         );
+    } else if (control.named && "element" in target) {
+      // A product setting: a listed value or its label, in any case, or the name as typed.
+      if (typeof value !== "string" || !studioProductNameSchema.safeParse(value).success)
+        throw new Error(
+          `${key} on ${name} takes ${supportedText(control)} (one line, at most 80 characters), not ${JSON.stringify(raw)}.`,
+        );
+      value = studioProductValue(next.kind as StudioKind, key, value);
     } else {
       const wanted = String(value).toLowerCase();
       const match = control.supported.values.find((item) => String(item).toLowerCase() === wanted);
       if (match === undefined)
         throw new Error(
-          `${key} on ${name} takes ${supportedText(control.supported)}, not ${JSON.stringify(raw)}.`,
+          `${key} on ${name} takes ${supportedText(control)}, not ${JSON.stringify(raw)}.`,
         );
       value = match;
     }
     next[key] = value;
+    // Managed execution has a Host (unspecified until named); containers have none.
+    if (key === "execution" && value === "managed" && next.host === undefined)
+      next.host = "unspecified";
+    if (key === "execution" && value === "docker") delete next.host;
   }
   return next;
 }

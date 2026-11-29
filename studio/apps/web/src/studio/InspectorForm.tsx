@@ -20,7 +20,15 @@ import {
   studioProviderChoices,
   validateStudio,
 } from "@munkee/spec";
-import { type ReactNode, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   type DraftSpec,
   type DraftValues,
@@ -58,11 +66,15 @@ function selectChange(
   const changes: DraftValues = { [path]: value };
   if (path === "settings.engine") {
     const settings = { ...draftSettings(values), engine: value } as StudioSettings;
-    if (
-      !studioProviderChoices(settings).some(
-        (choice) => choice.value === values["settings.provider"],
-      )
-    )
+    const provider = values["settings.provider"];
+    // Only a listed provider the new engine doesn't go with is reset; a typed one stays.
+    const listed = fields.some(
+      (field) =>
+        field.path === "settings.provider" &&
+        field.control === "select" &&
+        field.choices.some((choice) => choice.value === provider),
+    );
+    if (listed && !studioProviderChoices(settings).some((choice) => choice.value === provider))
       changes["settings.provider"] = "unspecified";
   }
   for (const field of fields) {
@@ -76,6 +88,8 @@ function selectChange(
 
 type InspectorField = StudioElementField | StudioPerformanceField | StudioComponentField;
 type Choice = { value: string; label: string };
+/** The select's last option on a product setting: the designer types the name instead. */
+export const OTHER_PRODUCT = "@other";
 
 /**
  * The system's, a tile's and a module's description all read as Description here. The
@@ -93,6 +107,7 @@ function DraftField({
   help,
   className,
   placeholder,
+  named = false,
   onSelect,
 }: {
   idPrefix: string;
@@ -103,6 +118,11 @@ function DraftField({
   className?: string;
   /** What an unsaved process setting runs: an integer hint or a select's effective value. */
   placeholder?: string;
+  /**
+   * A product setting: after its listed choices the select offers Other…, and a name that isn't
+   * listed is typed in the box under it, kept as typed.
+   */
+  named?: boolean;
   onSelect: (value: string) => void;
 }) {
   const value = draft.values[field.path];
@@ -124,6 +144,18 @@ function DraftField({
     formDrafts.change(draft.key, { [field.path]: empty && next === "" ? undefined : next });
   const description = descriptions.has(field.path);
   const unit = "unit" in field ? field.unit : undefined;
+  // A product setting holding a name that isn't listed (or Other…, just picked) shows its box.
+  const typed =
+    named &&
+    field.control === "select" &&
+    typeof value === "string" &&
+    !field.choices.some((choice) => choice.value === value);
+  const nameBox = useRef<HTMLInputElement>(null);
+  const pickedOther = useRef(false);
+  useEffect(() => {
+    if (typed && pickedOther.current) nameBox.current?.focus();
+    pickedOther.current = false;
+  }, [typed]);
   const unitLabel = unit === "s" ? "seconds" : unit === "ms" ? "milliseconds" : unit;
   return (
     <div className={className ? `studio-form-field ${className}` : "studio-form-field"}>
@@ -168,8 +200,15 @@ function DraftField({
       ) : (
         <select
           {...common}
-          value={String(value ?? (field.control === "select" ? placeholder : undefined) ?? "")}
-          onChange={(event) => onSelect(event.currentTarget.value)}
+          value={
+            typed
+              ? OTHER_PRODUCT
+              : String(value ?? (field.control === "select" ? placeholder : undefined) ?? "")
+          }
+          onChange={(event) => {
+            pickedOther.current = event.currentTarget.value === OTHER_PRODUCT;
+            onSelect(event.currentTarget.value);
+          }}
         >
           {field.control === "reference" ? (
             <>
@@ -193,10 +232,24 @@ function DraftField({
                   {choice.label}
                 </option>
               ))}
+              {named ? <option value={OTHER_PRODUCT}>Other (type its name)…</option> : null}
             </>
           )}
         </select>
       )}
+      {typed ? (
+        <input
+          ref={nameBox}
+          className="studio-product-name"
+          aria-label={`${field.label} name`}
+          aria-invalid={!!error}
+          aria-describedby={error ? errorId : undefined}
+          placeholder="Type its name, such as HAProxy"
+          value={String(value)}
+          onChange={(event) => change(event.currentTarget.value)}
+          onBlur={() => void formDrafts.flush(draft.key)}
+        />
+      ) : null}
       {error ? (
         <span id={errorId} className="studio-field-error">
           {error}
@@ -477,6 +530,12 @@ function TargetForm({
   const editable = (field: InspectorField) =>
     !field.path.startsWith("settings.") ||
     controls.some((control) => `settings.${control.sourcePaths[0]?.at(-1)}` === field.path);
+  // Product settings also take a typed name (Other…).
+  const named = new Set(
+    controls
+      .filter((control) => control.named)
+      .map((control) => `settings.${control.sourcePaths[0]?.at(-1)}`),
+  );
   // A select offers only the values its control supports, as chat does (a Queue's Provider); a
   // saved value it doesn't support stays listed, so the form shows it until it is changed.
   const supportedChoices = (field: InspectorField): InspectorField => {
@@ -558,14 +617,18 @@ function TargetForm({
       placeholder={runs(field)}
       references={optionsFor(field)}
       help={performance.includes(field as StudioPerformanceField)}
+      named={named.has(field.path)}
       onSelect={(value) =>
-        formDrafts.change(
-          entry.key,
-          field.control === "select" && !("optional" in field && field.optional)
-            ? selectChange(definition?.fields ?? [], entry.values, field.path, value)
-            : { [field.path]: value || undefined },
-          true,
-        )
+        // Other… empties the setting until a name is typed; nothing saves while it is empty.
+        value === OTHER_PRODUCT
+          ? formDrafts.change(entry.key, { [field.path]: "" }, true)
+          : formDrafts.change(
+              entry.key,
+              field.control === "select" && !("optional" in field && field.optional)
+                ? selectChange(definition?.fields ?? [], entry.values, field.path, value)
+                : { [field.path]: value || undefined },
+              true,
+            )
       }
     />
   );

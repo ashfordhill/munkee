@@ -5,6 +5,8 @@ import {
   resolveStudioDefinition,
   type StudioOwner,
   studioLimits,
+  studioProductNameSchema,
+  studioProductSettings,
   studioResourceKinds,
   studioSettingsSchema,
 } from "@munkee/spec";
@@ -134,6 +136,13 @@ export function inspectorSpec(
         if (!parsed.success)
           for (const issue of parsed.error.issues)
             errors[`settings.${String(issue.path[0])}`] = issue.message;
+        // A typed product name says what is wrong with it, not the whole list.
+        for (const key of studioProductSettings[binding.settings.kind] ?? []) {
+          const typed = values[`settings.${key}`];
+          const name = studioProductNameSchema.safeParse(typed);
+          if (typeof typed === "string" && !name.success && errors[`settings.${key}`])
+            errors[`settings.${key}`] = name.error.issues[0]?.message ?? "Type the product's name.";
+        }
         if (studioResourceKinds.some((kind) => kind === binding.settings.kind)) {
           const owner = values.owner;
           if (owner === undefined) {

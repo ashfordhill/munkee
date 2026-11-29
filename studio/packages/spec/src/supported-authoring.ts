@@ -14,12 +14,19 @@ import {
 import { callableContractRefusal, type GenerationInstalledSupport } from "./generation-support.ts";
 import { hasModuleSelections } from "./module-generation.ts";
 import { studioComponentDefinitions } from "./studio-components.ts";
-import { studioDefinitions } from "./studio-definitions.ts";
 import {
+  studioDefinitions,
+  studioProductSettings,
+  studioProductValue,
+  studioProviderChoices,
+} from "./studio-definitions.ts";
+import {
+  type StudioSettings,
   studioDefinitionStatus,
-  studioGatewayProviderSchema,
+  studioExecutionSchema,
   studioGatewayRoutingSchema,
   studioModelSchema,
+  studioProductNameSchema,
 } from "./studio-model.ts";
 import {
   buildStudioCommand,
@@ -33,49 +40,93 @@ export const supportedAuthoringCommandSchema = studioCommandSchema;
 export type SupportedAuthoringCommand = z.infer<typeof supportedAuthoringCommandSchema>;
 
 /**
- * A Gateway is a ready-made product, not generated code: how it routes and which product it is
- * are design choices no generator consumes, so they are normal settings on every Gateway tile.
+ * A normal control. `named`: besides its listed values (suggestions), it takes any product name
+ * the designer types (`studioProductNameSchema`), kept as typed.
  */
-const gatewaySettings = {
-  routing: {
-    values: studioGatewayRoutingSchema.options,
-    userNeed: "Choose how the gateway tells requests apart.",
-  },
-  provider: {
-    values: studioGatewayProviderSchema.options,
-    userNeed: "Choose the gateway product.",
-  },
+export type NormalSettingControl = GenerationSettingDecision & { named?: true };
+
+const designNeeds = {
+  routing: "Choose how the gateway tells requests apart.",
+  execution: "Choose whether it runs in containers or on a managed host.",
+  engine: "Choose the engine, or type its name.",
+  provider: "Choose the product or provider, or type its name.",
+  host: "Choose the managed host, or type its name.",
 } as const;
-function gatewayControls(design: DesignDocument): GenerationSettingDecision[] {
+/**
+ * Design choices no generator consumes, as normal settings on every tile of a known kind: each
+ * setting that names a ready-made product, engine or provider (`studioProductSettings`, which
+ * also take a typed name), a Gateway's Routing, and an application's Execution (which decides
+ * whether it has a Host). A setting a template or a process consumes (`resolveGeneration` traces
+ * it) keeps that consumer's decision instead: its fixed value, or only the values it supports.
+ */
+function designControls(
+  design: DesignDocument,
+  decisions: readonly GenerationSettingDecision[],
+): NormalSettingControl[] {
+  const traced = new Set(
+    decisions.flatMap((decision) => decision.sourcePaths.map((path) => canonicalJson(path))),
+  );
   return (design.architecture?.studio?.elements ?? []).flatMap((binding, index) => {
     const { settings } = binding;
-    if (
-      settings.kind !== "gateway" ||
-      studioDefinitionStatus(binding.definition, "gateway") !== "known"
-    )
-      return [];
-    return (["routing", "provider"] as const).map((key) => ({
-      input: `gateway.${key}`,
-      sourcePaths: [["architecture", "studio", "elements", index, "settings", key]],
-      origin: "source" as const,
-      value: settings[key],
-      supported: { values: [...gatewaySettings[key].values] },
-      consumer: `gateway.${key}`,
-      outputPaths: [],
-      status: "supported" as const,
-      userNeed: gatewaySettings[key].userNeed,
-      normalControl: true,
-    }));
+    if (studioDefinitionStatus(binding.definition, settings.kind) !== "known") return [];
+    const values = settings as unknown as Record<string, unknown>;
+    const path = (key: string) => ["architecture", "studio", "elements", index, "settings", key];
+    const control = (
+      key: keyof typeof designNeeds,
+      supported: readonly string[],
+      named = false,
+    ): NormalSettingControl[] =>
+      key in values && !traced.has(canonicalJson(path(key)))
+        ? [
+            {
+              input: `${settings.kind}.${key}`,
+              sourcePaths: [path(key)],
+              origin: "source",
+              value: values[key] as string,
+              supported: { values: [...supported] },
+              consumer: `design.${key}`,
+              outputPaths: [],
+              status: "supported",
+              userNeed: designNeeds[key],
+              normalControl: true,
+              ...(named && { named: true as const }),
+            },
+          ]
+        : [];
+    return [
+      ...(settings.kind === "gateway"
+        ? control("routing", studioGatewayRoutingSchema.options)
+        : []),
+      ...control("execution", studioExecutionSchema.options),
+      ...(studioProductSettings[settings.kind] ?? []).flatMap((key) =>
+        control(key, listedProducts(settings, key), true),
+      ),
+    ];
   });
+}
+/** A product setting's listed values: a provider's narrowed to its engine's row. */
+function listedProducts(settings: StudioSettings, key: string): string[] {
+  if (key === "provider") {
+    const narrowed = studioProviderChoices(settings);
+    if (narrowed.length) return narrowed.map((choice) => choice.value);
+  }
+  const field = studioDefinitions[settings.kind].fields.find(
+    (item) => item.path === `settings.${key}`,
+  );
+  return field?.control === "select" ? field.choices.map((choice) => choice.value) : [];
 }
 
 export function normalGenerationControls(
   design: DesignDocument,
   installed: GenerationInstalledSupport,
-): GenerationSettingDecision[] {
+): NormalSettingControl[] {
+  const resolved = resolveGeneration(design, installed);
+  // A refused model shows only the controls that put it right (V3-18); these wait with the rest.
   return [
-    ...resolveGeneration(design, installed).settings.filter((setting) => setting.normalControl),
-    ...gatewayControls(design),
+    ...resolved.settings.filter((setting) => setting.normalControl),
+    ...(designGeneration(design) && !resolved.model
+      ? []
+      : designControls(design, resolved.settings)),
   ];
 }
 
@@ -239,19 +290,35 @@ export function buildSupportedAuthoringCommand(
     command.type === "edit" ? { element: command.element } : { component: command.component },
   );
   const previous = target?.settings as unknown as Record<string, unknown> | undefined;
-  const next = command.settings as unknown as Record<string, unknown>;
+  const next = { ...(command.settings as unknown as Record<string, unknown>) };
+  // A typed name that is a listed value or its label ("Amazon S3", "Envoy") is that value.
+  for (const control of controls) {
+    const key = String(control.sourcePaths[0]?.at(-1));
+    const value = next[key];
+    if (control.named && typeof value === "string" && command.type === "edit" && command.settings)
+      next[key] = studioProductValue(command.settings.kind, key, value);
+  }
   const changed = [...new Set([...Object.keys(previous ?? {}), ...Object.keys(next)])].filter(
     (key) => canonicalJson(previous?.[key]) !== canonicalJson(next[key]),
   );
+  const named = (control: NormalSettingControl, value: unknown) =>
+    !!control.named && studioProductNameSchema.safeParse(value).success;
   for (const key of changed) {
     const control = controls.find((control) => control.sourcePaths[0]?.at(-1) === key);
     const value = next[key];
     // Clearing an optional setting restores the template or process default.
     if ((control?.process || control?.canClear) && value === undefined) continue;
+    // A Host comes and goes with managed execution; the settings schema checks its value.
+    if (
+      key === "host" &&
+      changed.includes("execution") &&
+      controls.some((item) => item.sourcePaths[0]?.at(-1) === "execution")
+    )
+      continue;
     if (
       !control ||
       !("values" in control.supported
-        ? control.supported.values.includes(value as string | number)
+        ? control.supported.values.includes(value as string | number) || named(control, value)
         : typeof value === "number" &&
           Number.isInteger(value) &&
           value >= control.supported.integer.min &&
@@ -261,7 +328,8 @@ export function buildSupportedAuthoringCommand(
         `${key} has no installed, useful editable consumer for this target/value. Existing intent is preserved; explicitly requested custom behavior must be recorded as a generation gap.`,
       );
   }
-  const batch = buildStudioCommand(design, command);
+  const edited = { ...command, settings: next } as typeof command;
+  const batch = buildStudioCommand(design, edited);
   // A single architecture update owns both the authoritative field and its traced mirrors.
   const mirrored = controls.filter(
     (control) =>

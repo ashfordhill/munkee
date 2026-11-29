@@ -21,7 +21,6 @@ import {
   type Finding,
   findingCatalog,
   type GenerationInstalledSupport,
-  type GenerationSettingDecision,
   generationFindings,
   installedSupport,
   isDesignWarning,
@@ -40,6 +39,7 @@ import {
   moduleSlots,
   moduleStatuses,
   moduleTemplateNames,
+  type NormalSettingControl,
   normalGenerationControls,
   type OperationInput,
   type Rekey,
@@ -257,6 +257,7 @@ const kindNotes = [
   "Kinds come preconfigured: a new tile starts with its kind's defaults (Identity with Keycloak, Uploads with signed URLs, CDN with Cloudflare); the other choices stay selectable where editableSettings offer them.",
   "Large uploads go through an Uploads service that writes the storage; how bytes travel is a choice on that service, never a line from an action to storage.",
   "Each coded kind offers two languages, its default first; any other is refused. A CDN is a product, not code. External API tiles are for third parties no kind covers. Provider choices are intent: nothing is deployed, provisioned or verified because one was chosen.",
+  "A product, engine or provider setting (an editableSettings row with alsoTakes) takes one of its listed values or any other product's name, such as HAProxy or CockroachDB, kept as typed; use a listed value when one fits.",
   "Never offer Go, cloud tus, custom FFmpeg, L1 or negative caching, or internal policies as supported choices. Existing source values are preserved intent, not availability.",
   `New tiles of the legacy kinds (${legacyKinds.map((kind) => studioDefinitions[kind].name).join(", ")}) are refused; existing ones keep working and keep their modules.`,
 ];
@@ -341,7 +342,7 @@ function laneTiles(graph: LaneGraph, lane: StudioLane): string[] {
 }
 
 /** A normal control as chat edits it: the tile or module, the setting, its value and range. */
-function editableSetting(design: DesignDocument, control: GenerationSettingDecision) {
+function editableSetting(design: DesignDocument, control: NormalSettingControl) {
   const [, , list, index, , key] = control.sourcePaths[0] ?? [];
   const studio = design.architecture?.studio;
   // The setSetting arguments that change it: the tile or module, the setting and a value.
@@ -359,6 +360,7 @@ function editableSetting(design: DesignDocument, control: GenerationSettingDecis
     setting: key,
     value: control.value,
     supported: control.supported,
+    ...(control.named && { alsoTakes: "any other product's name, kept as typed" }),
     ...(control.userNeed && { userNeed: control.userNeed }),
   };
 }

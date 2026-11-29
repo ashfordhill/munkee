@@ -1540,7 +1540,7 @@ export function resolveGeneration(
       }
       process.workload = {
         identity: issuer,
-        ...(provider === "auth0" && { provider }),
+        ...(provider === "auth0" && { provider: "auth0" as const }),
         client: `jeeves-workload-${process.tile}`,
         audience: `jeeves-service-${process.tile}`,
         sourcePaths: [

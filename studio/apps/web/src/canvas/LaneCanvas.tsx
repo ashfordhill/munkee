@@ -7,8 +7,10 @@
 // right-click on a tile or a line goes to `onTileMenu` or `onLineMenu`, which open the
 // workspace's menu (`CanvasMenu.tsx`); a line's is its canonical relationship. A tile or action
 // with a design warning carries a mark (`Warnings.tsx`). Every tile and container shows its kind
-// label (`studioKindLabel`: a message channel's is Queue or Topic, by its mode), and a tile that
-// can take modules (`moduleKinds`) has the host colour on its band (`host`).
+// label (`studioKindLabel`: a message channel's is Queue or Topic, by its mode) and the products,
+// engines or providers it names, listed or typed (`studioTileProducts`: a line of their own on a
+// tile, after the kind on a container's header), and a tile that can take modules
+// (`moduleKinds`) has the host colour on its band (`host`).
 // Every tile and line carries its lane band (`laneLayoutInput`), so the board stacks download,
 // shared and upload.
 //
@@ -51,6 +53,8 @@ import {
   moduleKinds,
   notedPieces,
   studioKindLabel,
+  studioTileLabel,
+  studioTileProducts,
   studioWarnings,
 } from "@munkee/spec";
 import { type Ref, useMemo, useState } from "react";
@@ -133,7 +137,7 @@ export function LaneCanvas({
   adding?: ModuleAdding;
   ref?: Ref<BoardHandle>;
 }) {
-  const { tiles, lines, warnings, kindLabel, wire, slot, notes } = useMemo(() => {
+  const { tiles, lines, warnings, containerLabel, wire, slot, notes } = useMemo(() => {
     const notes = notedPieces(design);
     const lineMark = (id: string) =>
       notes.links.has(id) ? { mark: <NoteMark noted inline /> } : {};
@@ -150,9 +154,19 @@ export function LaneCanvas({
     const settings = new Map(
       design.architecture?.studio?.elements.map((row) => [row.element, row.settings]),
     );
+    // A plain tile has a line for its kind and one for its products; a container's header joins
+    // them on its kind line.
     const kindLabel = (id: string) => {
       const found = settings.get(id);
       return found && studioKindLabel(found);
+    };
+    const productLabel = (id: string) => {
+      const found = settings.get(id);
+      return found ? studioTileProducts(found).join(" · ") || undefined : undefined;
+    };
+    const containerLabel = (id: string) => {
+      const found = settings.get(id);
+      return found && studioTileLabel(found);
     };
     const warnings = new Map<string, string[]>();
     for (const item of studioWarnings(design))
@@ -201,6 +215,7 @@ export function LaneCanvas({
                   kind={node.kind}
                   name={name(node.id)}
                   label={kindLabel(node.id)}
+                  product={productLabel(node.id)}
                   host={moduleKinds(design, node.id).length > 0}
                   warnings={warnings.get(node.id)}
                   noted={notes.tiles.has(node.id)}
@@ -220,7 +235,7 @@ export function LaneCanvas({
       ...(input.lines[i]?.band !== undefined && { band: input.lines[i]?.band }),
       ...lineMark(edge.id),
     }));
-    return { tiles, lines, warnings, kindLabel, wire, slot, notes };
+    return { tiles, lines, warnings, containerLabel, wire, slot, notes };
   }, [design, graph, wires]);
 
   // The Detailed view: containers in place of module hosts, and the projection's lines.
@@ -245,7 +260,7 @@ export function LaneCanvas({
             wire={wireTone(slot(tile.id), 0.5)}
             kind={graph.nodes[i]?.kind}
             name={tile.label}
-            label={kindLabel(tile.id)}
+            label={containerLabel(tile.id)}
             rows={container.rows}
             loaders={container.loaders}
             addable={container.addable}
@@ -274,7 +289,7 @@ export function LaneCanvas({
         }),
     }));
     return { projection, tiles: detailedTiles, lines: detailedLines };
-  }, [view, design, graph, tiles, warnings, kindLabel, wire, slot, notes]);
+  }, [view, design, graph, tiles, warnings, containerLabel, wire, slot, notes]);
 
   // The drawn line last clicked, so it (not its first sibling) shows as the selected line.
   const [clicked, setClicked] = useState<string>();

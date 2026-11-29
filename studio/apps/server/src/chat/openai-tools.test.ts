@@ -69,7 +69,7 @@ describe("strict OpenAI studio tools", () => {
         },
         { type: "editModule", module: "service-read-cache", description: "Preserve me" },
         { type: "editConnection", connection: "service-cache", label: "Lookup cache" },
-        { type: "setSetting", tile: "cache", setting: "engine", value: "redis-compatible" },
+        { type: "setSetting", tile: "cache", setting: "topology", value: "cluster" },
       ],
     };
     const encoded = wire("applyStudioCommands", args);
@@ -81,7 +81,7 @@ describe("strict OpenAI studio tools", () => {
       tile: { description: null },
     });
     expect(raw.commands[1]).toMatchObject({ linkId: null, tile: { id: null } });
-    expect(raw.commands[8]).toMatchObject({ module: null, value: "redis-compatible" });
+    expect(raw.commands[8]).toMatchObject({ module: null, value: "cluster" });
     const { provider, requests } = transport([
       [{ name: "applyStudioCommands", arguments: encoded }],
       [],
@@ -97,7 +97,7 @@ describe("strict OpenAI studio tools", () => {
         {
           command: 9,
           type: "setSetting",
-          problem: expect.stringContaining('Cache has no editable setting "engine"'),
+          problem: expect.stringContaining('Cache has no editable setting "topology"'),
         },
       ],
     });
