@@ -1,0 +1,100 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { applyOperations } from "./apply.ts";
+import { type DesignDocument, emptyDesign } from "./design.ts";
+import { designNotesMarkdown, designNotesProblem } from "./design-notes.ts";
+import { installedSupport } from "./installed-support.ts";
+import { designBlueprint, designBlueprintV3 } from "./studio-blueprint.ts";
+import type { StudioCommand } from "./studio-operations.ts";
+import { buildSupportedAuthoringCommand } from "./supported-authoring.ts";
+
+function run(design: DesignDocument, command: StudioCommand): DesignDocument {
+  const batch = buildSupportedAuthoringCommand(design, command, installedSupport);
+  const result = applyOperations(design, batch.ops, { baseRevision: batch.baseRevision });
+  if (!result.ok) throw new Error(JSON.stringify(result.errors));
+  return result.design;
+}
+
+/** Upload → Orders → Payments (an outside API), with notes and two answers. */
+function shop(): DesignDocument {
+  const commands: StudioCommand[] = [
+    {
+      type: "addTile",
+      from: { lane: "upload" },
+      side: "after",
+      tile: { id: "orders", name: "Orders", kind: "service" },
+      linkId: "upload-orders",
+      system: { name: "Shop" },
+    },
+    {
+      type: "addTile",
+      from: { tile: "orders" },
+      side: "after",
+      tile: { id: "payments", name: "Payments", kind: "external-api" },
+      linkId: "orders-payments",
+    },
+    { type: "setNote", on: "design", note: "Peak is 2,000 orders a minute." },
+    { type: "setNote", on: { tile: "orders" }, note: "Idempotency key on every POST.\nKeep 24 h." },
+    {
+      type: "answerQuestion",
+      key: "outside-call@orders+payments",
+      answer: "800 ms, 10 at once.\nIt fails.",
+    },
+    { type: "answerQuestion", key: "dead-copy", doesNotApply: "One copy of Orders runs." },
+  ];
+  return commands.reduce(run, emptyDesign());
+}
+
+describe("design notes", () => {
+  it("put the open questions first, then each piece's note and questions with their answers", () => {
+    const page = designNotesMarkdown(designBlueprintV3(shop()));
+    const [top, rest = ""] = page.split("\n## The whole design\n");
+    expect(top).toMatch(/^# Design notes for Shop\n/);
+    expect(top).toContain("- **The whole design**: How long may a copy of a service take");
+    expect(top).toContain("- **Orders → Payments**: Does Payments recognise a repeated call");
+    expect(top).not.toContain("outside-call@orders+payments");
+    expect(top).not.toContain("(`dead-copy`)");
+    expect(rest).toContain("> Peak is 2,000 orders a minute.");
+    expect(rest).toContain(
+      "## Orders (service)\n\n> Idempotency key on every POST.\n> Keep 24 h.\n",
+    );
+    expect(rest).toContain("  - Answer: 800 ms, 10 at once.\n    It fails.");
+    expect(rest).toContain(
+      "Does not apply. `dead-copy`\n  - Does not apply here: One copy of Orders runs.",
+    );
+    expect(rest).toContain("## Orders → Payments (link: ");
+    expect(rest).toContain("  - Why it matters: ");
+    // Version 2 of the same design gives the same page, but for the version it names.
+    expect(designNotesMarkdown(designBlueprint(shop())).replace("version 2", "version 3")).toBe(
+      page,
+    );
+  });
+
+  it("refuse what isn't a blueprint with questions, in plain words", () => {
+    expect(designNotesProblem({ code: "UNSUPPORTED_BLUEPRINT_CONTENT" })).toMatch(/\?version=3/);
+    expect(designNotesProblem({ blueprint: 1 })).toMatch(/expected 2 or 3/);
+    const { openQuestions: _open, ...old } = designBlueprintV3(shop());
+    expect(designNotesProblem(old)).toMatch(/from before questions/);
+  });
+
+  it("print as a command on plain Node", () => {
+    const dir = mkdtempSync(join(tmpdir(), "design-notes-"));
+    try {
+      const file = join(dir, "blueprint.json");
+      writeFileSync(file, JSON.stringify(designBlueprintV3(shop())));
+      const printed = execFileSync(
+        process.execPath,
+        [join(import.meta.dirname, "design-notes-cli.ts"), file],
+        {
+          encoding: "utf8",
+        },
+      );
+      expect(printed).toBe(designNotesMarkdown(designBlueprintV3(shop())));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

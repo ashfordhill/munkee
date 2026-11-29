@@ -7,6 +7,7 @@ export * from "./architecture.ts";
 export * from "./architecture-choices.ts";
 export * from "./chat-selection.ts";
 export * from "./design.ts";
+export * from "./design-notes.ts";
 export * from "./design-questions.ts";
 export * from "./design-readiness.ts";
 export * from "./design-scope.ts";

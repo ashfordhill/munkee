@@ -1,0 +1,174 @@
+/**
+ * The page builders read instead of the Studio: one Markdown page for a blueprint (version 2 or 3,
+ * as `GET /projects/:id/blueprint` serves it). At the top, the questions still open; then the
+ * design as a whole, each tile with its modules, and each link or lane entry that has something to
+ * say: its note (`note.ts`) and its questions (`studio-questions.ts`) with their answers.
+ *
+ * It reads only what the blueprint serves and imports no code, so plain Node runs it:
+ * `pnpm design-notes <blueprint.json>` (`design-notes-cli.ts`).
+ */
+import type {
+  BlueprintQuestion,
+  DesignBlueprint as BlueprintV2,
+  DesignBlueprintV3,
+} from "./studio-blueprint.ts";
+
+/** Version 2 or 3: the parts read here are the same in both. */
+type DesignBlueprint = Omit<BlueprintV2, "blueprint"> & { blueprint: 2 | 3 };
+export type DesignNotesBlueprint = BlueprintV2 | DesignBlueprintV3;
+
+type Piece = { note?: string; questions?: BlueprintQuestion[] };
+
+const stateWords = {
+  open: "Open",
+  answered: "Answered",
+  "does-not-apply": "Does not apply",
+} as const;
+
+/** A note as a Markdown quote, line breaks kept. */
+const quote = (text: string) =>
+  text
+    .replace(/\n+$/, "")
+    .split("\n")
+    .map((line) => (line ? `> ${line}` : ">"))
+    .join("\n");
+/** Free text under a list item, indented so its lines stay in the item. */
+const indented = (text: string, by = "    ") =>
+  text
+    .replace(/\n+$/, "")
+    .split("\n")
+    .map((line, index) => (index === 0 ? line : line ? `${by}${line}` : ""))
+    .join("\n");
+const plural = (count: number, one: string, many = `${one}s`) =>
+  `${count} ${count === 1 ? one : many}`;
+
+/** Why a file can't be read as a blueprint, in plain words, or undefined when it can. */
+export function designNotesProblem(value: unknown): string | undefined {
+  const blueprint = value as Partial<DesignBlueprint> & { code?: string };
+  if (blueprint?.code === "UNSUPPORTED_BLUEPRINT_CONTENT")
+    return "This file is Munkee's refusal to serve blueprint version 2 for this design. Fetch it again with ?version=3.";
+  if (blueprint?.blueprint !== 2 && (blueprint?.blueprint as unknown) !== 3)
+    return `Not a Munkee blueprint: "blueprint" is ${JSON.stringify(blueprint?.blueprint)}, expected 2 or 3.`;
+  for (const key of ["services", "resources", "externals", "connections", "entries", "actions"])
+    if (!Array.isArray((blueprint as Record<string, unknown>)[key]))
+      return `Not a Munkee blueprint: "${key}" is missing.`;
+  if (!Array.isArray(blueprint.openQuestions))
+    return 'This blueprint has no "openQuestions": it was served by a Munkee from before questions. Fetch it again.';
+  return undefined;
+}
+
+/** The Markdown page for a blueprint. */
+export function designNotesMarkdown(blueprint: DesignNotesBlueprint | DesignBlueprint): string {
+  const problem = designNotesProblem(blueprint);
+  if (problem) throw new Error(problem);
+  const tiles = new Map<string, { name: string; kind: string }>([
+    ...blueprint.services.map((item) => [item.id, { name: item.name, kind: item.kind }] as const),
+    ...blueprint.resources.map((item) => [item.id, { name: item.name, kind: item.kind }] as const),
+    ...blueprint.externals.map(
+      (item) =>
+        [
+          item.id,
+          { name: item.name, kind: item.source === "element" ? "external API" : "outside system" },
+        ] as const,
+    ),
+  ]);
+  const modules = new Map(
+    blueprint.services.flatMap((service) =>
+      service.components.map((item) => [item.id, { name: item.name, host: service.name }] as const),
+    ),
+  );
+  const nameOf = (id: string) =>
+    tiles.get(id)?.name ??
+    (modules.has(id) ? `${modules.get(id)?.host} › ${modules.get(id)?.name}` : id);
+  const linkName = (connection: DesignBlueprint["connections"][number]) =>
+    `${connection.from.kind === "system" ? "The system" : nameOf(connection.from.id)} → ${connection.to.kind === "system" ? "the system" : nameOf(connection.to.id)}`;
+  const connectionName = new Map(blueprint.connections.map((item) => [item.id, linkName(item)]));
+  const onName = (on: DesignBlueprint["openQuestions"][number]["on"]) =>
+    on.kind === "system"
+      ? "The whole design"
+      : on.kind === "connection"
+        ? (connectionName.get(on.id) ?? on.id)
+        : nameOf(on.id);
+
+  const all = [
+    blueprint.system,
+    ...blueprint.services.flatMap((item) => [item, ...item.components]),
+    ...blueprint.resources,
+    ...blueprint.externals,
+    ...blueprint.connections,
+  ].flatMap((piece: Piece) => piece.questions ?? []);
+  const count = (state: BlueprintQuestion["state"]) =>
+    all.filter((item) => item.state === state).length;
+
+  const out: string[] = [];
+  const title = blueprint.system.name || "this design";
+  out.push(`# Design notes for ${title}`, "");
+  out.push(
+    `From the blueprint at revision ${blueprint.revision} (version ${blueprint.blueprint}). ` +
+      `The design raises ${plural(all.length, "question")}: ${count("open")} still open, ` +
+      `${count("answered")} answered and ${count("does-not-apply")} marked as not applying. ` +
+      "An open question is something nobody has decided yet: decide it, say what you decided, " +
+      "and ask for it to be answered in the design.",
+    "",
+  );
+
+  out.push("## Open questions", "");
+  if (blueprint.openQuestions.length) {
+    for (const item of blueprint.openQuestions)
+      out.push(`- **${onName(item.on)}**: ${item.ask} (\`${item.key}\`)`);
+  } else out.push("None: every question this design raises is answered or marked as not applying.");
+  out.push("");
+
+  const questions = (piece: Piece) => {
+    const lines: string[] = [];
+    for (const item of piece.questions ?? []) {
+      const others = item.about.slice(1).map(nameOf);
+      lines.push(
+        `- **${item.ask}**${others.length ? ` (with ${others.join(", ")})` : ""} ${stateWords[item.state]}. \`${item.key}\``,
+      );
+      if (item.state === "does-not-apply" && item.doesNotApply)
+        lines.push(`  - Does not apply here: ${indented(item.doesNotApply)}`);
+      if (item.answer) lines.push(`  - Answer: ${indented(item.answer)}`);
+      if (item.answeredBySettings && !item.answer)
+        lines.push(`  - Answered by the design's settings: ${item.known?.join("; ")}.`);
+      else if (item.known?.length)
+        lines.push(`  - The design's settings say: ${item.known.join("; ")}.`);
+      if (item.concerns?.length) lines.push(`  - About: ${item.concerns.map(nameOf).join(", ")}.`);
+      if (item.state === "open") {
+        lines.push(
+          `  - Why it matters: ${item.why}`,
+          `  - A complete answer: ${item.completeAnswer}`,
+        );
+        for (const choice of item.choices ?? [])
+          lines.push(`  - Choice: ${choice.choice}. ${choice.when}`);
+      }
+    }
+    return lines;
+  };
+  const section = (heading: string, piece: Piece, always: boolean, level = "##") => {
+    if (!always && !piece.note && !piece.questions?.length) return;
+    out.push(`${level} ${heading}`, "");
+    if (piece.note) out.push(quote(piece.note), "");
+    const lines = questions(piece);
+    if (lines.length) out.push(...lines, "");
+    if (!piece.note && !lines.length) out.push("No note and no questions.", "");
+  };
+
+  section("The whole design", blueprint.system, true);
+  for (const action of blueprint.actions)
+    section(`The user's action: ${action.name} (${action.lane} lane)`, action, false);
+  for (const service of blueprint.services) {
+    section(`${service.name} (${service.kind})`, service, true);
+    for (const module of service.components)
+      section(`${service.name} › ${module.name} (${module.kind} module)`, module, true, "###");
+  }
+  for (const resource of blueprint.resources)
+    section(`${resource.name} (${resource.kind})`, resource, true);
+  for (const external of blueprint.externals)
+    section(`${external.name} (${tiles.get(external.id)?.kind})`, external, true);
+  for (const connection of blueprint.connections)
+    section(`${linkName(connection)} (link: ${connection.action})`, connection, false);
+  for (const entry of blueprint.entries)
+    section(`${entry.action} → ${nameOf(entry.element)} (lane entry)`, entry, false);
+  return `${out.join("\n").replace(/\n+$/, "")}\n`;
+}
