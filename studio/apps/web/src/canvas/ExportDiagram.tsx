@@ -148,7 +148,8 @@ export function ExportDiagram({
           },
           layout: snapshot.layout,
           tiles: snapshot.tiles.map(({ content: _, ...tile }) => tile),
-          lines: snapshot.lines.map(({ chip, ...line }) => ({
+          // A line's mark (a note, open questions) is drawn on the board only, never captured.
+          lines: snapshot.lines.map(({ chip, mark: _mark, ...line }) => ({
             ...line,
             ...(chip ? { chip: { w: chip.w, h: chip.h } } : {}),
           })),

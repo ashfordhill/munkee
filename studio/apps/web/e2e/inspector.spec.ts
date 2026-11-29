@@ -51,6 +51,10 @@ test("a tile is one page: Name, Description and Modules autosave, grow and undo"
     "Note",
     "Options",
     "Execution",
+    "Questions",
+    "Suggested answers",
+    "Answer",
+    "Answer",
     "Connections",
     "Modules",
   ]);
@@ -94,7 +98,8 @@ test("a tile is one page: Name, Description and Modules autosave, grow and undo"
   await expect(tile(page, "Redirect service")).toBeVisible();
   await expect(name).toHaveValue("Redirect service");
 
-  // A store with no modules is its header, Description, Note, its product Options and Connections.
+  // A store with no modules is its header, Description, Note, its product Options, its Questions
+  // and Connections.
   await tile(page, "URL cache").click();
   expect(await outline(inspector)).toEqual([
     "Name",
@@ -103,6 +108,10 @@ test("a tile is one page: Name, Description and Modules autosave, grow and undo"
     "Options",
     "Engine",
     "Provider",
+    "Questions",
+    "Answer",
+    "Suggested answers",
+    "Answer",
     "Connections",
   ]);
 });
@@ -134,7 +143,20 @@ test("the system page: Name, Description, then warnings; an action lists its lin
   await expect(inspector.getByLabel("Name", { exact: true })).toHaveValue("TinyURL");
   await expect(inspector.locator(".lane-inspector-kind")).toHaveText("System");
   await expect(inspector.getByText(/^(Purpose|Goal)$/)).toHaveCount(0);
-  await expect.poll(() => outline(inspector)).toEqual(["Name", "Description", "Note", "Warnings"]);
+  await expect
+    .poll(() => outline(inspector))
+    .toEqual([
+      "Name",
+      "Description",
+      "Note",
+      "Warnings",
+      "Questions",
+      "Answer",
+      "Suggested answers",
+      "Answer",
+      "Answer",
+      "Open questions ",
+    ]);
   await inspector.getByRole("button", { name: "Analytics store", exact: true }).click();
   await expect(tile(page, "Analytics store")).toHaveClass(/selected/);
   await page.getByRole("button", { name: "Undo", exact: true }).click();

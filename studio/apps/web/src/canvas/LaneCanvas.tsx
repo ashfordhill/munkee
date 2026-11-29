@@ -59,12 +59,14 @@ import {
 } from "@munkee/spec";
 import { type Ref, useMemo, useState } from "react";
 import type { CanvasView } from "../studio/preferences.ts";
+import { openCounts } from "../studio/question-drafts.ts";
 import { detailedView } from "./detailedView.ts";
 import { layoutEngine } from "./elk.ts";
 import { LineLegend } from "./LineLegend.tsx";
 import { laneLayoutInput } from "./laneLayout.ts";
 import { BoardModuleAdding, type ModuleAdding } from "./ModuleMenu.tsx";
 import { NoteMark } from "./NoteMark.tsx";
+import { QuestionMark } from "./QuestionMark.tsx";
 import { canonicalLine, drawnSelection, type WorkspaceSelection } from "./selection.ts";
 import { ActionTile } from "./tiles/ActionTile.tsx";
 import { ACTOR_NAME, ActorTile } from "./tiles/ActorTile.tsx";
@@ -137,106 +139,122 @@ export function LaneCanvas({
   adding?: ModuleAdding;
   ref?: Ref<BoardHandle>;
 }) {
-  const { tiles, lines, warnings, containerLabel, wire, slot, notes } = useMemo(() => {
-    const notes = notedPieces(design);
-    const lineMark = (id: string) =>
-      notes.links.has(id) ? { mark: <NoteMark noted inline /> } : {};
-    const name = (id: string) => laneNodeName(design, graph, id);
-    // A tile's colour slot; the user and the actions have none and are slate.
-    const laneNodes = new Set(
-      graph.nodes.filter((node) => node.id === LANE_ACTOR || node.action).map((node) => node.id),
-    );
-    const slot = (tile: string) => (laneNodes.has(tile) ? undefined : (wires[tile] ?? 0));
-    const sends = new Set(graph.edges.map((edge) => edge.source));
-    const wire = (tile: string) => (rank: number, of: number) =>
-      wireTone(slot(tile), (wireStep(rank, of) + 0.5) / of);
-    const dot = (tile: string) => (sends.has(tile) ? { dot: wireTone(slot(tile), 0.5) } : {});
-    const settings = new Map(
-      design.architecture?.studio?.elements.map((row) => [row.element, row.settings]),
-    );
-    // A plain tile has a line for its kind and one for its products; a container's header joins
-    // them on its kind line.
-    const kindLabel = (id: string) => {
-      const found = settings.get(id);
-      return found && studioKindLabel(found);
-    };
-    const productLabel = (id: string) => {
-      const found = settings.get(id);
-      return found ? studioTileProducts(found).join(" · ") || undefined : undefined;
-    };
-    const containerLabel = (id: string) => {
-      const found = settings.get(id);
-      return found && studioTileLabel(found);
-    };
-    const warnings = new Map<string, string[]>();
-    for (const item of studioWarnings(design))
-      warnings.set(item.node, [...(warnings.get(item.node) ?? []), item.message]);
-    // One layout tile per node and one layout line per edge, in the graph's order.
-    const input = laneLayoutInput(graph);
-    const box = (i: number) => {
-      const { w, h, band } = input.tiles[i] ?? { w: 0, h: 0 };
-      return { w, h, ...(band !== undefined && { band }) };
-    };
-    const tiles: TileSpec[] = graph.nodes.map((node, i) =>
-      node.id === LANE_ACTOR
-        ? {
-            id: node.id,
-            ...box(i),
-            ...dot(node.id),
-            shape: "rect",
-            label: ACTOR_NAME,
-            content: <ActorTile noted={notes.design} />,
-          }
-        : node.action
+  const { tiles, lines, warnings, containerLabel, wire, slot, notes, asked, lineMark } =
+    useMemo(() => {
+      const notes = notedPieces(design);
+      const counts = openCounts(design);
+      const asked = (place: string) => counts.get(place);
+      const lineMark = (id: string) => {
+        const noted = notes.links.has(id);
+        const count = asked(`link:${id}`);
+        return noted || count
+          ? {
+              mark: (
+                <span className="lane-line-marks">
+                  <NoteMark noted={noted} inline />
+                  <QuestionMark count={count} inline />
+                </span>
+              ),
+            }
+          : {};
+      };
+      const name = (id: string) => laneNodeName(design, graph, id);
+      // A tile's colour slot; the user and the actions have none and are slate.
+      const laneNodes = new Set(
+        graph.nodes.filter((node) => node.id === LANE_ACTOR || node.action).map((node) => node.id),
+      );
+      const slot = (tile: string) => (laneNodes.has(tile) ? undefined : (wires[tile] ?? 0));
+      const sends = new Set(graph.edges.map((edge) => edge.source));
+      const wire = (tile: string) => (rank: number, of: number) =>
+        wireTone(slot(tile), (wireStep(rank, of) + 0.5) / of);
+      const dot = (tile: string) => (sends.has(tile) ? { dot: wireTone(slot(tile), 0.5) } : {});
+      const settings = new Map(
+        design.architecture?.studio?.elements.map((row) => [row.element, row.settings]),
+      );
+      // A plain tile has a line for its kind and one for its products; a container's header joins
+      // them on its kind line.
+      const kindLabel = (id: string) => {
+        const found = settings.get(id);
+        return found && studioKindLabel(found);
+      };
+      const productLabel = (id: string) => {
+        const found = settings.get(id);
+        return found ? studioTileProducts(found).join(" · ") || undefined : undefined;
+      };
+      const containerLabel = (id: string) => {
+        const found = settings.get(id);
+        return found && studioTileLabel(found);
+      };
+      const warnings = new Map<string, string[]>();
+      for (const item of studioWarnings(design))
+        warnings.set(item.node, [...(warnings.get(item.node) ?? []), item.message]);
+      // One layout tile per node and one layout line per edge, in the graph's order.
+      const input = laneLayoutInput(graph);
+      const box = (i: number) => {
+        const { w, h, band } = input.tiles[i] ?? { w: 0, h: 0 };
+        return { w, h, ...(band !== undefined && { band }) };
+      };
+      const tiles: TileSpec[] = graph.nodes.map((node, i) =>
+        node.id === LANE_ACTOR
           ? {
               id: node.id,
               ...box(i),
               ...dot(node.id),
               shape: "rect",
-              label: name(node.id),
-              content: (
-                <ActionTile
-                  lane={node.action}
-                  name={name(node.id)}
-                  warnings={warnings.get(node.id)}
-                  noted={notes.actions.has(node.action)}
-                />
-              ),
+              label: ACTOR_NAME,
+              content: <ActorTile noted={notes.design} questions={asked("design")} />,
             }
-          : {
-              id: node.id,
-              ...box(i),
-              ...dot(node.id),
-              shape: tileShape(node.kind),
-              label: name(node.id),
-              content: (
-                <Tile
-                  id={node.id}
-                  kind={node.kind}
-                  name={name(node.id)}
-                  label={kindLabel(node.id)}
-                  product={productLabel(node.id)}
-                  host={moduleKinds(design, node.id).length > 0}
-                  warnings={warnings.get(node.id)}
-                  noted={notes.tiles.has(node.id)}
-                />
-              ),
-            },
-    );
-    const lines: LineSpec[] = graph.edges.map((edge, i) => ({
-      id: edge.id,
-      source: edge.source,
-      wire: wire(edge.source),
-      target: edge.target,
-      dashed: edge.dashed,
-      directed: true,
-      label: `${name(edge.source)} to ${name(edge.target)}`,
-      detail: design.connections.find((item) => item.id === edge.id)?.planned.label,
-      ...(input.lines[i]?.band !== undefined && { band: input.lines[i]?.band }),
-      ...lineMark(edge.id),
-    }));
-    return { tiles, lines, warnings, containerLabel, wire, slot, notes };
-  }, [design, graph, wires]);
+          : node.action
+            ? {
+                id: node.id,
+                ...box(i),
+                ...dot(node.id),
+                shape: "rect",
+                label: name(node.id),
+                content: (
+                  <ActionTile
+                    lane={node.action}
+                    name={name(node.id)}
+                    warnings={warnings.get(node.id)}
+                    noted={notes.actions.has(node.action)}
+                  />
+                ),
+              }
+            : {
+                id: node.id,
+                ...box(i),
+                ...dot(node.id),
+                shape: tileShape(node.kind),
+                label: name(node.id),
+                content: (
+                  <Tile
+                    id={node.id}
+                    kind={node.kind}
+                    name={name(node.id)}
+                    label={kindLabel(node.id)}
+                    product={productLabel(node.id)}
+                    host={moduleKinds(design, node.id).length > 0}
+                    warnings={warnings.get(node.id)}
+                    noted={notes.tiles.has(node.id)}
+                    questions={asked(`tile:${node.id}`)}
+                  />
+                ),
+              },
+      );
+      const lines: LineSpec[] = graph.edges.map((edge, i) => ({
+        id: edge.id,
+        source: edge.source,
+        wire: wire(edge.source),
+        target: edge.target,
+        dashed: edge.dashed,
+        directed: true,
+        label: `${name(edge.source)} to ${name(edge.target)}`,
+        detail: design.connections.find((item) => item.id === edge.id)?.planned.label,
+        ...(input.lines[i]?.band !== undefined && { band: input.lines[i]?.band }),
+        ...lineMark(edge.id),
+      }));
+      return { tiles, lines, warnings, containerLabel, wire, slot, notes, asked, lineMark };
+    }, [design, graph, wires]);
 
   // The Detailed view: containers in place of module hosts, and the projection's lines.
   const detailed = useMemo(() => {
@@ -267,6 +285,8 @@ export function LaneCanvas({
             warnings={warnings.get(tile.id)}
             noted={notes.tiles.has(tile.id)}
             notedModules={notes.modules}
+            questions={asked(`tile:${tile.id}`)}
+            moduleQuestions={(module) => asked(`module:${module}`)}
           />
         ),
       };
@@ -283,13 +303,11 @@ export function LaneCanvas({
       group: line.connection,
       detail: design.connections.find((item) => item.id === line.connection)?.planned.label,
       // One mark per relationship: on its first drawn line.
-      ...(notes.links.has(line.connection) &&
-        projection.lines.find((other) => other.connection === line.connection) === line && {
-          mark: <NoteMark noted inline />,
-        }),
+      ...(projection.lines.find((other) => other.connection === line.connection) === line &&
+        lineMark(line.connection)),
     }));
     return { projection, tiles: detailedTiles, lines: detailedLines };
-  }, [view, design, graph, tiles, warnings, containerLabel, wire, slot, notes]);
+  }, [view, design, graph, tiles, warnings, containerLabel, wire, slot, notes, asked, lineMark]);
 
   // The drawn line last clicked, so it (not its first sibling) shows as the selected line.
   const [clicked, setClicked] = useState<string>();

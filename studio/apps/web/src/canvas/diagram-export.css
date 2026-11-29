@@ -79,6 +79,7 @@
   height: 100%;
 }
 /* A note's mark says "open it here"; a picture can't be opened, so an export leaves it out. */
-.diagram-capture-host .lane-note-mark {
+.diagram-capture-host .lane-note-mark,
+.diagram-capture-host .lane-question-mark {
   display: none;
 }

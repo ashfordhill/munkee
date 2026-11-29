@@ -374,3 +374,133 @@
   cursor: pointer;
   font-size: 12px;
 }
+
+/* A piece's questions (`QuestionList`): one folding card each, open ones first and unfolded. The
+   summary is the question and its state; inside are the facts, the suggested answers as buttons
+   and the answer box. */
+.studio-questions-count {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+.studio-question-list,
+.studio-open-question-groups,
+.studio-open-question-groups ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.studio-question {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.studio-question[data-state="open"] {
+  border-left: 3px solid var(--blue);
+}
+.studio-question summary {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+.studio-question-ask {
+  flex: 1;
+}
+.studio-question-state {
+  flex: none;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+.studio-question-state[data-state="open"] {
+  color: var(--blue);
+  font-weight: 600;
+}
+/* Each fact's label above its words: the rail is too narrow for two columns of sentences. */
+.studio-question .studio-question-facts {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+.studio-question .studio-question-facts dt {
+  margin-top: 6px;
+  font-size: 11px;
+}
+.studio-question .studio-question-facts dd {
+  display: block;
+}
+.studio-question-choices {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 4px;
+  padding: 0;
+  border: 0;
+}
+.studio-question-choices legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.studio-question-choices button {
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+  font-size: 12px;
+  cursor: pointer;
+}
+.studio-question-choices button span {
+  color: var(--ink-soft);
+}
+.studio-question-choices button[aria-pressed="true"] {
+  border-color: var(--blue);
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+.studio-question-applies {
+  margin-top: 4px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* Every open question of the design (`OpenQuestions`), in the system inspector: grouped by piece,
+   each a button that selects it. */
+.studio-open-question-groups > li {
+  margin: 0 0 10px;
+}
+.studio-open-question-piece {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12px;
+}
+.studio-open-question {
+  display: block;
+  width: 100%;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  font-size: 12px;
+  cursor: pointer;
+}
+.studio-open-question:hover,
+.studio-open-question:focus-visible {
+  background: var(--panel);
+  color: var(--blue);
+}
+.lane-questions-trigger {
+  gap: 4px;
+}

@@ -52,6 +52,7 @@ import {
 } from "./inspector-drafts.ts";
 import { moduleStatusLine } from "./module-status.ts";
 import { NoteField } from "./NoteField.tsx";
+import { QuestionList } from "./QuestionList.tsx";
 import { StudioIcon } from "./StudioIcon.tsx";
 
 const canonical = studioDefinitions.service.fields.filter((field) => field.control === "text");
@@ -423,6 +424,7 @@ function ComponentDraftForm({
           {options.map((field) => draftField(field))}
         </section>
       ) : null}
+      <QuestionList projectId={spec.projectId} design={design} place={{ module: id }} />
       <div className="studio-membership">
         <button
           type="button"
@@ -469,6 +471,7 @@ export function TargetInspector({
   warnings,
   connections,
   modules,
+  openQuestions,
 }: {
   projectId: string;
   element?: string;
@@ -480,6 +483,8 @@ export function TargetInspector({
   connections?: ReactNode;
   /** The Modules section's content. */
   modules?: ReactNode;
+  /** After the system's own questions: every open question of the design. */
+  openQuestions?: ReactNode;
 }) {
   const target = useMemo<InspectorTarget>(
     () => (element ? { kind: "element", id: element } : { kind: "system" }),
@@ -498,6 +503,7 @@ export function TargetInspector({
       warnings={warnings}
       connections={connections}
       modules={modules}
+      openQuestions={openQuestions}
     />
   );
 }
@@ -509,6 +515,7 @@ function TargetForm({
   warnings,
   connections: lines,
   modules,
+  openQuestions,
 }: {
   spec: NonNullable<ReturnType<typeof inspectorSpec>>;
   design: DesignDocument;
@@ -516,6 +523,7 @@ function TargetForm({
   warnings?: ReactNode;
   connections?: ReactNode;
   modules?: ReactNode;
+  openQuestions?: ReactNode;
 }) {
   useSyncExternalStore(formDrafts.subscribe, formDrafts.snapshot);
   const entry = formDrafts.open(spec, design);
@@ -670,6 +678,12 @@ function TargetForm({
           {options.map((field) => draftField(field))}
         </section>
       ) : null}
+      <QuestionList
+        projectId={spec.projectId}
+        design={design}
+        place={ref.kind === "system" ? "design" : { tile: ref.id }}
+      />
+      {openQuestions}
       {lines ? (
         <section aria-labelledby={`${idPrefix}-connections`}>
           <h3 id={`${idPrefix}-connections`} className="lane-inspector-section">

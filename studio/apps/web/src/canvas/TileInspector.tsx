@@ -26,11 +26,13 @@ import { type RefObject, useLayoutEffect, useRef } from "react";
 import { ComponentForm, TargetInspector } from "../studio/InspectorForm.tsx";
 import { moduleGroupOf } from "../studio/module-groups.ts";
 import { generationWords, moduleGeneration } from "../studio/module-status.ts";
+import { openCounts } from "../studio/question-drafts.ts";
 import { StudioIcon } from "../studio/StudioIcon.tsx";
 import { DatabaseAccess } from "./DatabaseAccess.tsx";
 import { LaneIcon } from "./LaneIcon.tsx";
 import { GenerationDot, ModuleAddButton, type ModuleAdding } from "./ModuleMenu.tsx";
 import { NoteMark } from "./NoteMark.tsx";
+import { QuestionMark } from "./QuestionMark.tsx";
 import { HumanFigure } from "./tiles/HumanFigure.tsx";
 import { WarningList } from "./Warnings.tsx";
 
@@ -199,9 +201,12 @@ function ModuleCards({
   modules,
   host,
   list,
+  questions,
   onOpen,
 }: {
   modules: readonly StudioComponent[];
+  /** A module's open questions. */
+  questions: (module: string) => number | undefined;
   /** The tile's kind. */
   host: StudioKind | undefined;
   list: RefObject<HTMLUListElement | null>;
@@ -225,6 +230,7 @@ function ModuleCards({
               <span className="lane-module-top">
                 <strong>{item.name}</strong>
                 <NoteMark noted={!!item.note} inline />
+                <QuestionMark count={questions(item.id)} inline />
                 {generation ? (
                   <span className="lane-generation-pill" data-generation={generation}>
                     <GenerationDot generation={generation} />
@@ -360,7 +366,13 @@ export function TileInspector({
           modules.length || groups?.length ? (
             <>
               {modules.length ? (
-                <ModuleCards modules={modules} host={kind} list={list} onOpen={onModule} />
+                <ModuleCards
+                  modules={modules}
+                  host={kind}
+                  list={list}
+                  questions={(module) => openCounts(design).get(`module:${module}`)}
+                  onOpen={onModule}
+                />
               ) : null}
               {adding && groups?.length ? (
                 <div className="lane-module-list-add">

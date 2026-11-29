@@ -36,6 +36,7 @@ import type { DetailedLoader, DetailedRow } from "../detailedView.ts";
 import { CONTAINER } from "../detailedView.ts";
 import { BoardModuleAdding, ModuleAddButton } from "../ModuleMenu.tsx";
 import { NoteMark } from "../NoteMark.tsx";
+import { QuestionMark } from "../QuestionMark.tsx";
 import { WarningMark } from "../Warnings.tsx";
 
 /** The board's tile border (`.board-tile` in board.css): the face starts this far inside. */
@@ -76,6 +77,8 @@ export function ContainerTile({
   wire,
   noted,
   notedModules,
+  questions,
+  moduleQuestions,
 }: {
   /** The tile's ID, which its `+` adds modules to. */
   id?: string;
@@ -99,6 +102,10 @@ export function ContainerTile({
   noted?: boolean;
   /** Its modules with a designer's note: each row gets a small mark after its name. */
   notedModules?: ReadonlySet<string>;
+  /** How many of its questions are open: a count in the top-left corner. */
+  questions?: number;
+  /** How many of a module's questions are open: a count after its name on its row. */
+  moduleQuestions?: (module: string) => number | undefined;
 }) {
   const live = useContext(ModuleRows);
   const adding = useContext(BoardModuleAdding);
@@ -140,6 +147,7 @@ export function ContainerTile({
         </span>
         <WarningMark messages={warnings} />
         <NoteMark noted={noted} />
+        <QuestionMark count={questions} />
       </div>
       <ol className="lane-container-rows" aria-label="Modules">
         {rows.map((row) => {
@@ -181,6 +189,7 @@ export function ContainerTile({
                 </span>
                 <span className="lane-container-row-name">{row.name}</span>
                 <NoteMark noted={notedModules?.has(row.module)} inline />
+                <QuestionMark count={moduleQuestions?.(row.module)} inline />
                 {row.connects ? (
                   <span
                     className="lane-container-row-dot"

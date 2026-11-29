@@ -50,6 +50,7 @@ import {
   IconLayoutSidebarRight,
   IconLink,
   IconMessageCircle,
+  IconMessageQuestion,
   IconPointer,
   IconX,
 } from "@tabler/icons-react";
@@ -67,6 +68,8 @@ import { TargetInspector } from "../studio/InspectorForm.tsx";
 import { NoteField } from "../studio/NoteField.tsx";
 import { OperationChanges } from "../studio/OperationChanges.tsx";
 import { type CanvasView, useStudioPreferences } from "../studio/preferences.ts";
+import { OpenQuestions, openWords, QuestionList } from "../studio/QuestionList.tsx";
+import { openCounts } from "../studio/question-drafts.ts";
 import { StudioIcon } from "../studio/StudioIcon.tsx";
 import "../studio/studio.css";
 import { CanvasMenu, type CanvasMenuItem } from "./CanvasMenu.tsx";
@@ -359,6 +362,16 @@ function ProjectWorkspace({ loaded }: { loaded: Loaded }) {
     setPreferences((current) => ({ ...current, [rail]: !current[rail] }));
   };
 
+  // The questions button: every open question of the design, in the system inspector's panel.
+  const openTotal = [...openCounts(loaded.design).values()].reduce((sum, n) => sum + n, 0);
+  const showQuestions = () => {
+    select({});
+    if (!preferences.inspectorOpen)
+      setPreferences((current) => ({ ...current, inspectorOpen: true }));
+    requestAnimationFrame(() =>
+      document.querySelector("[data-open-questions]")?.scrollIntoView({ block: "start" }),
+    );
+  };
   // The header's buttons and their keys: Undo also runs while an edit is pending (it saves the
   // edit first); Redo doesn't.
   const history = {
@@ -388,6 +401,16 @@ function ProjectWorkspace({ loaded }: { loaded: Loaded }) {
         </button>
       </div>
       <div className="studio-header-actions lane-header-actions">
+        <button
+          type="button"
+          className="lane-questions-trigger"
+          title={`${openWords(openTotal)}: list them`}
+          aria-label={`${openWords(openTotal)}: list them`}
+          onClick={showQuestions}
+        >
+          <IconMessageQuestion size={18} />
+          <span>{openTotal}</span>
+        </button>
         <button
           type="button"
           title="Undo"
@@ -775,6 +798,7 @@ function Inspector({
           design={design}
           label={`${name(edge.source)} to ${name(edge.target)}`}
         />
+        <QuestionList projectId={project.id} design={design} place={{ link: edge.id }} />
       </div>
     );
   }
@@ -785,6 +809,24 @@ function Inspector({
         label={project.name}
         design={design}
         warnings={<WarningList warnings={studioWarnings(design)} name={name} onSelect={onSelect} />}
+        openQuestions={
+          <OpenQuestions
+            design={design}
+            name={(place) => {
+              if (place === "design") return "The whole design";
+              if ("tile" in place) return name(place.tile);
+              if ("module" in place) {
+                const module = design.architecture?.studio?.components?.find(
+                  (item) => item.id === place.module,
+                );
+                return module ? `${name(module.host)} › ${module.name}` : place.module;
+              }
+              const line = graph.edges.find((item) => item.id === place.link);
+              return line ? `${name(line.source)} → ${name(line.target)}` : place.link;
+            }}
+            onSelect={onSelect}
+          />
+        }
       />
     </div>
   );

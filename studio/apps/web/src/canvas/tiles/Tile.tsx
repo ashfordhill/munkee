@@ -19,6 +19,7 @@ import { useContext } from "react";
 import { StudioIcon } from "../../studio/StudioIcon.tsx";
 import { BoardModuleAdding, ModuleAddButton } from "../ModuleMenu.tsx";
 import { NoteMark } from "../NoteMark.tsx";
+import { QuestionMark } from "../QuestionMark.tsx";
 import { WarningMark } from "../Warnings.tsx";
 
 export const TILE_SIZE = { w: 128, h: 128 } as const;
@@ -37,6 +38,7 @@ export function Tile({
   host,
   warnings,
   noted,
+  questions,
 }: {
   /** The tile's ID, which its `+` adds modules to. */
   id?: string;
@@ -55,6 +57,8 @@ export function Tile({
   warnings?: readonly string[];
   /** It has a designer's note: a mark beside the warning's corner. */
   noted?: boolean;
+  /** How many of its questions are open: a count in the top-left corner. */
+  questions?: number;
 }) {
   const visual = kind ? studioDefinitions[kind].visual : undefined;
   const adding = useContext(BoardModuleAdding);
@@ -77,6 +81,7 @@ export function Tile({
       ) : null}
       <WarningMark messages={warnings} />
       <NoteMark noted={noted} />
+      <QuestionMark count={questions} />
       {adding && groups?.length && id !== undefined ? (
         <ModuleAddButton
           tile={id}

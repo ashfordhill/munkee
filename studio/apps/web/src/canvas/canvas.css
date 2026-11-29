@@ -1359,6 +1359,47 @@
   margin-right: auto;
 }
 
+/* Open questions (`QuestionMark`): a small blue count in the top-left corner of a tile, an action
+   or the user; inline after a module's name on its row and card, and on a line beside its note's
+   mark. */
+.lane-question-mark {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 11px;
+  background: var(--blue);
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0 0 2px var(--board-tile);
+}
+.lane-question-mark[data-inline] {
+  position: static;
+  flex: none;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+}
+.lane-line-marks {
+  display: flex;
+  gap: 3px;
+}
+.lane-module-top .lane-question-mark {
+  margin-right: auto;
+}
+.lane-module-top .lane-note-mark:has(+ .lane-question-mark) {
+  margin-right: 0;
+}
+
 /* The inspector's list of warnings: the orange of the mark on the orange family's solid --sfam
    (the list is `data-family="worker"`), the message in plain words. */
 .lane-warnings {

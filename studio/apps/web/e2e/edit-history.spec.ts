@@ -42,7 +42,8 @@ test("a historical preset design autosaves its useful TTL and pool controls thro
     await ready(page);
     expect(await values()).toEqual({ ttl: 420, mirror: 420 });
     await tile(page, "Watch API").click();
-    // One page in the sketch's order: Name, Description, Note, Options, Connections, then Modules.
+    // One page in the sketch's order: Name, Description, Note, Options, Questions (each with its
+    // answer box), Connections, then Modules.
     expect(
       await inspector
         .locator("form label, form h3")
@@ -54,6 +55,9 @@ test("a historical preset design autosaves its useful TTL and pool controls thro
       "Options",
       "Request timeout (milliseconds)",
       "Concurrency limit (requests)",
+      "Questions · 1 open",
+      "Answer",
+      "Answer",
       "Connections",
       "Modules",
     ]);
