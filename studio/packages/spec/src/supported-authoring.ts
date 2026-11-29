@@ -183,7 +183,8 @@ export function buildSupportedAuthoringCommand(
       (command.type === "editComponent" && !command.settings) ||
       command.type === "editSystem" ||
       command.type === "renameAction" ||
-      command.type === "setNote"
+      command.type === "setNote" ||
+      command.type === "answerQuestion"
     )
       return batch;
     const baseline =

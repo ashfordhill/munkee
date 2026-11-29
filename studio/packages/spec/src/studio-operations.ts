@@ -17,6 +17,13 @@ import {
 } from "./operations.ts";
 import { designOwnership, productAccessSchema } from "./ownership.ts";
 import {
+  type QuestionAnswer,
+  questionAnswerTextSchema,
+  questionKeySchema,
+  questionReasonTextSchema,
+} from "./question-answer.ts";
+import { designQuestions } from "./studio-blueprint.ts";
+import {
   createStudioComponentSettings,
   type StudioComponent,
   type StudioComponentTargetKind,
@@ -200,6 +207,17 @@ export const studioCommandSchema = z.discriminatedUnion("type", [
    * a lane's action: plain text kept as written, line breaks and all. Blank text removes it.
    */
   z.strictObject({ type: z.literal("setNote"), on: noteTargetSchema, note: noteTextSchema }),
+  /**
+   * Answers one of the design's questions (`designQuestions`) by its key, or marks it as not
+   * applying here with the reason. Either is plain text kept as written; blank `answer` removes
+   * the answer and blank `doesNotApply` says the question applies after all. Give one or both.
+   */
+  z.strictObject({
+    type: z.literal("answerQuestion"),
+    key: questionKeySchema,
+    answer: questionAnswerTextSchema.optional(),
+    doesNotApply: questionReasonTextSchema.optional(),
+  }),
 ]);
 export type StudioCommand = z.infer<typeof studioCommandSchema>;
 /** The module authoring commands (contract section 5), part of `studioCommandSchema`. */
@@ -245,6 +263,51 @@ function noteBatch(design: DesignDocument, target: NoteTarget, text: string) {
 }
 
 /**
+ * `answerQuestion`: one studio update of `studio.answers`. Only a question the design raises now
+ * can be answered; an answer kept for one that no longer arises stays as it is. An answer with
+ * neither text nor a reason is removed, and an edit that changes nothing is refused, so Undo never
+ * gets an empty step.
+ */
+function answerBatch(
+  design: DesignDocument,
+  input: Extract<StudioCommand, { type: "answerQuestion" }>,
+) {
+  if (input.answer === undefined && input.doesNotApply === undefined)
+    throw new Error("Give an answer, or doesNotApply with the reason the question does not apply.");
+  const question = designQuestions(design).find((item) => item.key === input.key);
+  const studio = structuredClone(design.architecture?.studio);
+  if (!question || !studio)
+    throw new Error(
+      `This design raises no question "${input.key}" now. Read the design's questions for their keys.`,
+    );
+  const answers = studio.answers ?? [];
+  const index = answers.findIndex((item) => item.key === input.key);
+  const before = answers[index];
+  const next: QuestionAnswer = { key: input.key };
+  const answer = input.answer === undefined ? before?.answer : noteFromText(input.answer);
+  const reason =
+    input.doesNotApply === undefined ? before?.doesNotApply : noteFromText(input.doesNotApply);
+  if (answer) next.answer = answer;
+  if (reason) next.doesNotApply = reason;
+  if (answer === before?.answer && reason === before?.doesNotApply)
+    throw new Error(
+      before || answer || reason
+        ? "The question already has that answer."
+        : "The question has no answer to remove.",
+    );
+  const kept = answer || reason;
+  if (index < 0) answers.push(next);
+  else if (kept) answers[index] = next;
+  else answers.splice(index, 1);
+  if (answers.length) studio.answers = answers;
+  else delete studio.answers;
+  return operationBatchSchema.parse({
+    baseRevision: design.revision,
+    ops: [{ op: "setStudio", studio }],
+  });
+}
+
+/**
  * No I/O and no cached architecture replacement. Toolbar and assistant callers submit this exact
  * baseRevision/ops through the existing operations transport. The server remains authoritative.
  * Inputs are cloned.
@@ -262,6 +325,7 @@ export function buildStudioCommand(
     });
   if (input.type === "setRunnableProcesses") return runnableProcessesBatch(design, input.on);
   if (input.type === "setNote") return noteBatch(design, input.on, input.note);
+  if (input.type === "answerQuestion") return answerBatch(design, input);
   if (input.type === "editSystem") {
     if (draft.architecture)
       return operationBatchSchema.parse({

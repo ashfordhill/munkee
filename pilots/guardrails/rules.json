@@ -18,13 +18,6 @@
     "repeat-request": "a request sent twice by its caller",
     "read-vs-write": "reads that must stay fast while writes are heavy"
   },
-  "sets": {
-    "requestTiles": ["service", "uploads", "redirect", "billing"],
-    "codeTiles": ["service", "worker", "uploads", "redirect", "billing", "notification"],
-    "callees": ["service", "uploads", "redirect", "billing", "gateway"],
-    "readyMade": ["gateway", "identity", "database", "cache", "queue", "search"],
-    "callEnds": ["service", "worker", "uploads", "redirect", "billing", "notification", "identity", "gateway", "cdn", "external-api", "external-system"]
-  },
   "uncovered": [
     {
       "type": "tile",
@@ -47,810 +40,19 @@
       "why": "It belongs to one line of business, which a guardrail may not mention. Its service's links still match the generic rules (a consumer that writes outputs, for one)."
     }
   ],
-  "questions": [
-    {
-      "id": "stop-time",
-      "scope": "design",
-      "about": [],
-      "ask": "How long may a copy of a service take to finish what it has in hand after it is told to stop?",
-      "why": "With no figure, a stopping copy is either cut off in the middle of its requests, which shows as failed requests at every restart, or waited for without end, which shows as restarts that take minutes.",
-      "answer": "A time in seconds, the same for every service listed unless one is named with a time of its own.",
-      "concerns": [
-        "service"
-      ]
-    },
-    {
-      "id": "dead-copy",
-      "scope": "design",
-      "about": [],
-      "ask": "How soon must requests stop going to a copy that died without warning, and is a request that never reached it sent to another copy or failed back to its caller?",
-      "why": "Until a dead copy is noticed its share of all requests fails, so the failed share over that time is one in however many copies were running.",
-      "answer": "A time in seconds, and one of the choices.",
-      "choices": [
-        {
-          "choice": "Sent to another copy",
-          "when": "Fits when the piece that shares out requests can tell that the request never arrived, so that nothing is done twice."
-        },
-        {
-          "choice": "Failed back to the caller",
-          "when": "Fits when that cannot be told, or when every caller already retries under a request identity."
-        }
-      ],
-      "concerns": [
-        "service"
-      ]
-    },
-    {
-      "id": "request-identity-memory",
-      "scope": "design",
-      "about": [],
-      "ask": "For how long does a service remember the identity of a request that changed something, so that a repeat gets the first answer instead of making the change again?",
-      "why": "Too short, and a retry that comes later than the memory lasts makes the change a second time; with no end, the stored identities grow by one for every request ever made.",
-      "answer": "A time in hours or days, longer than the longest time any caller goes on retrying.",
-      "concerns": [
-        "service"
-      ]
-    },
-    {
-      "id": "ready-made-part",
-      "scope": "piece",
-      "about": [
-        "part"
-      ],
-      "ask": "Which product is {part}, what processor and memory allowance does it get, and what load must it carry on that allowance?",
-      "why": "Products that do the same job can differ by a factor of two in processor time for one request, so an unmeasured choice can halve what the whole system carries before {part} runs out.",
-      "answer": "The product and its version, a processor and memory allowance, and the load at the busiest (requests, messages or connections a second).",
-      "known": [
-        {
-          "path": "part.settings.engine",
-          "says": "the engine of {part} is set to {part.settings.engine}"
-        },
-        {
-          "path": "part.settings.provider",
-          "says": "the provider of {part} is set to {part.settings.provider}"
-        }
-      ]
-    },
-    {
-      "id": "way-in-limits",
-      "scope": "piece",
-      "about": [
-        "entry"
-      ],
-      "ask": "Which kinds of request come in through {entry}, how many of each must be carried at the busiest, what is the limit for each, and is the excess refused at {entry} or further in?",
-      "why": "When kinds of request share one limit a burst of one makes the others late, and excess that is refused only further in has already cost every piece it passed through.",
-      "answer": "For each kind of request: the load at the busiest (requests a second and the size of a burst), its limit, and the piece that refuses the excess.",
-      "choices": [
-        {
-          "choice": "Refused at the way in",
-          "when": "Fits whenever more than one kind of request comes in through {entry}, or a piece behind it can run out before it does."
-        },
-        {
-          "choice": "Refused further in, by the service that does the work",
-          "when": "Fits only when a single kind of request comes in and nothing between {entry} and that service can run out first."
-        }
-      ]
-    },
-    {
-      "id": "service-limits",
-      "scope": "piece",
-      "about": [
-        "service"
-      ],
-      "ask": "How long may one request to {service} run, how many requests may one copy of it handle at once, and how many copies may run?",
-      "why": "Unset, a slow dependency holds requests open without end, a burst is taken in until memory runs out, and no pool or limit elsewhere can be sized against the number of copies.",
-      "answer": "A time in milliseconds, a number of requests at once for one copy, and the largest number of copies.",
-      "known": [
-        {
-          "path": "service.settings.requestTimeoutMs",
-          "says": "a request to {service} may run {service.settings.requestTimeoutMs} ms"
-        },
-        {
-          "path": "service.settings.concurrencyLimit",
-          "says": "one copy of {service} handles {service.settings.concurrencyLimit} requests at once"
-        },
-        {
-          "path": "service.settings.maxReplicas",
-          "says": "up to {service.settings.maxReplicas} copies of {service} may run"
-        }
-      ],
-      "settledBy": [
-        "service.settings.requestTimeoutMs",
-        "service.settings.concurrencyLimit",
-        "service.settings.maxReplicas"
-      ]
-    },
-    {
-      "id": "gateway-wait-and-resend",
-      "scope": "link",
-      "about": [
-        "gateway",
-        "service"
-      ],
-      "ask": "How long does {gateway} wait for {service}, and does it send a request to {service} again when the first attempt fails?",
-      "why": "A front door that gives up before {service} does hides the answer of {service} from the caller, and one that resends by itself makes changes twice, both of which show as answers {service} never gave.",
-      "answer": "A time in milliseconds, longer than the time limit of {service}, and one of the choices.",
-      "choices": [
-        {
-          "choice": "Never",
-          "when": "Fits when callers retry for themselves, or when nothing marks which requests are safe to repeat."
-        },
-        {
-          "choice": "Only requests that change nothing",
-          "when": "Fits when reads fail now and then on the way and repeating them costs little."
-        },
-        {
-          "choice": "Also changes that carry a request identity",
-          "when": "Fits only when {service} recognises a repeated request and answers it as it did the first."
-        }
-      ],
-      "known": [
-        {
-          "path": "gateway.settings.requestTimeoutMs",
-          "says": "{gateway} waits {gateway.settings.requestTimeoutMs} ms"
-        }
-      ]
-    },
-    {
-      "id": "outside-call",
-      "scope": "link",
-      "about": [
-        "service",
-        "external"
-      ],
-      "ask": "How long does {service} wait for {external}, how many calls to it may be waiting at once, and what becomes of the work in hand when {external} does not answer in time?",
-      "why": "With no limit, calls pile up behind a slow outside party until {service} answers nothing at all, and with no decided answer each code path fails in its own way.",
-      "answer": "A time in milliseconds, a number of calls at once, and one of the choices.",
-      "choices": [
-        {
-          "choice": "It fails in a way that can be tried again",
-          "when": "Fits when the work cannot be done without {external}."
-        },
-        {
-          "choice": "It goes on without that part",
-          "when": "Fits when {external} only adds to a result that is still of use without it."
-        },
-        {
-          "choice": "It is accepted, and the call is made later",
-          "when": "Fits when nobody needs the result at once and the call can safely be made afterwards."
-        }
-      ],
-      "known": [
-        {
-          "path": "link.timeoutMs",
-          "says": "{service} waits {link.timeoutMs} ms for {external}"
-        }
-      ]
-    },
-    {
-      "id": "outside-repeat",
-      "scope": "link",
-      "about": [
-        "service",
-        "external"
-      ],
-      "ask": "Does {external} recognise a repeated call by an identity that {service} sends with it, and can it be asked what became of an earlier call?",
-      "why": "If neither is known, a call that timed out can be neither repeated nor checked, and the outcome is a change made twice or a change that is silently missing.",
-      "answer": "One of the choices, and how many further attempts a call that changes something may have.",
-      "choices": [
-        {
-          "choice": "It recognises a repeat",
-          "when": "Then a call whose outcome is unknown is repeated under the same identity."
-        },
-        {
-          "choice": "It can be asked",
-          "when": "Then {service} asks for the outcome before it reports or repeats anything."
-        },
-        {
-          "choice": "Neither",
-          "when": "Then a call that changes something is never retried, and an attempt whose outcome is unknown is handed to a person."
-        }
-      ],
-      "known": [
-        {
-          "path": "link.retry.attempts",
-          "says": "further attempts allowed from {service} to {external}: {link.retry.attempts}"
-        }
-      ]
-    },
-    {
-      "id": "breaker-numbers",
-      "scope": "link",
-      "about": [
-        "call",
-        "target"
-      ],
-      "ask": "After how many failed calls in a row does {call} stop calling {target}, and for how long before it lets a trial call through?",
-      "why": "Too few and one slow moment cuts {target} off, too many or too short a pause and callers go on waiting for failures that were already certain.",
-      "answer": "A number of failures and a time in seconds."
-    },
-    {
-      "id": "retry-layer",
-      "scope": "link",
-      "about": [
-        "middle",
-        "first",
-        "last"
-      ],
-      "ask": "When a call to {last} fails, which one tries again: {first} or {middle}?",
-      "why": "If both do, one failure is tried as many times as the two allowances multiplied, which turns a brief fault into a flood.",
-      "answer": "The name of one of the two; the other passes the failure up at once.",
-      "choices": [
-        {
-          "choice": "{middle}",
-          "when": "Fits when {middle} is the piece that knows whether the call is safe to repeat."
-        },
-        {
-          "choice": "{first}",
-          "when": "Fits when a retry should start the whole request again, on another copy of {middle} if need be."
-        }
-      ]
-    },
-    {
-      "id": "inbound-proof",
-      "scope": "link",
-      "about": [
-        "service",
-        "external"
-      ],
-      "ask": "How does {service} check that a call really comes from {external}, and which field of the call says which event it is?",
-      "why": "Without the first anyone can call the address, and without the second a repeated call cannot be told from a new one, so the same event is acted on twice.",
-      "answer": "One of the choices, where the secret or key is kept, and the name of the field that identifies an event.",
-      "choices": [
-        {
-          "choice": "A signature over the body, made with a shared secret",
-          "when": "Fits when {external} signs what it sends."
-        },
-        {
-          "choice": "A token or key sent with the call",
-          "when": "Fits when {external} cannot sign but can send a secret over a protected connection."
-        },
-        {
-          "choice": "The network itself",
-          "when": "Fits only when calls from {external} arrive over a link that nobody else can use."
-        }
-      ],
-      "known": [
-        {
-          "path": "receiver.settings.signatureFormat",
-          "says": "the signature format of {receiver} is set to {receiver.settings.signatureFormat}"
-        }
-      ]
-    },
-    {
-      "id": "publish-when-queue-away",
-      "scope": "link",
-      "about": [
-        "service",
-        "queue"
-      ],
-      "ask": "When {queue} cannot take a message from {service}, is the request refused, accepted with the message kept to be sent later, or accepted with the message possibly lost?",
-      "why": "Undecided, the request either hangs on {queue} or reports success for a message that never arrives, and the loss shows only when what consumers hold no longer adds up.",
-      "answer": "One of the choices, and for the second where the message is kept and how many may wait.",
-      "choices": [
-        {
-          "choice": "Refused",
-          "when": "Fits when the change is worthless unless the message goes out."
-        },
-        {
-          "choice": "Accepted, with the message kept and sent later",
-          "when": "Fits when the message must not be lost; it needs a store to keep it in, which is what a publisher's outbox is for."
-        },
-        {
-          "choice": "Accepted, with the message possibly lost",
-          "when": "Fits only for messages that nobody has to act on, such as counts that may be a little short."
-        }
-      ]
-    },
-    {
-      "id": "consumer-pace",
-      "scope": "link",
-      "about": [
-        "consumer",
-        "queue"
-      ],
-      "ask": "How many messages from {queue} may {consumer} work on at once, how many does it take in one pass, and what is the most that one group (a tenant, a zone, a key) may have of a pass?",
-      "why": "With no share for each group, one busy group fills every place in a pass and the work of all the others waits for as long as that group stays busy.",
-      "answer": "A number at once, a number for one pass, what a group is in this design, and the largest share of a pass that one group may take.",
-      "known": [
-        {
-          "path": "handler.settings.concurrency",
-          "says": "{handler} works on {handler.settings.concurrency} messages at once"
-        },
-        {
-          "path": "consumer.settings.concurrency",
-          "says": "{consumer} is set to {consumer.settings.concurrency} at once"
-        },
-        {
-          "path": "handler.settings.batchSize",
-          "says": "{handler} takes {handler.settings.batchSize} messages in one pass"
-        }
-      ]
-    },
-    {
-      "id": "failing-message",
-      "scope": "link",
-      "about": [
-        "consumer",
-        "queue"
-      ],
-      "ask": "How many times does {consumer} try a message from {queue}, how long may one attempt hold it, and where does it go when every attempt has failed?",
-      "why": "With no end one bad message is tried for ever and holds up the rest, and with no hold time a slow attempt is handed to a second copy while the first is still at work.",
-      "answer": "A number of attempts, a time in seconds for one attempt, and the name of the place for set-aside messages (a queue in the design, or a store).",
-      "known": [
-        {
-          "path": "handler.settings.retryLimit",
-          "says": "{handler} retries a message {handler.settings.retryLimit} times"
-        },
-        {
-          "path": "deadLetter",
-          "says": "set-aside messages go to {deadLetter}"
-        }
-      ]
-    },
-    {
-      "id": "message-age",
-      "scope": "link",
-      "about": [
-        "consumer",
-        "queue"
-      ],
-      "ask": "How old may a message from {queue} be when {consumer} still acts on it, which part's clock stamps it and at what moment, and what happens to one that is older?",
-      "why": "Judged by the wrong clock or at the wrong moment, the age is off by the time in transit or by the difference between two clocks, so good messages are dropped or stale ones acted on.",
-      "answer": "An age with its unit, or 'no limit'; one of the choices; what is done with an older message; and for how long handled messages are remembered.",
-      "choices": [
-        {
-          "choice": "The publisher's clock, when the message is sent",
-          "when": "Fits when the age that matters is that of the thing the message reports."
-        },
-        {
-          "choice": "The clock of {queue}, when it accepts the message",
-          "when": "Fits when the clocks of publishers cannot be trusted or compared."
-        },
-        {
-          "choice": "The clock of {consumer}, when it receives the message",
-          "when": "Fits only when time spent waiting in {queue} does not count against the age."
-        }
-      ],
-      "known": [
-        {
-          "path": "queue.settings.retentionSeconds",
-          "says": "{queue} keeps messages for {queue.settings.retentionSeconds} s"
-        },
-        {
-          "path": "handler.settings.receiptDays",
-          "says": "{handler} remembers handled messages for {handler.settings.receiptDays} days"
-        }
-      ]
-    },
-    {
-      "id": "message-order",
-      "scope": "piece",
-      "about": [
-        "queue"
-      ],
-      "ask": "Must messages on {queue} about the same thing be applied in the order they were sent, and what is that thing?",
-      "why": "If order matters and nothing carries it, a late message overwrites a newer one and the two ends disagree until the next change, and if it does not matter, versions and one-at-a-time handling are cost with no gain.",
-      "answer": "One of the choices, and for the first the field that names the thing and the field that orders its messages.",
-      "choices": [
-        {
-          "choice": "Order matters",
-          "when": "Fits when a message says what something now is, so that the latest one must win."
-        },
-        {
-          "choice": "Each message stands alone",
-          "when": "Fits when a message reports something that happened and is complete in itself."
-        }
-      ],
-      "attachesTo": {
-        "summary": "a queue, whether or not a consumer is drawn: its publisher needs the answer too",
-        "match": [{ "bind": "queue", "from": "resources", "where": { "kind": "queue" } }]
-      }
-    },
-    {
-      "id": "saved-message-delay",
-      "scope": "piece",
-      "about": [
-        "publisher"
-      ],
-      "ask": "How long may a message that {publisher} has saved wait before it is sent on?",
-      "why": "Unstated, the delay is whatever the sending loop happens to be, and everything downstream is late by that much on every change.",
-      "answer": "A time in milliseconds or seconds."
-    },
-    {
-      "id": "batch-hold",
-      "scope": "piece",
-      "about": [
-        "publisher"
-      ],
-      "ask": "How many messages may {publisher} hold back to send together, and for how long at most?",
-      "why": "Unset, either every message goes out alone and the gain of sending together is lost, or messages wait for a batch that never fills.",
-      "answer": "A number of messages and a time in milliseconds.",
-      "known": [
-        {
-          "path": "publisher.settings.batchSize",
-          "says": "{publisher} sends up to {publisher.settings.batchSize} messages together"
-        },
-        {
-          "path": "publisher.settings.lingerMs",
-          "says": "{publisher} holds a message back for up to {publisher.settings.lingerMs} ms"
-        }
-      ],
-      "settledBy": [
-        "publisher.settings.batchSize",
-        "publisher.settings.lingerMs"
-      ]
-    },
-    {
-      "id": "database-connections",
-      "scope": "piece",
-      "about": [
-        "database"
-      ],
-      "ask": "For each service that uses {database}, how many connections may one copy hold, how long may a query run, and how long may a request wait for a connection?",
-      "why": "Pools sized one service at a time add up past what {database} accepts, which shows as refused connections once every copy is busy, and a query with no limit holds its connection and its locks for as long as it likes.",
-      "answer": "For each service listed: a number of connections for one copy, how many copies may run where that is not already said, and two times in milliseconds.",
-      "known": [
-        {
-          "path": "module.settings.poolSize",
-          "says": "{module} holds {module.settings.poolSize} connections"
-        },
-        {
-          "path": "module.settings.statementTimeoutMs",
-          "says": "a query from {module} may run {module.settings.statementTimeoutMs} ms"
-        }
-      ],
-      "concerns": [
-        "module"
-      ]
-    },
-    {
-      "id": "round-trips",
-      "scope": "piece",
-      "about": [
-        "database"
-      ],
-      "ask": "How many round trips to {database} may one step of a request take?",
-      "why": "A step sent one statement at a time costs several times the round trips of the same step sent as one call, and on a small allowance {database} then sets the limit of the whole system.",
-      "answer": "A number, for each service listed if they differ; a step that needs more is drawn again or named as an exception.",
-      "concerns": [
-        "service"
-      ]
-    },
-    {
-      "id": "read-promise",
-      "scope": "link",
-      "about": [
-        "reader",
-        "store"
-      ],
-      "ask": "How old may what {reader} reads from {store} be, how long may a read take while writes are at their heaviest, and which reads must show the caller's own latest change?",
-      "why": "Unstated, a reader stalls behind heavy writes or shows a user data that misses the change they have just made, and nobody can say whether a measured delay is a fault.",
-      "answer": "An age with its unit, a time in milliseconds, and the list of reads that must be up to date, or 'none'."
-    },
-    {
-      "id": "cache-contract",
-      "scope": "piece",
-      "about": [
-        "cache"
-      ],
-      "ask": "How old may an entry in {cache} be, is it removed when what it copies changes or left to run out, and how long is {cache} waited for before the store behind it is asked instead?",
-      "why": "Unstated, a change stays invisible for a full lifetime with nobody able to say whether that is a fault, and a slow cache adds its whole delay to every request it was meant to speed up.",
-      "answer": "An age in seconds, one of the choices, and a time in milliseconds.",
-      "choices": [
-        {
-          "choice": "Left to run out",
-          "when": "Fits when being out of date for one lifetime harms nobody."
-        },
-        {
-          "choice": "Removed by the writer when the record changes",
-          "when": "Fits when a change must show sooner than a lifetime and the writer can reach {cache}."
-        },
-        {
-          "choice": "Stored under a new key for each version",
-          "when": "Fits when readers can learn the current version cheaply."
-        }
-      ],
-      "known": [
-        {
-          "path": "cache.settings.ttlSeconds",
-          "says": "entries in {cache} live {cache.settings.ttlSeconds} s"
-        },
-        {
-          "path": "reader.settings.l2TtlSeconds",
-          "says": "{reader} keeps an entry for {reader.settings.l2TtlSeconds} s"
-        }
-      ]
-    },
-    {
-      "id": "in-process-lifetime",
-      "scope": "piece",
-      "about": [
-        "reader"
-      ],
-      "ask": "How long may a copy go on serving the entries that {reader} keeps inside it before it looks again?",
-      "why": "For that long two copies can give different answers to the same request, which shows as values that flip between old and new.",
-      "answer": "A time in seconds, no longer than the design accepts an answer being out of date.",
-      "known": [
-        {
-          "path": "reader.settings.l1TtlSeconds",
-          "says": "{reader} serves its own copy for {reader.settings.l1TtlSeconds} s"
-        }
-      ],
-      "settledBy": [
-        "reader.settings.l1TtlSeconds"
-      ]
-    },
-    {
-      "id": "limit-and-key",
-      "scope": "piece",
-      "about": [
-        "limiter"
-      ],
-      "ask": "How many requests may one caller make through {limiter} in what window, and what counts as one caller?",
-      "why": "With no figure the limiter is built on a guess, and the first burst shows either refusals at normal use or no protection at all.",
-      "answer": "A number of requests, a window in seconds, and what tells one caller from another.",
-      "known": [
-        {
-          "path": "limiter.settings.limit",
-          "says": "{limiter} allows {limiter.settings.limit} requests in a window"
-        },
-        {
-          "path": "limiter.settings.windowSeconds",
-          "says": "the window of {limiter} is {limiter.settings.windowSeconds} s"
-        },
-        {
-          "path": "limiter.settings.key",
-          "says": "{limiter} tells callers apart by {limiter.settings.key}"
-        }
-      ],
-      "settledBy": [
-        "limiter.settings.limit",
-        "limiter.settings.windowSeconds"
-      ]
-    },
-    {
-      "id": "limiter-store-away",
-      "scope": "link",
-      "about": [
-        "limiter",
-        "cache"
-      ],
-      "ask": "When {cache} cannot be reached, does {limiter} let requests through or refuse them?",
-      "why": "Undecided, an outage of {cache} becomes either an outage of every limited request or a time with no limit at all, and which of the two is found out only when it happens.",
-      "answer": "One of the choices.",
-      "choices": [
-        {
-          "choice": "Let through",
-          "when": "Fits when the limit is there for fairness and the service has a limit of its own on requests at once."
-        },
-        {
-          "choice": "Refuse",
-          "when": "Fits when the limit protects something that must never be exceeded."
-        }
-      ]
-    },
-    {
-      "id": "counter-restore",
-      "scope": "link",
-      "about": [
-        "generator",
-        "cache"
-      ],
-      "ask": "After {cache} has lost the counter, from where does {generator} learn the highest identifier already issued?",
-      "why": "With no such place the counter starts again from an old value, and identifiers already in use are issued a second time.",
-      "answer": "The name of the store that holds every identifier issued, or of the store the counter is also saved in."
-    },
-    {
-      "id": "node-numbers",
-      "scope": "piece",
-      "about": [
-        "generator"
-      ],
-      "ask": "How does each copy that runs {generator} come by a node number that no other running copy holds?",
-      "why": "Two copies with the same node number issue the same identifiers in the same instant, and nothing reports it.",
-      "answer": "One of the choices, and for the first the store the numbers are claimed from.",
-      "choices": [
-        {
-          "choice": "Claimed from a shared store when the copy starts",
-          "when": "Fits when copies come and go by themselves."
-        },
-        {
-          "choice": "Fixed for each copy by whoever starts it",
-          "when": "Fits when the number of copies is fixed and each copy has a lasting name."
-        }
-      ]
-    },
-    {
-      "id": "upload-terms",
-      "scope": "piece",
-      "about": [
-        "service"
-      ],
-      "ask": "For uploads through {service}, what is the largest size accepted, after how long is an unfinished upload given up, and how long does a signed address stay valid?",
-      "why": "With no size limit anyone can fill the storage, with no end unfinished uploads take up space for ever, and a signed address that outlives its use is a key left in the door.",
-      "answer": "A size with its unit and two times; the last only where clients send their parts straight to storage.",
-      "concerns": [
-        "uploads"
-      ]
-    },
-    {
-      "id": "orphan-objects",
-      "scope": "link",
-      "about": [
-        "service",
-        "store",
-        "database"
-      ],
-      "ask": "When an object in {store} has no record in {database}, is it removed or adopted, and how often does {service} look for such objects?",
-      "why": "Unlooked for, objects that no record points at pile up without limit and are paid for but never used.",
-      "answer": "One of the choices, and the time between two checks.",
-      "choices": [
-        {
-          "choice": "Removed",
-          "when": "Fits when the client that sent the object will send it again."
-        },
-        {
-          "choice": "Adopted, with its record written afterwards",
-          "when": "Fits when the object is complete and sending it again would be costly."
-        }
-      ]
-    },
-    {
-      "id": "late-event",
-      "scope": "piece",
-      "about": [
-        "counter"
-      ],
-      "ask": "Is an event that reaches {counter} again later than its horizon counted a second time or dropped?",
-      "why": "Either way a total is wrong by as much as such events are common, and only a decision says in which direction.",
-      "answer": "One of the choices.",
-      "choices": [
-        {
-          "choice": "Dropped",
-          "when": "Fits when a total that is a little short does less harm than one that is too high."
-        },
-        {
-          "choice": "Counted again",
-          "when": "Fits when a total that is a little high does less harm than one that is too short."
-        }
-      ]
-    },
-    {
-      "id": "index-source",
-      "scope": "piece",
-      "about": [
-        "index"
-      ],
-      "ask": "From which store is {index} rebuilt when it is lost or wrong, and how long may a rebuild take?",
-      "why": "If no store holds everything the index was built from, a lost index cannot be rebuilt at all and searches stay wrong or empty for good.",
-      "answer": "The name of a store in the design, and a time."
-    },
-    {
-      "id": "page-size",
-      "scope": "piece",
-      "about": [
-        "query"
-      ],
-      "ask": "What is the largest number of results that one search through {query} may return in a page?",
-      "why": "With no limit the size of an answer grows with the data, until one broad search is enough to exhaust the service.",
-      "answer": "A number of results."
-    },
-    {
-      "id": "edge-lifetime",
-      "scope": "link",
-      "about": [
-        "cdn",
-        "origin"
-      ],
-      "ask": "How does content that changes or is withdrawn at {origin} stop being served by {cdn}: by a new address for each version or by a lifetime, and within what time must withdrawn content be gone?",
-      "why": "Unstated, replaced or withdrawn content goes on being served from the edge for as long as the copies there happen to live.",
-      "answer": "One of the choices, a lifetime in seconds where one is used, and the time within which withdrawn content must be gone.",
-      "choices": [
-        {
-          "choice": "A new address for each version",
-          "when": "Fits content that is replaced as a whole and linked to from pages the system writes."
-        },
-        {
-          "choice": "A lifetime",
-          "when": "Fits content whose address has to stay the same."
-        }
-      ]
-    },
-    {
-      "id": "redirect-change",
-      "scope": "piece",
-      "about": [
-        "responder"
-      ],
-      "ask": "Can a destination answered by {responder} ever change or be withdrawn, and may its answers be kept at the edge, where {responder} never sees the request?",
-      "why": "A wrong answer to either part shows as old destinations still reached after a change, or as requests that were never counted or checked.",
-      "answer": "Yes or no to each part."
-    },
-    {
-      "id": "provider-repeat",
-      "scope": "piece",
-      "about": [
-        "service"
-      ],
-      "ask": "Does the provider behind {service} recognise a repeated request by an identity sent with it, and can it be asked what became of an earlier request?",
-      "why": "If neither is known, a request that timed out can be neither repeated nor checked, and the outcome is something done twice or silently not done.",
-      "answer": "One of the choices.",
-      "choices": [
-        {
-          "choice": "It recognises a repeat",
-          "when": "Then a request whose outcome is unknown is repeated under the same identity."
-        },
-        {
-          "choice": "It can be asked",
-          "when": "Then {service} asks for the outcome before it reports or repeats anything."
-        },
-        {
-          "choice": "Neither",
-          "when": "Then a request that changes something is never retried, and one whose outcome is unknown is handed to a person."
-        }
-      ]
-    },
-    {
-      "id": "withdrawn-sign-in",
-      "scope": "link",
-      "about": [
-        "guard",
-        "identity"
-      ],
-      "ask": "How soon after a sign-in is withdrawn must {guard} stop accepting its token: at once, or only when the token runs out?",
-      "why": "Undecided, a blocked or signed-out user keeps full access for as long as their token lives, which can be hours.",
-      "answer": "One of the choices, and for the second how long a token may live.",
-      "choices": [
-        {
-          "choice": "At once",
-          "when": "Fits when a withdrawn user must lose access immediately; every request then depends on {identity}, or on a list of withdrawn tokens, being reachable."
-        },
-        {
-          "choice": "When the token runs out",
-          "when": "Fits when a short delay does no harm; tokens are then kept short-lived."
-        }
-      ]
-    },
-    {
-      "id": "own-logic-waits",
-      "scope": "piece",
-      "about": [
-        "service"
-      ],
-      "ask": "Which steps of the own logic in {service} wait, time out or act later, and for each: how long, in which store is it kept, and which part's clock decides that the time has come?",
-      "why": "A wait that nobody listed ends up as a timer in one copy's memory, and the first restart shows it as work that never finishes or a deadline that never comes.",
-      "answer": "A list with, for each step, the time and its unit, the store that keeps what is waited for, and the part whose clock decides; or 'none'.",
-      "concerns": [
-        "module"
-      ]
-    },
-    {
-      "id": "task-run",
-      "scope": "piece",
-      "about": [
-        "task"
-      ],
-      "ask": "How much work may one run of {task} take on, what is the most that one group (a tenant, a zone, a key) may have of it, and after how long is a run that has stalled taken over by another copy?",
-      "why": "With no share for each group one busy group fills the run and the others wait a whole interval longer, and with no takeover time a stalled copy holds the run for good.",
-      "answer": "A number of items for one run, what a group is in this design, the largest share one group may take, and a time in seconds."
-    }
-  ],
   "rules": [
     {
       "id": "copies-no-private-state",
       "covers": ["copies"],
       "attachesTo": {
-        "summary": "a tile that answers requests with code of its own",
+        "situation": "copies-no-private-state",
         "kinds": { "tiles": ["@requestTiles"], "modules": [] },
-        "match": [{ "bind": "service", "from": "services", "where": { "kind": { "in": "@requestTiles" } } }],
         "attach": ["service"],
         "anchor": "service"
       },
       "text": "When more than one copy of {service} is running (this design allows {service.settings.maxReplicas|[a number that is not written down yet, so assume several]}) and one caller's requests land on different copies, every copy must answer as a single copy would: nothing a later request depends on may be kept only in one copy's memory or on its own disk.",
       "why": "State held by one copy makes an answer depend on which copy a request happens to reach, and it is gone when that copy stops.",
-      "observe": "Run several copies of {service} behind one address, send one caller's sequence of requests to alternating copies, and compare the answers with the same sequence sent to a single copy: they must be identical.",
-      "questions": ["service-limits"]
+      "observe": "Run several copies of {service} behind one address, send one caller's sequence of requests to alternating copies, and compare the answers with the same sequence sent to a single copy: they must be identical."
     },
     {
       "id": "versions-side-by-side",
@@ -874,80 +76,53 @@
       "id": "old-and-new-message-formats",
       "covers": ["copies", "restart", "message-delivery"],
       "attachesTo": {
-        "summary": "a tile that consumes a queue (a link out of a queue with channelUse consume)",
+        "situation": "old-and-new-message-formats",
         "kinds": { "tiles": ["@codeTiles", "queue"], "modules": [] },
-        "match": [
-          { "bind": "link", "from": "connections", "where": { "channelUse": "consume", "$from.kind": "queue", "$to.kind": { "in": "@codeTiles" } } },
-          { "bind": "queue", "is": "link.$from" },
-          { "bind": "consumer", "is": "link.$to" }
-        ],
         "attach": ["consumer", "queue"],
         "anchor": "consumer"
       },
       "text": "When {consumer} still runs its previous version while a publisher of {queue} already sends a newer message format, or the other way round, {consumer} must still deal with every message: formats change only in ways an older reader can ignore, and a message {consumer} cannot understand is set aside where it can be seen, never dropped and never allowed to block the messages behind it.",
       "why": "Publishers and consumers never change at the same instant, and messages already waiting in the queue were written by the old version.",
-      "observe": "Publish messages in the old and the new format interleaved while old and new copies of {consumer} are running, and check that every message is either handled or visibly set aside and that none holds up the ones behind it.",
-      "questions": ["failing-message"]
+      "observe": "Publish messages in the old and the new format interleaved while old and new copies of {consumer} are running, and check that every message is either handled or visibly set aside and that none holds up the ones behind it."
     },
     {
       "id": "rate-limit-one-shared-count",
       "covers": ["copies", "same-key", "overload"],
       "attachesTo": {
-        "summary": "a rate-limiter module, with the cache in its store slot when one is linked",
+        "situation": "rate-limit-one-shared-count",
         "kinds": { "tiles": ["cache"], "modules": ["rate-limiter"] },
-        "match": [
-          { "bind": "limiter", "from": "modules", "where": { "kind": "rate-limiter" } },
-          { "bind": "service", "is": "limiter.$host" },
-          { "bind": "storeLink", "from": "moduleLinks", "optional": true, "where": { "from": { "ref": "limiter.id" }, "$slot": "store" } },
-          { "bind": "cache", "is": "storeLink.$target", "optional": true }
-        ],
         "attach": ["limiter", "cache"],
         "anchor": "limiter"
       },
       "text": "Because every copy of {service} must count a caller's requests against one shared limit kept in {cache|[a shared store that is not linked yet]}, {limiter} checks and counts each request there in a single atomic step: all copies together admit no more than the limit ({limiter.settings.limit|[not written down yet]} per key in {limiter.settings.windowSeconds[ s]|[a window that is not written down yet]}), not that many per copy, and a refused request is told when it may try again.",
       "why": "A check and a count made as two steps, or kept per copy, let simultaneous requests all pass the check before any of them is counted.",
-      "observe": "With several copies of {service} running, send twice the limit of requests for one key at the same instant, spread across the copies: the number admitted equals the limit and every refusal says how long to wait.",
-      "questions": ["limit-and-key"]
+      "observe": "With several copies of {service} running, send twice the limit of requests for one key at the same instant, spread across the copies: the number admitted equals the limit and every refusal says how long to wait."
     },
     {
       "id": "rate-limit-store-away",
       "covers": ["restart", "overload"],
       "attachesTo": {
-        "summary": "a rate-limiter module linked to a cache through its store slot",
+        "situation": "rate-limit-store-away",
         "kinds": { "tiles": ["cache"], "modules": ["rate-limiter"] },
-        "match": [
-          { "bind": "storeLink", "from": "moduleLinks", "where": { "$module.kind": "rate-limiter", "$slot": "store" } },
-          { "bind": "limiter", "is": "storeLink.$module" },
-          { "bind": "cache", "is": "storeLink.$target" },
-          { "bind": "service", "is": "storeLink.$host" }
-        ],
         "attach": ["limiter", "cache"],
         "anchor": "limiter"
       },
       "text": "When {cache} cannot be reached or has lost its counts, {limiter} cannot know how many requests a key has made: whether it then lets requests through or refuses them must be chosen and written down, must be the same on every copy of {service}, and must never leave a request hanging.",
       "why": "An undecided failure mode turns a cache outage either into an outage of the whole service or into an unnoticed loss of protection.",
-      "observe": "Stop {cache} and send requests to {service}: every request is answered promptly, and all are admitted or all are refused, as the written choice says.",
-      "questions": ["limiter-store-away"]
+      "observe": "Stop {cache} and send requests to {service}: every request is answered promptly, and all are admitted or all are refused, as the written choice says."
     },
     {
       "id": "timer-one-copy-per-run",
       "covers": ["copies", "timers"],
       "attachesTo": {
-        "summary": "a scheduled-task module, with the database in its state slot when one is linked",
+        "situation": "timer-one-copy-per-run",
         "kinds": { "tiles": ["database"], "modules": ["scheduled-task"] },
-        "match": [
-          { "bind": "task", "from": "modules", "where": { "kind": "scheduled-task" } },
-          { "bind": "service", "is": "task.$host" },
-          { "bind": "stateLink", "from": "moduleLinks", "optional": true, "where": { "from": { "ref": "task.id" }, "$slot": "state" } },
-          { "bind": "database", "is": "stateLink.$target", "optional": true }
-        ],
         "attach": ["task", "database"],
         "anchor": "task"
       },
       "text": "When several copies of {service} are running as {task} falls due (every {task.settings.intervalSeconds} s), exactly one of them runs it, and a copy that stalls and wakes up after another has taken the run over must not be able to record its result: what is due is judged by one clock, that of {database|[the shared store the task must be linked to]}, and a run's completion is accepted only from the copy that holds that run.",
       "why": "Without a single holder for each run every copy does the job, and a slow copy overwrites the work of the one that replaced it.",
-      "observe": "Run several copies of {service} over several intervals and count the visible effects of {task}, which must be one per interval, then pause the copy that holds a run until another takes it over, resume it, and check that the effect still appears once.",
-      "questions": ["task-run"]
+      "observe": "Run several copies of {service} over several intervals and count the visible effects of {task}, which must be one per interval, then pause the copy that holds a run until another takes it over, resume it, and check that the effect still appears once."
     },
     {
       "id": "timer-missed-runs-fold",
@@ -1004,38 +179,27 @@
       "id": "id-counter-outlives-cache",
       "covers": ["restart"],
       "attachesTo": {
-        "summary": "an id-generator module whose strategy is a counter kept in a cache, linked to that cache through its store slot",
+        "situation": "id-counter-outlives-cache",
         "kinds": { "tiles": ["cache"], "modules": ["id-generator"] },
-        "match": [
-          { "bind": "storeLink", "from": "moduleLinks", "where": { "$module.kind": "id-generator", "$module.settings.strategy": "redis-counter", "$target.kind": "cache" } },
-          { "bind": "generator", "is": "storeLink.$module" },
-          { "bind": "cache", "is": "storeLink.$target" }
-        ],
         "attach": ["generator", "cache"],
         "anchor": "generator"
       },
       "text": "When {cache} restarts, fails over or drops data, a counter kept only there can start again from an old value: after any such loss {generator} must issue nothing until the counter is known to stand above every identifier ever issued.",
       "why": "A cache is allowed to lose data and a counter is not, so a counter that lives only in a cache repeats itself after the first loss.",
-      "observe": "Issue some identifiers, wipe {cache}, then ask for more: either no new identifier equals an old one, or issuing is refused until the counter has been restored.",
-      "questions": ["counter-restore"]
+      "observe": "Issue some identifiers, wipe {cache}, then ask for more: either no new identifier equals an old one, or issuing is refused until the counter has been restored."
     },
     {
       "id": "id-node-number-and-clock",
       "covers": ["copies", "timers"],
       "attachesTo": {
-        "summary": "an id-generator module whose strategy builds identifiers from the time and a node number",
+        "situation": "id-node-number-and-clock",
         "kinds": { "tiles": [], "modules": ["id-generator"] },
-        "match": [
-          { "bind": "generator", "from": "modules", "where": { "kind": "id-generator", "settings.strategy": "snowflake" } },
-          { "bind": "service", "is": "generator.$host" }
-        ],
         "attach": ["generator"],
         "anchor": "generator"
       },
       "text": "When two copies of {service} generate identifiers in the same instant, or a copy's clock steps backwards, {generator} must still never repeat one: every running copy holds a node number that no other running copy holds, and a copy whose clock has gone back waits or refuses until it has passed the last time it used.",
       "why": "Two copies with the same node number, or one copy living the same moment twice, produce identical identifiers with nothing to detect it.",
-      "observe": "Start many copies of {service} at once and check that their node numbers differ, then set one copy's clock back and ask it for identifiers: it issues none until its clock has passed the last time it used.",
-      "questions": ["node-numbers"]
+      "observe": "Start many copies of {service} at once and check that their node numbers differ, then set one copy's clock back and ask it for identifiers: it issues none until its clock has passed the last time it used."
     },
     {
       "id": "session-ends-on-every-copy",
@@ -1079,16 +243,14 @@
       "id": "stop-finishes-requests",
       "covers": ["restart"],
       "attachesTo": {
-        "summary": "a tile that answers requests with code of its own",
+        "situation": "stop-finishes-requests",
         "kinds": { "tiles": ["@requestTiles"], "modules": [] },
-        "match": [{ "bind": "service", "from": "services", "where": { "kind": { "in": "@requestTiles" } } }],
         "attach": ["service"],
         "anchor": "service"
       },
       "text": "When a copy of {service} is told to stop while it is handling requests, it takes no new ones, finishes those in hand or fails them with an answer the caller can safely retry, and exits within a time limit that is chosen and written down.",
       "why": "A copy that simply exits cuts requests off halfway and leaves callers unsure whether their change happened.",
-      "observe": "Send a steady stream of requests to several copies of {service}, stop one copy, and check that no caller sees a dropped connection: every request gets a complete answer or an explicit refusal it can retry.",
-      "questions": ["stop-time"]
+      "observe": "Send a steady stream of requests to several copies of {service}, stop one copy, and check that no caller sees a dropped connection: every request gets a complete answer or an explicit refusal it can retry."
     },
     {
       "id": "acknowledge-after-effect",
@@ -1130,21 +292,14 @@
       "id": "held-messages-not-lost",
       "covers": ["restart", "change-plus-message"],
       "attachesTo": {
-        "summary": "an event-publisher module set to send in batches (batchSize or lingerMs set), linked to a queue through its channel slot",
+        "situation": "held-messages-not-lost",
         "kinds": { "tiles": ["queue"], "modules": ["event-publisher"] },
-        "match": [
-          { "bind": "channel", "from": "moduleLinks", "where": { "$module.kind": "event-publisher", "$slot": "channel", "$or": [{ "$module.settings.batchSize": { "exists": true } }, { "$module.settings.lingerMs": { "exists": true } }] } },
-          { "bind": "publisher", "is": "channel.$module" },
-          { "bind": "queue", "is": "channel.$target" },
-          { "bind": "service", "is": "channel.$host" }
-        ],
         "attach": ["publisher", "queue"],
         "anchor": "publisher"
       },
       "text": "When {service} stops while {publisher} is still holding messages back to send together (batches of {publisher.settings.batchSize|[a size that is not written down]}, waiting up to {publisher.settings.lingerMs[ ms]|[a time that is not written down]}), none of them may be lost: a message counts as sent only once {queue} has accepted it, and whatever is still held is sent before exit or can be recovered after the restart.",
       "why": "Messages waiting in memory for a fuller batch disappear with the process after their callers were told all was well.",
-      "observe": "Trigger messages and stop {service} at once, inside the waiting time: after the restart every one of those messages reaches {queue}.",
-      "questions": ["batch-hold"]
+      "observe": "Trigger messages and stop {service} at once, inside the waiting time: after the restart every one of those messages reaches {queue}."
     },
     {
       "id": "upload-resumes",
@@ -1169,56 +324,40 @@
       "id": "unfinished-upload-removed",
       "covers": ["timers"],
       "attachesTo": {
-        "summary": "a multipart-uploads module linked to object storage through its objects slot",
+        "situation": "unfinished-upload-removed",
         "kinds": { "tiles": ["object-store"], "modules": ["multipart-uploads"] },
-        "match": [
-          { "bind": "objects", "from": "moduleLinks", "where": { "$module.kind": "multipart-uploads", "$slot": "objects" } },
-          { "bind": "uploads", "is": "objects.$module" },
-          { "bind": "store", "is": "objects.$target" }
-        ],
         "attach": ["uploads", "store"],
         "anchor": "uploads"
       },
       "text": "When an upload through {uploads} is started and never finished, its parts must not stay in {store} for ever: unfinished uploads are given up after a time that is chosen and written down, their parts are removed, and an upload that was given up can no longer be completed.",
       "why": "The parts of unfinished uploads are invisible to users and yet take up storage without end.",
-      "observe": "Start an upload, send some parts and stop: after the written time the parts are gone from {store} and an attempt to complete that upload is refused.",
-      "questions": [{ "id": "upload-terms", "as": { "service": "objects.$host" } }]
+      "observe": "Start an upload, send some parts and stop: after the written time the parts are gone from {store} and an attempt to complete that upload is refused."
     },
     {
       "id": "signed-address-expires",
       "covers": ["timers"],
       "attachesTo": {
-        "summary": "an uploads tile whose transfer setting is signed-url",
+        "situation": "signed-address-expires",
         "kinds": { "tiles": ["uploads"], "modules": [] },
-        "match": [{ "bind": "service", "from": "services", "where": { "kind": "uploads", "settings.transfer": "signed-url" } }],
         "attach": ["service"],
         "anchor": "service"
       },
       "text": "When a signed address that {service} gave a client runs out while the client is still sending parts (its lifetime is chosen and written down), the client can get a fresh one from {service} and carry on where it stopped: a signed address works only for the single part it was issued for and never after its expiry.",
       "why": "Addresses that never expire or that open more than one part are bearer keys to the storage, and addresses that expire with no way of renewing them kill long uploads.",
-      "observe": "Start an upload, wait past the written lifetime and send a part with the old address, which must be refused, then ask {service} for a new address and finish the upload, which must succeed, and try one part's address on another part, which must be refused.",
-      "questions": ["upload-terms"]
+      "observe": "Start an upload, wait past the written lifetime and send a part with the old address, which must be refused, then ask {service} for a new address and finish the upload, which must succeed, and try one part's address on another part, which must be refused."
     },
     {
       "id": "object-and-record-agree",
       "covers": ["restart", "change-plus-message"],
       "attachesTo": {
-        "summary": "a tile that writes both object storage and a database (two links with access write out of one tile)",
+        "situation": "object-and-record-agree",
         "kinds": { "tiles": ["@codeTiles", "object-store", "database"], "modules": [] },
-        "match": [
-          { "bind": "objectLink", "from": "connections", "where": { "access": "write", "$to.kind": "object-store", "$from.kind": { "in": "@codeTiles" } } },
-          { "bind": "recordLink", "from": "connections", "where": { "from.id": { "ref": "objectLink.from.id" }, "access": "write", "$to.kind": "database" } },
-          { "bind": "service", "is": "objectLink.$from" },
-          { "bind": "store", "is": "objectLink.$to" },
-          { "bind": "database", "is": "recordLink.$to" }
-        ],
         "attach": ["service", "store", "database"],
         "anchor": "service"
       },
       "text": "Because {service} must keep {database} and {store} in agreement without a transaction that spans both, an object is stored under its final name before the record that makes it visible is committed, and a recurring check finds and repairs what a stop in between leaves behind: an object with no record is removed or adopted, and a record is never shown as available while its object is missing.",
       "why": "A stop between the two writes otherwise leaves records that point at nothing, or objects that nobody knows about.",
-      "observe": "Kill {service} between storing an object and recording it, and again the other way round, then check that nothing listed as available fails to open and that the orphan is gone or adopted once the repair check has run.",
-      "questions": ["orphan-objects"]
+      "observe": "Kill {service} between storing an object and recording it, and again the other way round, then check that nothing listed as available fails to open and that the orphan is gone or adopted once the repair check has run."
     },
     {
       "id": "output-whole-and-repeatable",
@@ -1244,43 +383,27 @@
       "id": "outside-call-bounded",
       "covers": ["outside-party", "timers", "overload"],
       "attachesTo": {
-        "summary": "a tile with code of its own that calls an external (a link into an external), with the external-call module traced through that link, if any",
+        "situation": "outside-call-bounded",
         "kinds": { "tiles": ["@codeTiles", "external-api", "external-system"], "modules": ["external-call"] },
-        "match": [
-          { "bind": "link", "from": "connections", "where": { "$from.kind": { "in": "@codeTiles" }, "$to.$type": "external" } },
-          { "bind": "service", "is": "link.$from" },
-          { "bind": "external", "is": "link.$to" },
-          { "bind": "callLink", "from": "moduleLinks", "optional": true, "where": { "to.via": { "ref": "link.id" }, "$module.kind": "external-call" } },
-          { "bind": "call", "is": "callLink.$module", "optional": true }
-        ],
         "attach": ["service", "external", "call"],
         "anchor": "service"
       },
       "text": "When {external} does not answer {service} within {link.timeoutMs[ ms]|[a time limit that must be chosen and written down]}, {service} stops waiting, releases whatever the call was holding and gives its own caller a defined answer, while requests that do not need {external} go on being served as before.",
       "why": "Without a time limit, calls waiting on a slow outside party pile up until the service can no longer answer anything at all.",
-      "observe": "Make {external} accept connections and never answer: requests to {service} that need it get a defined failure within the time limit, and requests that do not need it are answered as fast as before.",
-      "questions": ["outside-call"]
+      "observe": "Make {external} accept connections and never answer: requests to {service} that need it get a defined failure within the time limit, and requests that do not need it are answered as fast as before."
     },
     {
       "id": "outside-outcome-unknown",
       "covers": ["outside-party", "repeat-request"],
       "attachesTo": {
-        "summary": "a tile with code of its own that calls an external (a link into an external), with the external-call module traced through that link, if any",
+        "situation": "outside-outcome-unknown",
         "kinds": { "tiles": ["@codeTiles", "external-api", "external-system"], "modules": ["external-call"] },
-        "match": [
-          { "bind": "link", "from": "connections", "where": { "$from.kind": { "in": "@codeTiles" }, "$to.$type": "external" } },
-          { "bind": "service", "is": "link.$from" },
-          { "bind": "external", "is": "link.$to" },
-          { "bind": "callLink", "from": "moduleLinks", "optional": true, "where": { "to.via": { "ref": "link.id" }, "$module.kind": "external-call" } },
-          { "bind": "call", "is": "callLink.$module", "optional": true }
-        ],
         "attach": ["service", "external", "call"],
         "anchor": "service"
       },
       "text": "When a call from {service} that changes something at {external} times out or loses its connection, the outcome is unknown, not failed: {service} records the attempt as unresolved and settles it, by asking {external} or by repeating the call under the same request identity, before it reports a failure or starts a fresh attempt.",
       "why": "Treating a timeout as a failure repeats changes that the outside party had in fact already made.",
-      "observe": "Have {external} carry out a change and drop its reply: afterwards the change exists exactly once at {external}, and {service} reports it as done, not as failed.",
-      "questions": ["outside-repeat"]
+      "observe": "Have {external} carry out a change and drop its reply: afterwards the change exists exactly once at {external}, and {service} reports it as done, not as failed."
     },
     {
       "id": "retry-same-identity",
@@ -1304,90 +427,53 @@
       "id": "retries-multiply",
       "covers": ["overload"],
       "attachesTo": {
-        "summary": "two links in a row that both retry (A to B and B to C, each with retry mode fixed)",
+        "situation": "retries-multiply",
         "kinds": { "tiles": ["@callEnds"], "modules": [] },
-        "match": [
-          { "bind": "outer", "from": "connections", "where": { "retry.mode": "fixed", "$from": { "exists": true } } },
-          { "bind": "inner", "from": "connections", "where": { "from.id": { "ref": "outer.to.id" }, "retry.mode": "fixed", "$to": { "exists": true } } },
-          { "bind": "first", "is": "outer.$from" },
-          { "bind": "middle", "is": "outer.$to" },
-          { "bind": "last", "is": "inner.$to" }
-        ],
         "attach": ["middle", "first", "last"],
         "anchor": "middle"
       },
       "text": "Because {first} and {middle} must share one allowance of retries for a failure of {last} (further attempts allowed from {first} to {middle}: {outer.retry.attempts}, and from {middle} to {last}: {inner.retry.attempts}, and the two multiply), only one of them retries a given failure and the other passes it up at once.",
       "why": "Retries at every layer multiply, so a brief fault deep in a chain becomes a flood that keeps it down.",
-      "observe": "Make {last} fail every call, send one request to {first} and count the calls that arrive at {last}: there must be no more than one layer's worth of attempts.",
-      "questions": ["retry-layer"]
+      "observe": "Make {last} fail every call, send one request to {first} and count the calls that arrive at {last}: there must be no more than one layer's worth of attempts."
     },
     {
       "id": "deadline-fits",
       "covers": ["timers"],
       "attachesTo": {
-        "summary": "a request-and-response link from a tile that answers requests to another tile or an external, with the external-call module traced through it, if any",
+        "situation": "deadline-fits",
         "kinds": { "tiles": ["@requestTiles", "@callees", "external-api", "external-system"], "modules": ["external-call"] },
-        "match": [
-          {
-            "bind": "link",
-            "from": "connections",
-            "where": {
-              "interaction": "Request / response",
-              "protocol": { "in": ["HTTP", "HTTPS", "gRPC"] },
-              "$from.kind": { "in": "@requestTiles" },
-              "$or": [{ "$to.kind": { "in": "@callees" } }, { "$to.$type": "external" }]
-            }
-          },
-          { "bind": "caller", "is": "link.$from" },
-          { "bind": "callee", "is": "link.$to" },
-          { "bind": "callLink", "from": "moduleLinks", "optional": true, "where": { "to.via": { "ref": "link.id" }, "$module.kind": "external-call" } },
-          { "bind": "call", "is": "callLink.$module", "optional": true }
-        ],
         "attach": ["caller", "callee", "call"],
         "anchor": "caller"
       },
       "text": "When {caller} calls {callee} while answering a request of its own, the call and all its retries together must fit inside the time {caller} itself is allowed ({caller.settings.requestTimeoutMs[ ms]|[a request time limit that must be chosen and written down]}): {caller} gives up rather than start an attempt that cannot finish in the time that is left.",
       "why": "Work that carries on after the original caller has stopped waiting is pure load, and its result is thrown away.",
-      "observe": "Slow {callee} down until the time limit of {caller} has passed: {caller} answers its own caller with a timeout at that limit, and no further call for that request reaches {callee} afterwards.",
-      "questions": [{ "id": "service-limits", "as": { "service": "caller" } }]
+      "observe": "Slow {callee} down until the time limit of {caller} has passed: {caller} answers its own caller with a timeout at that limit, and no further call for that request reaches {callee} afterwards."
     },
     {
       "id": "gateway-waits-longer-than-service",
       "covers": ["timers"],
       "attachesTo": {
-        "summary": "a gateway in front of a tile that answers requests (a link from a gateway into that tile)",
+        "situation": "gateway-waits-longer-than-service",
         "kinds": { "tiles": ["gateway", "@requestTiles"], "modules": [] },
-        "match": [
-          { "bind": "link", "from": "connections", "where": { "$from.kind": "gateway", "$to.kind": { "in": "@requestTiles" } } },
-          { "bind": "gateway", "is": "link.$from" },
-          { "bind": "service", "is": "link.$to" }
-        ],
         "attach": ["gateway", "service"],
         "anchor": "gateway"
       },
       "text": "Because {gateway} must agree with {service} on how long a request may take, the time {gateway} waits for {service} ({gateway.settings.requestTimeoutMs[ ms]|[not written down yet]}) is longer than the time limit of {service} itself ({service.settings.requestTimeoutMs[ ms]|[not written down yet]}): a slow request ends with the answer of {service}, never with {gateway} cutting it off while {service} is still working.",
       "why": "A front door that gives up first hides the service's own answer from the caller and leaves the service working on a request nobody is waiting for.",
-      "observe": "Slow a request inside {service} until its own time limit passes: the caller, going through {gateway}, receives the timeout answer of {service} and not an error made up by {gateway}.",
-      "questions": ["gateway-wait-and-resend", "service-limits"]
+      "observe": "Slow a request inside {service} until its own time limit passes: the caller, going through {gateway}, receives the timeout answer of {service} and not an error made up by {gateway}."
     },
     {
       "id": "gateway-resends-only-safe-requests",
       "covers": ["repeat-request"],
       "attachesTo": {
-        "summary": "a gateway in front of a tile that answers requests (a link from a gateway into that tile)",
+        "situation": "gateway-resends-only-safe-requests",
         "kinds": { "tiles": ["gateway", "@requestTiles"], "modules": [] },
-        "match": [
-          { "bind": "link", "from": "connections", "where": { "$from.kind": "gateway", "$to.kind": { "in": "@requestTiles" } } },
-          { "bind": "gateway", "is": "link.$from" },
-          { "bind": "service", "is": "link.$to" }
-        ],
         "attach": ["gateway", "service"],
         "anchor": "gateway"
       },
       "text": "When {gateway} sends a request to {service} again after a failure or a timeout in between, the first attempt may already have been carried out: {gateway} repeats only requests that change nothing or that carry a request identity {service} recognises, and never a change without one.",
       "why": "A front door that retries by itself turns one request from the user into two at the service, and the user never knows.",
-      "observe": "Have {service} carry out a change and cut the connection before its answer reaches {gateway}: the change exists once, whatever {gateway} did next.",
-      "questions": ["gateway-wait-and-resend"]
+      "observe": "Have {service} carry out a change and cut the connection before its answer reaches {gateway}: the change exists once, whatever {gateway} did next."
     },
     {
       "id": "gateway-stops-sending-first",
@@ -1411,63 +497,40 @@
       "id": "breaker-stops-calling",
       "covers": ["outside-party", "overload"],
       "attachesTo": {
-        "summary": "an external-call module with its circuit breaker enabled, linked to a tile or external through its target slot",
+        "situation": "breaker-stops-calling",
         "kinds": { "tiles": ["@callees", "identity", "external-api"], "modules": ["external-call"] },
-        "match": [
-          { "bind": "targetLink", "from": "moduleLinks", "where": { "$module.kind": "external-call", "$module.settings.circuitBreaker": "enabled", "$slot": "target" } },
-          { "bind": "call", "is": "targetLink.$module" },
-          { "bind": "target", "is": "targetLink.$target" },
-          { "bind": "service", "is": "targetLink.$host" }
-        ],
         "attach": ["call", "target"],
         "anchor": "call"
       },
       "text": "When {target} fails call after call, {call} stops calling it for a pause that is chosen and written down, answers at once in the meantime, and lets a single trial call through before it resumes in full.",
       "why": "Hammering a party that is down delays its recovery and makes every caller wait for a failure that is already certain.",
-      "observe": "Keep {target} failing and count the calls that reach it from {service}, which must stop after the first failures, then restore {target} and check that after the pause one call arrives, succeeds, and normal traffic resumes.",
-      "questions": ["breaker-numbers"]
+      "observe": "Keep {target} failing and count the calls that reach it from {service}, which must stop after the first failures, then restore {target} and check that after the pause one call arrives, succeeds, and normal traffic resumes."
     },
     {
       "id": "inbound-call-verified",
       "covers": ["outside-party", "message-delivery"],
       "attachesTo": {
-        "summary": "an external that calls a tile with code of its own (a link out of an external), where that tile holds no webhook-receiver module",
+        "situation": "inbound-call-verified",
         "kinds": { "tiles": ["@codeTiles", "external-api", "external-system"], "modules": [] },
-        "match": [
-          { "bind": "link", "from": "connections", "where": { "$from.$type": "external", "$to.kind": { "in": "@codeTiles" } } },
-          { "bind": "external", "is": "link.$from" },
-          { "bind": "service", "is": "link.$to" },
-          { "none": [{ "bind": "receiver", "from": "modules", "where": { "kind": "webhook-receiver", "$host.id": { "ref": "service.id" } } }] }
-        ],
         "attach": ["service", "external"],
         "anchor": "service"
       },
       "text": "When {external} calls {service}, {service} first verifies that the call really comes from {external}, and then treats it as something that may arrive twice, late or out of order: it acts once per event identity and ignores an event older than what it has already applied.",
       "why": "An address that outside parties can call can be called by anyone else too, and outside senders repeat and reorder their calls.",
-      "observe": "Send {service} a forged call, which must be rejected with nothing changed, then one genuine call twice, which must be applied once, then two genuine calls in reverse order, of which the newer must win.",
-      "questions": ["inbound-proof"]
+      "observe": "Send {service} a forged call, which must be rejected with nothing changed, then one genuine call twice, which must be applied once, then two genuine calls in reverse order, of which the newer must win."
     },
     {
       "id": "webhook-stored-before-reply",
       "covers": ["outside-party", "restart"],
       "attachesTo": {
-        "summary": "a webhook-receiver module, with the database in its state slot and the external that calls its service, when they are drawn",
+        "situation": "webhook-stored-before-reply",
         "kinds": { "tiles": ["database", "external-api", "external-system"], "modules": ["webhook-receiver"] },
-        "match": [
-          { "bind": "receiver", "from": "modules", "where": { "kind": "webhook-receiver" } },
-          { "bind": "service", "is": "receiver.$host" },
-          { "bind": "stateLink", "from": "moduleLinks", "optional": true, "where": { "from": { "ref": "receiver.id" }, "$slot": "state" } },
-          { "bind": "database", "is": "stateLink.$target", "optional": true },
-          { "bind": "inbound", "from": "connections", "optional": true, "where": { "to.id": { "ref": "service.id" }, "$from.$type": "external" } },
-          { "bind": "sender", "is": "inbound.$from", "optional": true }
-        ],
         "attach": ["receiver", "database", "sender"],
         "anchor": "receiver"
       },
       "text": "When {receiver} takes in a message from {sender|[its sender]}, it stores the message safely in {database|[the store it must be linked to]} before it answers success, and answers with a failure when it cannot, so that the sender tries again; the work the message calls for is done afterwards, from the stored copy.",
       "why": "Answering success before the message is safe loses it for good if the service then stops, because the sender will not send it again.",
-      "observe": "Make the store behind {receiver} unavailable and send a correctly signed message, which must be answered with a failure, then restore the store and send it again: the answer is success and the effect of the message appears once.",
-      "questions": [{ "id": "inbound-proof", "as": { "external": "sender" } }]
+      "observe": "Make the store behind {receiver} unavailable and send a correctly signed message, which must be answered with a failure, then restore the store and send it again: the answer is success and the effect of the message appears once."
     },
     {
       "id": "webhook-rejects-bad",
@@ -1564,16 +627,14 @@
       "id": "provider-outcome-unknown",
       "covers": ["outside-party", "repeat-request"],
       "attachesTo": {
-        "summary": "a billing or notification tile, whose provider is an outside party that is not drawn as a tile",
+        "situation": "provider-outcome-unknown",
         "kinds": { "tiles": ["billing", "notification"], "modules": [] },
-        "match": [{ "bind": "service", "from": "services", "where": { "kind": { "in": ["billing", "notification"] } } }],
         "attach": ["service"],
         "anchor": "service"
       },
       "text": "When a request from {service} to the provider behind it times out or loses its connection, the outcome is unknown, not failed: {service} records the attempt as unresolved and settles it, by asking the provider or by repeating the request under the same request identity, before it reports a failure or tries afresh.",
       "why": "Treating a timeout as a failure repeats at the provider what had in fact already been done.",
-      "observe": "Have the provider behind {service} carry out a request and drop its reply: afterwards the effect exists exactly once at the provider, and {service} reports it as done, not as failed.",
-      "questions": ["provider-repeat"]
+      "observe": "Have the provider behind {service} carry out a request and drop its reply: afterwards the effect exists exactly once at the provider, and {service} reports it as done, not as failed."
     },
     {
       "id": "message-applied-once",
@@ -1599,61 +660,40 @@
       "id": "handled-memory-outlasts-redelivery",
       "covers": ["message-delivery", "timers"],
       "attachesTo": {
-        "summary": "an event-consumer module linked to a queue through its channel slot",
+        "situation": "handled-memory-outlasts-redelivery",
         "kinds": { "tiles": ["queue"], "modules": ["event-consumer"] },
-        "match": [
-          { "bind": "channel", "from": "moduleLinks", "where": { "$module.kind": "event-consumer", "$slot": "channel" } },
-          { "bind": "handler", "is": "channel.$module" },
-          { "bind": "queue", "is": "channel.$target" }
-        ],
         "attach": ["handler", "queue"],
         "anchor": "handler"
       },
       "text": "When a message comes round again after {handler} has forgotten that it handled it, the message is applied a second time: {handler} must remember handled messages (for {handler.settings.receiptDays[ days]|[a period that must be chosen and written down]}) at least as long as {queue} can still deliver one again (it keeps messages for {queue.settings.retentionSeconds[ s]|[a time that is not written down yet]}, and a replay may come as late as {handler.settings.replayDays[ days]|[a delay that is not written down yet]} after the first delivery).",
       "why": "Deduplication that forgets sooner than the queue does protects against quick repeats only, not against a replay after an outage.",
-      "observe": "Let {handler} handle a message, wait or move the clock to just short of the longest delay at which {queue} can deliver it again, and deliver it again: it must not be applied a second time.",
-      "questions": [{ "id": "message-age", "as": { "consumer": "channel.$host" } }]
+      "observe": "Let {handler} handle a message, wait or move the clock to just short of the longest delay at which {queue} can deliver it again, and deliver it again: it must not be applied a second time."
     },
     {
       "id": "older-message-does-not-win",
       "covers": ["message-delivery"],
       "attachesTo": {
-        "summary": "a tile that consumes a queue (a link out of a queue with channelUse consume)",
+        "situation": "older-message-does-not-win",
         "kinds": { "tiles": ["@codeTiles", "queue"], "modules": [] },
-        "match": [
-          { "bind": "link", "from": "connections", "where": { "channelUse": "consume", "$from.kind": "queue", "$to.kind": { "in": "@codeTiles" } } },
-          { "bind": "queue", "is": "link.$from" },
-          { "bind": "consumer", "is": "link.$to" }
-        ],
         "attach": ["consumer", "queue"],
         "anchor": "consumer"
       },
       "text": "When a message about some subject reaches {consumer} after a newer message about the same subject (held up by a retry, a backlog, another partition of {queue}, or one of several handlers working at once), it must not undo the newer state or bring back something since removed: each message carries its subject's version, and {consumer} ignores one that is not newer than what it has already applied.",
       "why": "Order is not kept across retries, partitions and parallel handlers, so the last message to arrive is not always the latest.",
-      "observe": "Publish a first and then a second change, or a removal, for one subject and deliver them to {consumer} in reverse order: the end state reflects the second.",
-      "questions": ["message-order"]
+      "observe": "Publish a first and then a second change, or a removal, for one subject and deliver them to {consumer} in reverse order: the end state reflects the second."
     },
     {
       "id": "failing-message-set-aside",
       "covers": ["message-delivery", "overload"],
       "attachesTo": {
-        "summary": "a tile that consumes a queue, with the event-consumer module traced through that link and its dead-letter queue, where they are drawn",
+        "situation": "failing-message-set-aside",
         "kinds": { "tiles": ["@codeTiles", "queue"], "modules": ["event-consumer"] },
-        "match": [
-          { "bind": "link", "from": "connections", "where": { "channelUse": "consume", "$from.kind": "queue", "$to.kind": { "in": "@codeTiles" } } },
-          { "bind": "queue", "is": "link.$from" },
-          { "bind": "consumer", "is": "link.$to" },
-          { "bind": "handlerLink", "from": "moduleLinks", "optional": true, "where": { "to.via": { "ref": "link.id" }, "$module.kind": "event-consumer" } },
-          { "bind": "handler", "is": "handlerLink.$module", "optional": true },
-          { "bind": "deadLetter", "from": "resources", "optional": true, "where": { "kind": "queue", "id": { "ref": "handler.settings.deadLetterQueue" } } }
-        ],
         "attach": ["consumer", "queue", "handler", "deadLetter"],
         "anchor": "consumer"
       },
       "text": "When a message from {queue} fails every time {consumer} tries it, {consumer} stops after {handler.settings.retryLimit[ retries]|[a number of attempts that must be chosen and written down]}, moves the message together with the reason to {deadLetter|[a place for set-aside messages that must be chosen and written down]}, and carries on with the messages behind it; a set-aside message can be looked at and sent round again once the cause is fixed.",
       "why": "One message that can never succeed otherwise blocks everything behind it, or is retried for ever, or is silently dropped.",
-      "observe": "Publish to {queue} a message that cannot be processed, followed by a valid one: the valid one is handled, and the bad one turns up in the set-aside place once the stated attempts are used up.",
-      "questions": ["failing-message"]
+      "observe": "Publish to {queue} a message that cannot be processed, followed by a valid one: the valid one is handled, and the bad one turns up in the set-aside place once the stated attempts are used up."
     },
     {
       "id": "subscribers-independent",
@@ -1679,19 +719,14 @@
       "id": "count-once",
       "covers": ["message-delivery", "timers"],
       "attachesTo": {
-        "summary": "an event-counter module",
+        "situation": "count-once",
         "kinds": { "tiles": [], "modules": ["event-counter"] },
-        "match": [
-          { "bind": "counter", "from": "modules", "where": { "kind": "event-counter" } },
-          { "bind": "service", "is": "counter.$host" }
-        ],
         "attach": ["counter"],
         "anchor": "counter"
       },
       "text": "When an event reaches {counter} a second time within {counter.settings.deliveryHorizonSeconds} s of the first, the total rises by one, not two; what is done with an event that comes back later than that must be chosen and written down.",
       "why": "Events delivered again inflate totals, and an inflated total cannot be put right afterwards.",
-      "observe": "Deliver the same event to {service} twice and read the total: it has risen by one.",
-      "questions": ["late-event"]
+      "observe": "Deliver the same event to {service} twice and read the total: it has risen by one."
     },
     {
       "id": "count-every-one",
@@ -1731,44 +766,27 @@
       "id": "index-can-be-rebuilt",
       "covers": ["restart", "read-vs-write"],
       "attachesTo": {
-        "summary": "a tile that writes a search index (a link into a search index with access write), with the index-writer module traced through that link, if any",
+        "situation": "index-can-be-rebuilt",
         "kinds": { "tiles": ["@codeTiles", "search"], "modules": ["index-writer"] },
-        "match": [
-          { "bind": "link", "from": "connections", "where": { "access": "write", "$to.kind": "search", "$from.kind": { "in": "@codeTiles" } } },
-          { "bind": "writer", "is": "link.$from" },
-          { "bind": "index", "is": "link.$to" },
-          { "bind": "moduleLink", "from": "moduleLinks", "optional": true, "where": { "to.via": { "ref": "link.id" }, "$module.kind": "index-writer" } },
-          { "bind": "module", "is": "moduleLink.$module", "optional": true }
-        ],
         "attach": ["writer", "index", "module"],
         "anchor": "writer"
       },
       "text": "When {index} is lost, damaged or found to disagree with the data it was built from, {writer} can rebuild it completely from that data, and searches go on being answered from the old copy until the new one is ready.",
       "why": "A search index is a copy, and if it cannot be rebuilt every change that was missed or mishandled stays wrong for ever.",
-      "observe": "Rebuild {index} from nothing while searches keep arriving, and compare the answers to a fixed set of searches before and after: they match, and searches were answered throughout.",
-      "questions": ["index-source"]
+      "observe": "Rebuild {index} from nothing while searches keep arriving, and compare the answers to a fixed set of searches before and after: they match, and searches were answered throughout."
     },
     {
       "id": "change-and-message-together",
       "covers": ["change-plus-message"],
       "attachesTo": {
-        "summary": "an event-publisher module with its outbox enabled, linked to a queue through its channel slot and to a database through its outbox slot",
+        "situation": "change-and-message-together",
         "kinds": { "tiles": ["queue", "database"], "modules": ["event-publisher"] },
-        "match": [
-          { "bind": "channel", "from": "moduleLinks", "where": { "$module.kind": "event-publisher", "$module.settings.outbox": "enabled", "$slot": "channel" } },
-          { "bind": "outbox", "from": "moduleLinks", "where": { "from": { "ref": "channel.from" }, "$slot": "outbox" } },
-          { "bind": "publisher", "is": "channel.$module" },
-          { "bind": "service", "is": "channel.$host" },
-          { "bind": "queue", "is": "channel.$target" },
-          { "bind": "database", "is": "outbox.$target" }
-        ],
         "attach": ["publisher", "queue", "database"],
         "anchor": "publisher"
       },
       "text": "Because {service} must change {database} and announce the change on {queue} as one decision, the change and the message to be sent are saved in {database} in a single transaction, and {publisher} sends saved messages afterwards, trying again until {queue} has accepted each one: a change whose message never goes out, or a message about a change that was rolled back, is never seen.",
       "why": "Writing to a store and to a queue as two separate steps leaves them disagreeing whenever a stop or an error falls between the two.",
-      "observe": "While {service} is making changes, make {queue} unreachable and kill {service} right after a change has been stored: once both are back, {queue} receives a message for every stored change and none for a change that failed.",
-      "questions": ["saved-message-delay"]
+      "observe": "While {service} is making changes, make {queue} unreachable and kill {service} right after a change has been stored: once both are back, {queue} receives a message for every stored change and none for a change that failed."
     },
     {
       "id": "saved-messages-identified-and-ordered",
@@ -1795,29 +813,14 @@
       "id": "change-and-message-gap-decided",
       "covers": ["change-plus-message"],
       "attachesTo": {
-        "summary": "a tile that writes a database and publishes to a queue (one that no consumer uses for set-aside messages), with no event-publisher module on that queue link whose outbox is enabled and linked",
+        "situation": "change-and-message-gap-decided",
         "kinds": { "tiles": ["@codeTiles", "queue", "database"], "modules": [] },
-        "match": [
-          { "bind": "publish", "from": "connections", "where": { "channelUse": "publish", "$to.kind": "queue", "$from.kind": { "in": "@codeTiles" } } },
-          { "bind": "write", "from": "connections", "where": { "from.id": { "ref": "publish.from.id" }, "access": "write", "$to.kind": "database" } },
-          { "bind": "service", "is": "publish.$from" },
-          { "bind": "queue", "is": "publish.$to" },
-          { "bind": "database", "is": "write.$to" },
-          { "none": [{ "bind": "setAside", "from": "modules", "where": { "kind": "event-consumer", "settings.deadLetterQueue": { "ref": "queue.id" } } }] },
-          {
-            "none": [
-              { "bind": "channel", "from": "moduleLinks", "where": { "to.via": { "ref": "publish.id" }, "$module.kind": "event-publisher", "$module.settings.outbox": "enabled" } },
-              { "bind": "outbox", "from": "moduleLinks", "where": { "from": { "ref": "channel.from" }, "$slot": "outbox" } }
-            ]
-          }
-        ],
         "attach": ["service", "queue", "database"],
         "anchor": "service"
       },
       "text": "When {service} has changed {database} and stops or fails before {queue} accepts the message about it, or publishes first and then fails to store, the two disagree, and nothing in this design closes that gap: which side may be wrong, how the gap is noticed and how it is repaired must be chosen and written down, and {service} does not answer success for a change whose message it knows was lost unless that is the written choice.",
       "why": "With no saved record of what still has to be sent, a message lost at the wrong moment is never sent and nobody finds out.",
-      "observe": "Make {queue} refuse messages while {service} handles a change: what the caller is told, what {database} holds and what {queue} later receives must match the written choice exactly.",
-      "questions": ["publish-when-queue-away"]
+      "observe": "Make {queue} refuse messages while {service} handles a change: what the caller is told, what {database} holds and what {queue} later receives must match the written choice exactly."
     },
     {
       "id": "announce-after-output-stored",
@@ -1844,128 +847,79 @@
       "id": "queue-away-requests-continue",
       "covers": ["restart", "overload"],
       "attachesTo": {
-        "summary": "a tile that answers requests and publishes to a queue (one that no consumer uses for set-aside messages), with no event-publisher module on that link whose outbox is enabled and linked",
+        "situation": "queue-away-requests-continue",
         "kinds": { "tiles": ["@requestTiles", "queue"], "modules": ["event-publisher"] },
-        "match": [
-          { "bind": "publish", "from": "connections", "where": { "channelUse": "publish", "$to.kind": "queue", "$from.kind": { "in": "@requestTiles" } } },
-          { "bind": "service", "is": "publish.$from" },
-          { "bind": "queue", "is": "publish.$to" },
-          { "none": [{ "bind": "setAside", "from": "modules", "where": { "kind": "event-consumer", "settings.deadLetterQueue": { "ref": "queue.id" } } }] },
-          {
-            "none": [
-              { "bind": "channel", "from": "moduleLinks", "where": { "to.via": { "ref": "publish.id" }, "$module.kind": "event-publisher", "$module.settings.outbox": "enabled" } },
-              { "bind": "outbox", "from": "moduleLinks", "where": { "from": { "ref": "channel.from" }, "$slot": "outbox" } }
-            ]
-          },
-          { "bind": "publisherLink", "from": "moduleLinks", "optional": true, "where": { "to.via": { "ref": "publish.id" }, "$module.kind": "event-publisher" } },
-          { "bind": "publisher", "is": "publisherLink.$module", "optional": true }
-        ],
         "attach": ["service", "queue", "publisher"],
         "anchor": "service"
       },
       "text": "When {queue} is slow or cannot be reached, a request to {service} that needs to publish to it is neither held up without limit nor failed by surprise: whether {service} then refuses the request or accepts it and may lose the message is chosen and written down, and messages waiting to be sent never pile up in memory without bound.",
       "why": "A queue outage otherwise becomes an outage of every request that publishes, or a silent loss of messages that shows up only later.",
-      "observe": "Make {queue} unreachable and send {service} requests that publish: each is answered within its usual time in the way the written choice says, and the memory used by {service} stays flat.",
-      "questions": ["publish-when-queue-away"]
+      "observe": "Make {queue} unreachable and send {service} requests that publish: each is answered within its usual time in the way the written choice says, and the memory used by {service} stays flat."
     },
     {
       "id": "request-time-limit",
       "covers": ["timers", "overload"],
       "attachesTo": {
-        "summary": "a tile that answers requests with code of its own",
+        "situation": "request-time-limit",
         "kinds": { "tiles": ["@requestTiles"], "modules": [] },
-        "match": [{ "bind": "service", "from": "services", "where": { "kind": { "in": "@requestTiles" } } }],
         "attach": ["service"],
         "anchor": "service"
       },
       "text": "When a request to {service} has been running for {service.settings.requestTimeoutMs[ ms]|[a time limit that must be chosen and written down]}, {service} answers that it timed out and stops the work still going on for that request (queries, calls onward) instead of letting it run on unseen.",
       "why": "Work that outlives its request holds connections and capacity for an answer nobody is waiting for.",
-      "observe": "Slow a dependency of {service} beyond the limit: the caller gets a timeout answer at about the limit, and the dependency sees the work for that request stop shortly after.",
-      "questions": ["service-limits"]
+      "observe": "Slow a dependency of {service} beyond the limit: the caller gets a timeout answer at about the limit, and the dependency sees the work for that request stop shortly after."
     },
     {
       "id": "query-time-limit",
       "covers": ["timers", "read-vs-write"],
       "attachesTo": {
-        "summary": "a data-access or lifecycle-writer module linked to a database",
+        "situation": "query-time-limit",
         "kinds": { "tiles": ["database"], "modules": ["data-access", "lifecycle-writer"] },
-        "match": [
-          { "bind": "link", "from": "moduleLinks", "where": { "$module.kind": { "in": ["data-access", "lifecycle-writer"] }, "$target.kind": "database" } },
-          { "bind": "module", "is": "link.$module" },
-          { "bind": "database", "is": "link.$target" },
-          { "bind": "service", "is": "link.$host" }
-        ],
         "attach": ["module", "database"],
         "anchor": "module"
       },
       "text": "When a query from {module} runs longer than {module.settings.statementTimeoutMs[ ms]|[a time limit that must be chosen and written down]}, it is stopped inside {database} itself, not merely abandoned by {service}, and its connection goes back into use in working order.",
       "why": "A query the service has stopped waiting for keeps running in the database, holding locks and a connection, unless the database is told to stop it.",
-      "observe": "Run a deliberately slow query through {service}: shortly after the limit it is no longer among the queries running in {database}, and the next requests succeed.",
-      "questions": ["database-connections"]
+      "observe": "Run a deliberately slow query through {service}: shortly after the limit it is no longer among the queries running in {database}, and the next requests succeed."
     },
     {
       "id": "connection-wait-bounded",
       "covers": ["overload", "copies"],
       "attachesTo": {
-        "summary": "a data-access or lifecycle-writer module linked to a database",
+        "situation": "connection-wait-bounded",
         "kinds": { "tiles": ["database"], "modules": ["data-access", "lifecycle-writer"] },
-        "match": [
-          { "bind": "link", "from": "moduleLinks", "where": { "$module.kind": { "in": ["data-access", "lifecycle-writer"] }, "$target.kind": "database" } },
-          { "bind": "module", "is": "link.$module" },
-          { "bind": "database", "is": "link.$target" },
-          { "bind": "service", "is": "link.$host" }
-        ],
         "attach": ["module", "database"],
         "anchor": "module"
       },
       "text": "When every connection from {module} to {database} is busy (the pool holds {module.settings.poolSize|[a number that must be chosen and written down]}), a request that needs one waits no longer than a time that is chosen and written down and is then refused as busy; and the pools of all copies of {service} added together stay within the number of connections {database} accepts.",
       "why": "Requests queueing without limit for a connection turn a slow database into a service that answers nobody, and too many copies with full pools lock each other out of the database.",
-      "observe": "Hold every pooled connection of {service} with slow queries and send more requests, which must be refused as busy within the written wait, then run the largest allowed number of copies under load and check that {database} refuses no connection.",
-      "questions": ["database-connections"]
+      "observe": "Hold every pooled connection of {service} with slow queries and send more requests, which must be refused as busy within the written wait, then run the largest allowed number of copies under load and check that {database} refuses no connection."
     },
     {
       "id": "cache-is-only-a-copy",
       "covers": ["stale-cache", "restart"],
       "attachesTo": {
-        "summary": "a cache-reader module linked to a cache through its cache slot, with the store its loader reads when that is drawn",
+        "situation": "cache-is-only-a-copy",
         "kinds": { "tiles": ["cache", "database"], "modules": ["cache-reader"] },
-        "match": [
-          { "bind": "cacheLink", "from": "moduleLinks", "where": { "$module.kind": "cache-reader", "$slot": "cache" } },
-          { "bind": "reader", "is": "cacheLink.$module" },
-          { "bind": "cache", "is": "cacheLink.$target" },
-          { "bind": "loaderLink", "from": "moduleLinks", "optional": true, "where": { "from": { "ref": "reader.id" }, "$slot": "loader" } },
-          { "bind": "sourceLink", "from": "moduleLinks", "optional": true, "where": { "from": { "ref": "loaderLink.to.id" }, "$slot": "database" } },
-          { "bind": "source", "is": "sourceLink.$target", "optional": true }
-        ],
         "attach": ["reader", "cache", "source"],
         "anchor": "reader"
       },
       "text": "When {cache} is empty, slow or unreachable, {reader} still gives the right answer from {source|[the store it loads from]}: a failure of {cache} alone never fails a request, a slow cache is given up on within a time that is chosen and written down, and after {cache} has lost everything the answers are the same as before, only slower.",
       "why": "A cache that the service cannot work without is no longer a cache but a second database that nobody is looking after.",
-      "observe": "Stop {cache} under traffic and check that requests keep succeeding, then empty it and check that the answers are unchanged.",
-      "questions": ["cache-contract"]
+      "observe": "Stop {cache} under traffic and check that requests keep succeeding, then empty it and check that the answers are unchanged."
     },
     {
       "id": "cache-fill-never-goes-back",
       "covers": ["stale-cache", "same-key"],
       "attachesTo": {
-        "summary": "a cache-reader module whose cached records can change (freshness versioned), linked to a cache through its cache slot",
+        "situation": "cache-fill-never-goes-back",
         "kinds": { "tiles": ["cache", "database"], "modules": ["cache-reader"] },
-        "match": [
-          { "bind": "cacheLink", "from": "moduleLinks", "where": { "$module.kind": "cache-reader", "$module.settings.freshness": "versioned", "$slot": "cache" } },
-          { "bind": "reader", "is": "cacheLink.$module" },
-          { "bind": "cache", "is": "cacheLink.$target" },
-          { "bind": "loaderLink", "from": "moduleLinks", "optional": true, "where": { "from": { "ref": "reader.id" }, "$slot": "loader" } },
-          { "bind": "sourceLink", "from": "moduleLinks", "optional": true, "where": { "from": { "ref": "loaderLink.to.id" }, "$slot": "database" } },
-          { "bind": "source", "is": "sourceLink.$target", "optional": true }
-        ],
         "attach": ["reader", "cache", "source"],
         "anchor": "reader"
       },
       "text": "When a record changes in {source|[the store behind it]} while a read that loaded the old value is still on its way to fill {cache}, the old value must not end up there: every entry carries its record's version, an older version never replaces a newer one, and a change shows through {reader} no later than a bound that is chosen and written down (entries live for {reader.settings.l2TtlSeconds[ s]|[a time that is not written down yet]}).",
       "why": "An old read that finishes after a newer write leaves stale data in the cache for a full lifetime with nothing to correct it.",
-      "observe": "Change a record repeatedly while reading it in parallel, then stop changing and keep reading: once the written bound has passed only the final value is ever returned, and the value never flips back to an older one.",
-      "questions": ["cache-contract"]
+      "observe": "Change a record repeatedly while reading it in parallel, then stop changing and keep reading: once the written bound has passed only the final value is ever returned, and the value never flips back to an older one."
     },
     {
       "id": "cached-records-never-change",
@@ -2009,37 +963,27 @@
       "id": "in-process-copies-differ",
       "covers": ["stale-cache", "copies"],
       "attachesTo": {
-        "summary": "a cache-reader module with an in-process tier (l1MaxEntries set)",
+        "situation": "in-process-copies-differ",
         "kinds": { "tiles": [], "modules": ["cache-reader"] },
-        "match": [
-          { "bind": "reader", "from": "modules", "where": { "kind": "cache-reader", "settings.l1MaxEntries": { "exists": true } } },
-          { "bind": "service", "is": "reader.$host" }
-        ],
         "attach": ["reader"],
         "anchor": "reader"
       },
       "text": "When a record changes, each copy of {service} goes on serving its own in-process copy through {reader} for up to {reader.settings.l1TtlSeconds[ s]|[a lifetime that must be chosen and written down]}, so two copies can give different answers for that long: that lifetime must be no longer than the staleness the design accepts, and the in-process copy never holds more than {reader.settings.l1MaxEntries} entries, however many keys are asked for.",
       "why": "A cache inside one copy cannot be emptied from outside, and one without a size limit grows until the copy runs out of memory.",
-      "observe": "With several copies of {service} running, change a record and read it through each copy until all agree, which must take no longer than the stated lifetime, then ask for far more distinct keys than the entry limit and check that the memory of a copy stays flat.",
-      "questions": ["in-process-lifetime"]
+      "observe": "With several copies of {service} running, change a record and read it through each copy until all agree, which must take no longer than the stated lifetime, then ask for far more distinct keys than the entry limit and check that the memory of a copy stays flat."
     },
     {
       "id": "every-entry-expires",
       "covers": ["stale-cache", "timers"],
       "attachesTo": {
-        "summary": "a cache that no id-generator module keeps a counter in",
+        "situation": "every-entry-expires",
         "kinds": { "tiles": ["cache"], "modules": [] },
-        "match": [
-          { "bind": "cache", "from": "resources", "where": { "kind": "cache" } },
-          { "none": [{ "bind": "counterLink", "from": "moduleLinks", "where": { "to.id": { "ref": "cache.id" }, "$module.kind": "id-generator" } }] }
-        ],
         "attach": ["cache"],
         "anchor": "cache"
       },
       "text": "When nothing removes an entry from {cache}, it expires by itself: every entry is written with a lifetime ({cache.settings.ttlSeconds[ s in this design]|[which must be chosen and written down]}) and none is stored for ever.",
       "why": "An entry without a lifetime that misses its invalidation once stays wrong until somebody notices.",
-      "observe": "Write an entry to {cache} through the system, change its source without going through the system, and read again after the stated lifetime: the new value is returned.",
-      "questions": ["cache-contract"]
+      "observe": "Write an entry to {cache} through the system, change its source without going through the system, and read again after the stated lifetime: the new value is returned."
     },
     {
       "id": "one-load-per-missing-key",
@@ -2067,20 +1011,14 @@
       "id": "edge-copy-outlives-change",
       "covers": ["stale-cache"],
       "attachesTo": {
-        "summary": "a CDN with a link to its origin (a tile or object storage)",
+        "situation": "edge-copy-outlives-change",
         "kinds": { "tiles": ["cdn", "@callees", "identity", "object-store"], "modules": [] },
-        "match": [
-          { "bind": "cdn", "from": "resources", "where": { "kind": "cdn" } },
-          { "bind": "link", "from": "connections", "where": { "from.id": { "ref": "cdn.id" }, "$to": { "exists": true } } },
-          { "bind": "origin", "is": "link.$to" }
-        ],
         "attach": ["cdn", "origin"],
         "anchor": "cdn"
       },
       "text": "When content that {cdn} serves from {origin} changes or is withdrawn, {cdn} goes on serving the copy it holds: content that can change is published under a new address for each version, or is served with a lifetime that is chosen and written down, and withdrawn content stops being served within a bound that is written down too.",
       "why": "Copies at the edge are out of the system's reach, so anything served without a plan for change stays visible after it was replaced or removed.",
-      "observe": "Replace an item at {origin} and fetch it through {cdn} until the new version appears, which must take no longer than the written lifetime, then withdraw an item and check that it stops being served within the written bound.",
-      "questions": ["edge-lifetime"]
+      "observe": "Replace an item at {origin} and fetch it through {cdn} until the new version appears, which must take no longer than the written lifetime, then withdraw an item and check that it stops being served within the written bound."
     },
     {
       "id": "edge-never-shares-personal-answers",
@@ -2104,37 +1042,27 @@
       "id": "permanent-redirect-cannot-change",
       "covers": ["stale-cache"],
       "attachesTo": {
-        "summary": "a redirect-responder module that answers with a permanent redirect (status 301)",
+        "situation": "permanent-redirect-cannot-change",
         "kinds": { "tiles": [], "modules": ["redirect-responder"] },
-        "match": [
-          { "bind": "responder", "from": "modules", "where": { "kind": "redirect-responder", "settings.status": "301" } },
-          { "bind": "service", "is": "responder.$host" }
-        ],
         "attach": ["responder"],
         "anchor": "responder"
       },
       "text": "When a destination that {responder} has answered with a permanent redirect later changes or is withdrawn, browsers and edges that remembered the answer never ask again: {responder} answers 'permanent' only for destinations that can never change, and the design says in writing that they cannot.",
       "why": "A permanent redirect is remembered outside the system with no lifetime and cannot be taken back.",
-      "observe": "Follow a redirect of {service} in a browser, change its destination, and follow it again in the same browser: if the old destination is still reached, the design must state that destinations never change.",
-      "questions": ["redirect-change"]
+      "observe": "Follow a redirect of {service} in a browser, change its destination, and follow it again in the same browser: if the old destination is still reached, the design must state that destinations never change."
     },
     {
       "id": "redirect-answered-at-the-edge",
       "covers": ["stale-cache"],
       "attachesTo": {
-        "summary": "a redirect-responder module whose answers may be kept at the edge (edgeMaxAgeSeconds above zero)",
+        "situation": "redirect-answered-at-the-edge",
         "kinds": { "tiles": [], "modules": ["redirect-responder"] },
-        "match": [
-          { "bind": "responder", "from": "modules", "where": { "kind": "redirect-responder", "settings.edgeMaxAgeSeconds": { "gt": 0 } } },
-          { "bind": "service", "is": "responder.$host" }
-        ],
         "attach": ["responder"],
         "anchor": "responder"
       },
       "text": "When a redirect of {responder} is answered from a copy kept at the edge (for up to {responder.settings.edgeMaxAgeSeconds} s), the request never reaches {service}: a changed or withdrawn destination goes on being served for that long, and whatever {service} does on each request (counting, checks, limits) does not happen for those requests, which the design must accept in writing or prevent by not letting the answer be kept.",
       "why": "Redirects kept at the edge silently bypass both later changes and every duty the service has on each request.",
-      "observe": "Request the same redirect many times through the edge and compare the number of requests with what {service} recorded, then change the destination and time how long the old one is still served.",
-      "questions": ["redirect-change"]
+      "observe": "Request the same redirect many times through the edge and compare the number of requests with what {service} recorded, then change the destination and time how long the old one is still served."
     },
     {
       "id": "same-record-at-once",
@@ -2175,141 +1103,94 @@
       "id": "refuse-when-full",
       "covers": ["overload"],
       "attachesTo": {
-        "summary": "a tile that answers requests with code of its own",
+        "situation": "refuse-when-full",
         "kinds": { "tiles": ["@requestTiles"], "modules": [] },
-        "match": [{ "bind": "service", "from": "services", "where": { "kind": { "in": "@requestTiles" } } }],
         "attach": ["service"],
         "anchor": "service"
       },
       "text": "When {service} is already handling as many requests as it may at once ({service.settings.concurrencyLimit|[a limit that must be chosen and written down]}), it refuses the next one immediately with an explicit 'busy, try again later' instead of queueing it without bound, and it returns to normal by itself once the burst is over.",
       "why": "A service that accepts everything during a burst slows down for everyone, runs out of memory and has to be restarted.",
-      "observe": "Send {service} more simultaneous requests than the limit: the excess is refused at once with an answer that can be retried, the accepted requests finish in their usual time, and after the burst {service} answers normally without a restart.",
-      "questions": ["service-limits"]
+      "observe": "Send {service} more simultaneous requests than the limit: the excess is refused at once with an answer that can be retried, the accepted requests finish in their usual time, and after the burst {service} answers normally without a restart."
     },
     {
       "id": "burst-waits-in-queue",
       "covers": ["overload", "timers"],
       "attachesTo": {
-        "summary": "a tile that consumes a queue (a link out of a queue with channelUse consume), with the event-consumer module traced through that link, if any",
+        "situation": "burst-waits-in-queue",
         "kinds": { "tiles": ["@codeTiles", "queue"], "modules": ["event-consumer"] },
-        "match": [
-          { "bind": "link", "from": "connections", "where": { "channelUse": "consume", "$from.kind": "queue", "$to.kind": { "in": "@codeTiles" } } },
-          { "bind": "queue", "is": "link.$from" },
-          { "bind": "consumer", "is": "link.$to" },
-          { "bind": "handlerLink", "from": "moduleLinks", "optional": true, "where": { "to.via": { "ref": "link.id" }, "$module.kind": "event-consumer" } },
-          { "bind": "handler", "is": "handlerLink.$module", "optional": true }
-        ],
         "attach": ["consumer", "queue", "handler"],
         "anchor": "consumer"
       },
       "text": "When messages arrive in {queue} faster than {consumer} can handle them, or {consumer} is stopped, {consumer} still takes on only so many at a time ({handler.settings.concurrency|consumer.settings.concurrency|[a number that must be chosen and written down]}) and the rest wait in {queue}, which keeps them only so long ({queue.settings.retentionSeconds[ s]|[a time that must be chosen and written down]}): the age of the oldest waiting message can be read from outside, and what is done when it nears that limit is written down, because a message that ages out is lost without any error.",
       "why": "A consumer that takes in everything a burst offers exhausts itself or the stores behind it, and a backlog left too long is deleted by the queue without a word.",
-      "observe": "Stop {consumer}, publish a burst far larger than it handles at once and watch the age of the oldest waiting message grow, then start {consumer}: the number of messages in hand never exceeds the stated number and every message is handled before the queue would have dropped it.",
-      "questions": ["consumer-pace", "message-age"]
+      "observe": "Stop {consumer}, publish a burst far larger than it handles at once and watch the age of the oldest waiting message grow, then start {consumer}: the number of messages in hand never exceeds the stated number and every message is handled before the queue would have dropped it."
     },
     {
       "id": "search-results-bounded",
       "covers": ["overload", "read-vs-write"],
       "attachesTo": {
-        "summary": "a search-query module linked to a search index through its index slot",
+        "situation": "search-results-bounded",
         "kinds": { "tiles": ["search"], "modules": ["search-query"] },
-        "match": [
-          { "bind": "link", "from": "moduleLinks", "where": { "$module.kind": "search-query", "$slot": "index" } },
-          { "bind": "query", "is": "link.$module" },
-          { "bind": "index", "is": "link.$target" },
-          { "bind": "service", "is": "link.$host" }
-        ],
         "attach": ["query", "index"],
         "anchor": "query"
       },
       "text": "When a search through {query} matches far more records in {index} than a caller can use, it returns one bounded page, its largest size chosen and written down, with a way to ask for the next, never the whole set.",
       "why": "An unbounded result grows with the data until a single request is enough to exhaust the service or the index.",
-      "observe": "Load {index} with many more matching records than the page size and send {service} the broadest search its interface allows: the answer holds no more than one page and comes back in the usual time.",
-      "questions": ["page-size"]
+      "observe": "Load {index} with many more matching records than the page size and send {service} the broadest search its interface allows: the answer holds no more than one page and comes back in the usual time."
     },
     {
       "id": "repeated-request-once",
       "covers": ["repeat-request"],
       "attachesTo": {
-        "summary": "a tile that answers requests and changes something (it has a link with access write into a database, object storage or a search index, or a publish link)",
+        "situation": "repeated-request-once",
         "kinds": { "tiles": ["@requestTiles"], "modules": [] },
-        "match": [
-          { "bind": "service", "from": "services", "where": { "kind": { "in": "@requestTiles" } } },
-          { "bind": "effect", "from": "connections", "where": { "from.id": { "ref": "service.id" }, "$or": [{ "access": "write", "$to.kind": { "in": ["database", "object-store", "search"] } }, { "channelUse": "publish" }] } }
-        ],
         "attach": ["service"],
         "anchor": "service"
       },
       "text": "When a caller sends {service} the same change twice (a double click, a retry after a timeout, a resend by something in between), the change happens once and the second request gets the first one's answer: every changing request accepts an identity chosen by the caller, {service} remembers identities and their answers for a period that is chosen and written down, and the same identity with different content is refused.",
       "why": "Callers cannot tell a lost request from a lost answer, so they send again, and without an identity the service cannot tell a resend from a new request.",
-      "observe": "Send {service} one changing request twice with the same identity, first one after the other and then at the same instant, and check that one change exists and both answers match, then send that identity with different content and check that it is refused.",
-      "questions": ["request-identity-memory"]
+      "observe": "Send {service} one changing request twice with the same identity, first one after the other and then at the same instant, and check that one change exists and both answers match, then send that identity with different content and check that it is refused."
     },
     {
       "id": "read-own-change-on-replica",
       "covers": ["read-vs-write"],
       "attachesTo": {
-        "summary": "a data-access module that routes reads to replicas, linked to a database through its database slot",
+        "situation": "read-own-change-on-replica",
         "kinds": { "tiles": ["database"], "modules": ["data-access"] },
-        "match": [
-          { "bind": "link", "from": "moduleLinks", "where": { "$module.kind": "data-access", "$module.settings.readRouting": "replica", "$slot": "database" } },
-          { "bind": "module", "is": "link.$module" },
-          { "bind": "database", "is": "link.$target" },
-          { "bind": "service", "is": "link.$host" }
-        ],
         "attach": ["module", "database"],
         "anchor": "module"
       },
       "text": "When a caller reads through {module} straight after changing something, a replica of {database} may not have the change yet: the reads that must show a caller's own latest change are listed in writing and go to the primary, and every other read through {module} tolerates an older answer without failing and without flipping between older and newer.",
       "why": "Replicas lag most just when writes are heaviest, so a user's own change seems to vanish straight after they made it.",
-      "observe": "Under heavy writes to {database}, change a record and read it back at once through {service}, repeatedly: on the listed read paths the new value always comes back, and on no path does a newer value give way to an older one.",
-      "questions": [{ "id": "read-promise", "as": { "reader": "service", "store": "database" } }]
+      "observe": "Under heavy writes to {database}, change a record and read it back at once through {service}, repeatedly: on the listed read paths the new value always comes back, and on no path does a newer value give way to an older one."
     },
     {
       "id": "reader-not-held-up-by-writer",
       "covers": ["read-vs-write"],
       "attachesTo": {
-        "summary": "a database that one tile writes and another tile reads (a link with access write and a link with access read into the same database)",
+        "situation": "reader-not-held-up-by-writer",
         "kinds": { "tiles": ["@codeTiles", "database"], "modules": [] },
-        "match": [
-          { "bind": "write", "from": "connections", "where": { "access": "write", "$to.kind": "database", "$from.kind": { "in": "@codeTiles" } } },
-          { "bind": "read", "from": "connections", "where": { "to.id": { "ref": "write.to.id" }, "access": "read", "$from.kind": { "in": "@codeTiles" } } },
-          { "bind": "writer", "is": "write.$from" },
-          { "bind": "reader", "is": "read.$from" },
-          { "bind": "database", "is": "write.$to" }
-        ],
         "attach": ["reader", "database", "writer"],
         "anchor": "reader",
         "flowOf": ["reader", "writer"]
       },
       "text": "Because {reader} must keep answering from {database} while {writer} is writing to it heavily, {writer} changes it in short transactions and makes large changes in small batches, {reader} reads only what {writer} has set out for readers, with queries that do not wait on write locks, and the time {reader} may take under the heaviest write load is chosen and written down.",
       "why": "Long write transactions, and reads that touch the writer's own working tables, make every reader stall whenever the writer is busy.",
-      "observe": "Run the heaviest write load of {writer} and measure the answer times of {reader} meanwhile: they stay within the written figure.",
-      "questions": [{ "id": "read-promise", "as": { "store": "database" } }]
+      "observe": "Run the heaviest write load of {writer} and measure the answer times of {reader} meanwhile: they stay within the written figure."
     },
     {
       "id": "background-data-may-lag",
       "covers": ["read-vs-write", "message-delivery"],
       "attachesTo": {
-        "summary": "a database or search index written by a tile that consumes a queue, and read by another tile",
+        "situation": "background-data-may-lag",
         "kinds": { "tiles": ["@codeTiles", "database", "search"], "modules": [] },
-        "match": [
-          { "bind": "fill", "from": "connections", "where": { "access": "write", "$to.kind": { "in": ["database", "search"] }, "$from.kind": { "in": "@codeTiles" } } },
-          { "bind": "feed", "from": "connections", "where": { "to.id": { "ref": "fill.from.id" }, "channelUse": "consume", "$from.kind": "queue" } },
-          { "bind": "read", "from": "connections", "where": { "to.id": { "ref": "fill.to.id" }, "access": "read", "$from.kind": { "in": "@codeTiles" } } },
-          { "bind": "writer", "is": "fill.$from" },
-          { "bind": "store", "is": "fill.$to" },
-          { "bind": "queue", "is": "feed.$from" },
-          { "bind": "reader", "is": "read.$from" }
-        ],
         "attach": ["reader", "store", "writer"],
         "anchor": "reader",
         "flowOf": ["reader", "writer"]
       },
       "text": "When writes are heavy and {writer} falls behind on the messages waiting for it, what {reader} reads from {store} is older than what has happened: {reader} still answers quickly from what is there, never presents it as up to the moment, and how far behind it may be, and what users are shown when it is further, is chosen and written down.",
       "why": "Data filled in the background is always somewhat behind, and an interface that presents it as exact shows users wrong figures or missing items after every burst.",
-      "observe": "Pause {writer}, make changes that would alter what {reader} shows, and query {reader}, which must answer fast with the older data and not with an error, then resume {writer} and check that {reader} catches up completely.",
-      "questions": ["read-promise"]
+      "observe": "Pause {writer}, make changes that would alter what {reader} shows, and query {reader}, which must answer fast with the older data and not with an error, then resume {writer} and check that {reader} catches up completely."
     },
     {
       "id": "own-logic-reaches-only-what-is-drawn",
@@ -2332,19 +1213,14 @@
       "id": "later-work-outlives-the-copy",
       "covers": ["timers", "restart", "copies"],
       "attachesTo": {
-        "summary": "a custom module in a tile with code of its own",
+        "situation": "later-work-outlives-the-copy",
         "kinds": { "tiles": [], "modules": ["custom"] },
-        "match": [
-          { "bind": "module", "from": "modules", "where": { "kind": "custom", "$host.kind": { "in": "@codeTiles" } } },
-          { "bind": "service", "is": "module.$host" }
-        ],
         "attach": ["module"],
         "anchor": "module"
       },
       "text": "When {module} has to act later (after a delay, at a deadline, or when an answer it is waiting for arrives), what it is waiting for and until when is kept in a store that every copy of {service} shares: a copy that restarts, or a different copy that receives the answer, carries on from there, a deadline that passed while no copy was running is acted on once, as soon as one is, and nothing is left waiting only in one copy's memory.",
       "why": "A timer or a pending answer held in memory is lost when its copy stops and is invisible to every other copy, so the deadline never comes or the answer reaches a copy that does not know what it is for.",
-      "observe": "Start through {service} something that {module} has to finish later, stop every copy of {service} before that moment and start them again after it: the work is finished once, at the first chance, by whichever copy is running.",
-      "questions": ["own-logic-waits"]
+      "observe": "Start through {service} something that {module} has to finish later, stop every copy of {service} before that moment and start them again after it: the work is finished once, at the first chance, by whichever copy is running."
     },
     {
       "id": "record-before-outside-call",
@@ -2448,189 +1324,131 @@
       "id": "excess-refused-at-the-way-in",
       "covers": ["overload"],
       "attachesTo": {
-        "summary": "a way in: a gateway or a tile that answers requests which a lane's action enters directly",
+        "situation": "excess-refused-at-the-way-in",
         "kinds": { "tiles": ["@requestTiles", "gateway"], "modules": [] },
-        "match": [
-          { "bind": "entered", "from": "entries", "where": { "$element.$kind": { "in": ["@requestTiles", "gateway"] } } },
-          { "bind": "entry", "is": "entered.$element" }
-        ],
         "attach": ["entry"],
         "anchor": "entry"
       },
       "text": "When more requests of one kind arrive at {entry} than the design allows for that kind, the excess is refused at the way in, against a limit that kind has to itself: it is not passed on to be refused further in, and a burst of one kind does not make the other kinds that come in through {entry} late.",
       "why": "Excess that is passed inward takes capacity from every piece it crosses before it is refused, so a burst of one kind of request delays all the kinds that share the way in.",
-      "observe": "Send one kind of request through {entry} far above its limit while another kind arrives at its usual rate: the answer times of the second kind stay as they were, and the refusals of the first are given at the way in.",
-      "questions": ["way-in-limits"]
+      "observe": "Send one kind of request through {entry} far above its limit while another kind arrives at its usual rate: the answer times of the second kind stay as they were, and the refusals of the first are given at the way in."
     },
     {
       "id": "dead-copy-stops-getting-requests",
       "covers": ["restart", "copies"],
       "attachesTo": {
-        "summary": "a tile that answers requests with code of its own",
+        "situation": "dead-copy-stops-getting-requests",
         "kinds": { "tiles": ["@requestTiles"], "modules": [] },
-        "match": [{ "bind": "service", "from": "services", "where": { "kind": { "in": "@requestTiles" } } }],
         "attach": ["service"],
         "anchor": "service"
       },
       "text": "When a copy of {service} dies without warning, requests stop being sent to it within the time the design sets, a request that never reached it is sent to another copy or failed back to its caller as the design says, and a request that may have reached it is sent again only if it changes nothing or carries a request identity.",
       "why": "Until a dead copy is noticed its share of the requests fails, and a request sent again without knowing whether it arrived makes its change twice.",
-      "observe": "Kill one copy of {service} outright under steady traffic and count the failed requests: they stop within the set time, and no change has been made twice.",
-      "questions": ["dead-copy"]
+      "observe": "Kill one copy of {service} outright under steady traffic and count the failed requests: they stop within the set time, and no change has been made twice."
     },
     {
       "id": "few-round-trips-for-a-step",
       "covers": ["overload", "read-vs-write"],
       "attachesTo": {
-        "summary": "a tile with code of its own linked to a database",
+        "situation": "few-round-trips-for-a-step",
         "kinds": { "tiles": ["@codeTiles", "database"], "modules": [] },
-        "match": [
-          { "bind": "link", "from": "connections", "where": { "$from.kind": { "in": "@codeTiles" }, "$to.kind": "database" } },
-          { "bind": "service", "is": "link.$from" },
-          { "bind": "database", "is": "link.$to" }
-        ],
         "attach": ["service", "database"],
         "anchor": "service"
       },
       "text": "When one step of a request needs several statements in {database}, {service} sends them in as few round trips as the step allows, as one call wherever {database} can take them together and never more than the design sets for a step: it does not send them one at a time in a loop.",
       "why": "Every round trip costs the store processor time and the request a wait, so a step sent statement by statement costs several times what it costs as one call, and the store becomes the limit of the whole system.",
-      "observe": "Count the round trips from {service} to {database} for one request of each kind: none takes more than the design sets, and the count does not grow with the number of records the step touches.",
-      "questions": ["round-trips"]
+      "observe": "Count the round trips from {service} to {database} for one request of each kind: none takes more than the design sets, and the count does not grow with the number of records the step touches."
     },
     {
       "id": "one-group-cannot-fill-a-pass",
       "covers": ["overload"],
       "attachesTo": {
-        "summary": "a tile that consumes a queue (a link out of a queue with channelUse consume), with the event-consumer module traced through that link, if any",
+        "situation": "one-group-cannot-fill-a-pass",
         "kinds": { "tiles": ["@codeTiles", "queue"], "modules": ["event-consumer"] },
-        "match": [
-          { "bind": "link", "from": "connections", "where": { "channelUse": "consume", "$from.kind": "queue", "$to.kind": { "in": "@codeTiles" } } },
-          { "bind": "queue", "is": "link.$from" },
-          { "bind": "consumer", "is": "link.$to" },
-          { "bind": "handlerLink", "from": "moduleLinks", "optional": true, "where": { "to.via": { "ref": "link.id" }, "$module.kind": "event-consumer" } },
-          { "bind": "handler", "is": "handlerLink.$module", "optional": true }
-        ],
         "attach": ["consumer", "queue", "handler"],
         "anchor": "consumer"
       },
       "text": "When one group (a tenant, a zone, a key) has far more messages waiting in {queue} than the others, {consumer} still gives that group no more than its share of one pass, so that messages for the other groups are taken up in the same pass and not after the busy group is done.",
       "why": "Work taken in the order it arrived lets one busy group fill every place in a pass, and the work of every other group then waits for as long as that group stays busy.",
-      "observe": "Give {queue} a large backlog for one group and then a single message for another: {consumer} starts on that message within the time of one pass, not after the backlog.",
-      "questions": ["consumer-pace"]
+      "observe": "Give {queue} a large backlog for one group and then a single message for another: {consumer} starts on that message within the time of one pass, not after the backlog."
     },
     {
       "id": "run-shared-between-groups",
       "covers": ["overload", "timers"],
       "attachesTo": {
-        "summary": "a scheduled-task module",
+        "situation": "run-shared-between-groups",
         "kinds": { "tiles": [], "modules": ["scheduled-task"] },
-        "match": [
-          { "bind": "task", "from": "modules", "where": { "kind": "scheduled-task" } },
-          { "bind": "service", "is": "task.$host" }
-        ],
         "attach": ["task"],
         "anchor": "task"
       },
       "text": "When one group (a tenant, a zone, a key) has far more work due than the others, a run of {task} still takes on no more than that group's share, so that what is due for the other groups is done in the same run and not an interval later.",
       "why": "A run that takes due work in the order it fell due lets one busy group use it up, and the others fall behind by a whole interval each time.",
-      "observe": "Make far more work due for one group than one run of {task} takes on, and a single item due for another group: that item is done in the next run.",
-      "questions": ["task-run"]
+      "observe": "Make far more work due for one group than one run of {task} takes on, and a single item due for another group: that item is done in the next run."
     },
     {
       "id": "ready-made-part-carries-its-load",
       "covers": ["overload"],
       "attachesTo": {
-        "summary": "a ready-made tile: a gateway, an identity provider, a database, a cache, a queue or a search index",
+        "situation": "ready-made-part-carries-its-load",
         "kinds": { "tiles": ["@readyMade"], "modules": [] },
-        "match": [{ "bind": "part", "from": "tiles", "where": { "$kind": { "in": "@readyMade" } } }],
         "attach": ["part"],
         "anchor": "part"
       },
       "text": "When {part} is the first piece to use up its allowance, it sets the limit of the whole system: the load {part} must carry and the processor and memory allowance it gets are written down, and the product chosen for it is shown to carry that load on that allowance before anything is built to depend on it.",
       "why": "Products that do the same job differ widely in what one request costs them, and a ready-made part that runs out first caps the system however well the rest is built.",
-      "observe": "Drive the written load through {part} on its written allowance and measure it: {part} carries the load with room to spare.",
-      "questions": ["ready-made-part"]
+      "observe": "Drive the written load through {part} on its written allowance and measure it: {part} carries the load with room to spare."
     },
     {
       "id": "message-age-by-one-clock",
       "covers": ["timers", "message-delivery"],
       "attachesTo": {
-        "summary": "a tile that consumes a queue (a link out of a queue with channelUse consume), with the event-consumer module traced through that link, if any",
+        "situation": "message-age-by-one-clock",
         "kinds": { "tiles": ["@codeTiles", "queue"], "modules": ["event-consumer"] },
-        "match": [
-          { "bind": "link", "from": "connections", "where": { "channelUse": "consume", "$from.kind": "queue", "$to.kind": { "in": "@codeTiles" } } },
-          { "bind": "queue", "is": "link.$from" },
-          { "bind": "consumer", "is": "link.$to" },
-          { "bind": "handlerLink", "from": "moduleLinks", "optional": true, "where": { "to.via": { "ref": "link.id" }, "$module.kind": "event-consumer" } },
-          { "bind": "handler", "is": "handlerLink.$module", "optional": true }
-        ],
         "attach": ["consumer", "queue", "handler"],
         "anchor": "consumer"
       },
       "text": "When {consumer} has to judge how old a message from {queue} is, to drop one that is too old or to act before a deadline, it goes by a time that one named part stamped on the message at one named moment (when it was sent, or when it was received): it does not compare a stamp from another part's clock with its own as if the two clocks agreed.",
       "why": "An age judged by the wrong clock or at the wrong moment is off by the time in transit or by the difference between two clocks, so good messages are dropped or stale ones acted on.",
-      "observe": "Hold a message back in {queue} and deliver it to {consumer} once just inside and once just outside the age the design allows, by the stamp the design names: the first is acted on and the second is not, whatever the clock of the receiving copy says.",
-      "questions": ["message-age"]
+      "observe": "Hold a message back in {queue} and deliver it to {consumer} once just inside and once just outside the age the design allows, by the stamp the design names: the first is acted on and the second is not, whatever the clock of the receiving copy says."
     },
     {
       "id": "attempt-ends-before-redelivery",
       "covers": ["message-delivery", "timers"],
       "attachesTo": {
-        "summary": "a tile that consumes a queue (a link out of a queue with channelUse consume), with the event-consumer module traced through that link and its dead-letter queue, where they are drawn",
+        "situation": "attempt-ends-before-redelivery",
         "kinds": { "tiles": ["@codeTiles", "queue"], "modules": ["event-consumer"] },
-        "match": [
-          { "bind": "link", "from": "connections", "where": { "channelUse": "consume", "$from.kind": "queue", "$to.kind": { "in": "@codeTiles" } } },
-          { "bind": "queue", "is": "link.$from" },
-          { "bind": "consumer", "is": "link.$to" },
-          { "bind": "handlerLink", "from": "moduleLinks", "optional": true, "where": { "to.via": { "ref": "link.id" }, "$module.kind": "event-consumer" } },
-          { "bind": "handler", "is": "handlerLink.$module", "optional": true },
-          { "bind": "deadLetter", "from": "resources", "optional": true, "where": { "kind": "queue", "id": { "ref": "handler.settings.deadLetterQueue" } } }
-        ],
         "attach": ["consumer", "queue", "handler"],
         "anchor": "consumer"
       },
       "text": "When one attempt at a message takes longer than {queue} lets {consumer} hold it, {queue} hands the message to another copy while the first is still at work: an attempt is given up before that moment or keeps telling {queue} that it is still at work, and a copy that has lost a message does not go on to complete its effects.",
       "why": "A hold time shorter than the work turns every slow message into two copies working on it at once, which doubles the load just when the consumer is slowest.",
-      "observe": "Make one message take {consumer} longer than the hold time: the attempt is either given up in time or seen to extend its hold, and the effect of the message appears once.",
-      "questions": ["failing-message"]
+      "observe": "Make one message take {consumer} longer than the hold time: the attempt is either given up in time or seen to extend its hold, and the effect of the message appears once."
     },
     {
       "id": "upload-over-limit-refused",
       "covers": ["overload"],
       "attachesTo": {
-        "summary": "a multipart-uploads module linked to object storage through its objects slot",
+        "situation": "upload-over-limit-refused",
         "kinds": { "tiles": ["object-store"], "modules": ["multipart-uploads"] },
-        "match": [
-          { "bind": "objects", "from": "moduleLinks", "where": { "$module.kind": "multipart-uploads", "$slot": "objects" } },
-          { "bind": "uploads", "is": "objects.$module" },
-          { "bind": "store", "is": "objects.$target" }
-        ],
         "attach": ["uploads", "store"],
         "anchor": "uploads"
       },
       "text": "When a client tries to upload through {uploads} more than the largest size the design allows, the upload is refused at the start, or as soon as the parts sent pass the limit, and what was stored in {store} is removed: {uploads} never takes in the whole upload and refuses it afterwards.",
       "why": "A limit checked only at the end lets anyone fill the storage and the network with data that is then thrown away.",
-      "observe": "Start an upload declared larger than the limit, which must be refused at once, then one that understates its size and keeps sending: it is cut off as it passes the limit and its parts are gone from {store}.",
-      "questions": [{ "id": "upload-terms", "as": { "service": "objects.$host" } }]
+      "observe": "Start an upload declared larger than the limit, which must be refused at once, then one that understates its size and keeps sending: it is cut off as it passes the limit and its parts are gone from {store}."
     },
     {
       "id": "withdrawn-sign-in-stops-working",
       "covers": ["timers", "outside-party"],
       "attachesTo": {
-        "summary": "an auth-guard module linked through its identity slot to an identity tile or an external",
+        "situation": "withdrawn-sign-in-stops-working",
         "kinds": { "tiles": ["identity", "external-api"], "modules": ["auth-guard"] },
-        "match": [
-          { "bind": "identityLink", "from": "moduleLinks", "where": { "$module.kind": "auth-guard", "$slot": "identity" } },
-          { "bind": "guard", "is": "identityLink.$module" },
-          { "bind": "identity", "is": "identityLink.$target" },
-          { "bind": "service", "is": "identityLink.$host" }
-        ],
         "attach": ["guard", "identity"],
         "anchor": "guard"
       },
       "text": "When a sign-in is withdrawn (the user signs out everywhere, or the account is blocked), {guard} stops accepting its token within the time the design sets: at once only if every request is checked with {identity} or against a list of withdrawn tokens, and otherwise no later than the token's own life, which is then kept short.",
       "why": "A token is proof that travels with the request, so unless something checks it against the present it stays good after the right it stood for is gone.",
-      "observe": "Withdraw a signed-in user at {identity} and go on calling {service} with the token they hold: the calls are refused within the time the design sets.",
-      "questions": ["withdrawn-sign-in"]
+      "observe": "Withdraw a signed-in user at {identity} and go on calling {service} with the token they hold: the calls are refused within the time the design sets."
     }
   ]
 }

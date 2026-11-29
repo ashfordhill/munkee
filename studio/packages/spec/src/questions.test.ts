@@ -1,0 +1,258 @@
+import { describe, expect, it } from "vitest";
+import { applyOperations } from "./apply.ts";
+import { type DesignDocument, designSchema, emptyDesign } from "./design.ts";
+import { installedSupport } from "./installed-support.ts";
+import { designBlueprint, designBlueprintV3, designQuestions } from "./studio-blueprint.ts";
+import type { StudioCommand } from "./studio-operations.ts";
+import { openQuestionCounts, questionsInOrder } from "./studio-questions.ts";
+import { buildSupportedAuthoringCommand } from "./supported-authoring.ts";
+
+function run(design: DesignDocument, command: StudioCommand): DesignDocument {
+  const batch = buildSupportedAuthoringCommand(design, command, installedSupport);
+  const result = applyOperations(design, batch.ops, { baseRevision: batch.baseRevision });
+  if (!result.ok) throw new Error(JSON.stringify(result.errors));
+  return result.design;
+}
+const refusal = (design: DesignDocument, command: StudioCommand) => {
+  try {
+    run(design, command);
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+  return undefined;
+};
+const tile = (from: string, id: string, name: string, kind: string): StudioCommand =>
+  ({
+    type: "addTile",
+    from: { tile: from },
+    side: "after",
+    tile: { id, name, kind },
+    linkId: `${from}-${id}`,
+  }) as StudioCommand;
+
+/**
+ * Upload → Front door (a gateway) → Orders and Catalog (services); Orders → Orders DB and
+ * Payments (an outside API); Catalog → Catalog cache; and a Reports worker from the download lane.
+ */
+function shop(): DesignDocument {
+  let design = run(emptyDesign(), {
+    type: "addTile",
+    from: { lane: "upload" },
+    side: "after",
+    tile: { id: "front-door", name: "Front door", kind: "gateway" },
+    linkId: "upload-front-door",
+    system: { name: "Shop" },
+  });
+  design = run(design, tile("front-door", "orders", "Orders", "service"));
+  design = run(design, tile("front-door", "catalog", "Catalog", "service"));
+  design = run(design, tile("orders", "orders-db", "Orders DB", "database"));
+  design = run(design, tile("catalog", "catalog-cache", "Catalog cache", "cache"));
+  design = run(design, tile("orders", "payments", "Payments", "external-api"));
+  return design;
+}
+const keys = (design: DesignDocument) => designQuestions(design).map((item) => item.key);
+const answer = (design: DesignDocument, key: string, text: string) =>
+  run(design, { type: "answerQuestion", key, answer: text });
+
+describe("a design's questions", () => {
+  it("are worked out from what is drawn, with the names of its pieces", () => {
+    expect(keys(shop())).toEqual([
+      "stop-time",
+      "dead-copy",
+      "request-identity-memory",
+      "ready-made-part@front-door",
+      "ready-made-part@catalog-cache",
+      "ready-made-part@orders-db",
+      "way-in-limits@front-door",
+      "service-limits@catalog",
+      "service-limits@orders",
+      "gateway-wait-and-resend@front-door+catalog",
+      "gateway-wait-and-resend@front-door+orders",
+      "outside-call@orders+payments",
+      "outside-repeat@orders+payments",
+      "round-trips@orders-db",
+      "cache-contract@catalog-cache",
+    ]);
+    const call = designQuestions(shop()).find(
+      (item) => item.key === "outside-call@orders+payments",
+    );
+    expect(call).toMatchObject({
+      question: "outside-call",
+      scope: "link",
+      place: { link: "orders-payments" },
+      about: [
+        { id: "orders", name: "Orders", type: "tile" },
+        { id: "payments", name: "Payments", type: "tile" },
+      ],
+      state: "open",
+      ask: "How long does Orders wait for Payments, how many calls to it may be waiting at once, and what becomes of the work in hand when Payments does not answer in time?",
+    });
+    expect(call?.choices.map((item) => item.choice)).toEqual([
+      "It fails in a way that can be tried again",
+      "It goes on without that part",
+      "It is accepted, and the call is made later",
+    ]);
+    expect(call?.completeAnswer).toBe(
+      "A time in milliseconds, a number of calls at once, and one of the choices.",
+    );
+    const stop = designQuestions(shop()).find((item) => item.key === "stop-time");
+    expect(stop?.place).toBe("design");
+    expect(stop?.concerns.map((piece) => piece.name).sort()).toEqual(["Catalog", "Orders"]);
+  });
+
+  it("follow what is drawn: a module's questions are its own", () => {
+    let design = run(shop(), {
+      type: "addModule",
+      host: "catalog",
+      kind: "rate-limiter",
+      id: "catalog-limiter",
+    });
+    design = run(design, {
+      type: "connectModule",
+      module: "catalog-limiter",
+      slot: "store",
+      target: { tile: "catalog-cache" },
+    });
+    const limiter = designQuestions(design).filter(
+      (item) => item.about[0]?.id === "catalog-limiter",
+    );
+    expect(limiter.map((item) => [item.key, item.place])).toEqual([
+      ["limit-and-key@catalog-limiter", { module: "catalog-limiter" }],
+      ["limiter-store-away@catalog-limiter+catalog-cache", { module: "catalog-limiter" }],
+    ]);
+    // A new limiter's limit and window are settings, which answer its first question outright.
+    expect(limiter[0]).toMatchObject({ state: "answered", answeredBySettings: true });
+    expect(limiter[0]?.known.length).toBeGreaterThan(0);
+    const counts = openQuestionCounts(designQuestions(design));
+    expect(counts.get("module:catalog-limiter")).toBe(1);
+    expect(counts.get("design")).toBe(3);
+    expect(counts.get("link:orders-payments")).toBe(2);
+  });
+});
+
+describe("answering", () => {
+  it("keeps the answer in the design under the question's key, served on its piece", () => {
+    const design = answer(shop(), "outside-call@orders+payments", "800 ms, 20 at once.\nIt fails.");
+    expect(design.architecture?.studio?.answers).toEqual([
+      { key: "outside-call@orders+payments", answer: "800 ms, 20 at once.\nIt fails." },
+    ]);
+    expect(designSchema.parse(JSON.parse(JSON.stringify(design)))).toEqual(design);
+    const call = designQuestions(design).find(
+      (item) => item.key === "outside-call@orders+payments",
+    );
+    expect(call).toMatchObject({ state: "answered", answer: "800 ms, 20 at once.\nIt fails." });
+
+    for (const blueprint of [designBlueprint(design), designBlueprintV3(design)]) {
+      const link = blueprint.connections.find((item) => item.id === "orders-payments");
+      expect(link?.questions?.map((item) => [item.key, item.state, item.answer])).toEqual([
+        ["outside-call@orders+payments", "answered", "800 ms, 20 at once.\nIt fails."],
+        ["outside-repeat@orders+payments", "open", undefined],
+      ]);
+      expect(blueprint.system.questions?.map((item) => item.key)).toEqual([
+        "stop-time",
+        "dead-copy",
+        "request-identity-memory",
+      ]);
+      expect(
+        blueprint.resources.find((item) => item.id === "orders-db")?.questions?.map((q) => q.key),
+      ).toEqual(["ready-made-part@orders-db", "round-trips@orders-db"]);
+      expect(blueprint.openQuestions.map((item) => item.key)).not.toContain(
+        "outside-call@orders+payments",
+      );
+      expect(blueprint.openQuestions).toHaveLength(14);
+      expect(blueprint.openQuestions[0]).toEqual({
+        key: "stop-time",
+        on: { kind: "system", id: "system" },
+        ask: "How long may a copy of a service take to finish what it has in hand after it is told to stop?",
+      });
+      expect(
+        blueprint.openQuestions.find((item) => item.key === "round-trips@orders-db")?.on,
+      ).toEqual({ kind: "resource", id: "orders-db" });
+    }
+  });
+
+  it("can mark a question as not applying, with the reason, and take the mark back", () => {
+    let design = answer(shop(), "dead-copy", "Within 10 s; failed back.");
+    design = run(design, {
+      type: "answerQuestion",
+      key: "dead-copy",
+      doesNotApply: "One copy of each service runs.",
+    });
+    const question = () => designQuestions(design).find((item) => item.key === "dead-copy");
+    expect(question()).toMatchObject({
+      state: "does-not-apply",
+      doesNotApply: "One copy of each service runs.",
+      answer: "Within 10 s; failed back.",
+    });
+    expect(designBlueprint(design).system.questions?.[1]).toMatchObject({
+      key: "dead-copy",
+      state: "does-not-apply",
+      doesNotApply: "One copy of each service runs.",
+    });
+    // A blank reason says it applies after all; the answer is still there.
+    design = run(design, { type: "answerQuestion", key: "dead-copy", doesNotApply: "  " });
+    expect(question()).toMatchObject({ state: "answered", answer: "Within 10 s; failed back." });
+    // A blank answer removes it, and the question is open again.
+    design = run(design, { type: "answerQuestion", key: "dead-copy", answer: "" });
+    expect(question()?.state).toBe("open");
+    expect(design.architecture?.studio?.answers).toBeUndefined();
+  });
+
+  it("refuses a question the design doesn't raise, and an edit that changes nothing", () => {
+    expect(refusal(shop(), { type: "answerQuestion", key: "page-size@orders", answer: "50" })).toBe(
+      'This design raises no question "page-size@orders" now. Read the design\'s questions for their keys.',
+    );
+    const design = answer(shop(), "stop-time", "30 s");
+    expect(refusal(design, { type: "answerQuestion", key: "stop-time", answer: "30 s" })).toBe(
+      "The question already has that answer.",
+    );
+    expect(refusal(shop(), { type: "answerQuestion", key: "stop-time", answer: "" })).toBe(
+      "The question has no answer to remove.",
+    );
+    expect(refusal(shop(), { type: "answerQuestion", key: "stop-time" })).toMatch(
+      /^Give an answer/,
+    );
+    expect(refusal(shop(), { type: "answerQuestion", key: "Stop time", answer: "x" })).toMatch(
+      /question key/,
+    );
+  });
+
+  it("keeps an answer whose question no longer arises, and serves it again when it does", () => {
+    const answered = answer(shop(), "outside-call@orders+payments", "800 ms; it fails.");
+    const removed = run(answered, { type: "removeTile", tile: "payments" } as StudioCommand);
+    expect(keys(removed)).not.toContain("outside-call@orders+payments");
+    expect(removed.architecture?.studio?.answers).toEqual([
+      { key: "outside-call@orders+payments", answer: "800 ms; it fails." },
+    ]);
+    expect(JSON.stringify(designBlueprintV3(removed))).not.toContain("800 ms; it fails.");
+    expect(
+      refusal(removed, {
+        type: "answerQuestion",
+        key: "outside-call@orders+payments",
+        answer: "x",
+      }),
+    ).toMatch(/raises no question/);
+
+    const back = run(removed, tile("orders", "payments", "Payments", "external-api"));
+    expect(
+      designQuestions(back).find((item) => item.key === "outside-call@orders+payments"),
+    ).toMatchObject({ state: "answered", answer: "800 ms; it fails." });
+  });
+
+  it("keeps its key when a piece is renamed", () => {
+    const design = run(answer(shop(), "service-limits@orders", "2 s, 100, 6 copies"), {
+      type: "edit",
+      element: "orders",
+      name: "Checkout",
+    } as StudioCommand);
+    const limits = designQuestions(design).find((item) => item.key === "service-limits@orders");
+    expect(limits?.ask).toMatch(/^How long may one request to Checkout run/);
+    expect(limits?.answer).toBe("2 s, 100, 6 copies");
+  });
+
+  it("lists open questions first", () => {
+    const design = answer(shop(), "stop-time", "30 s");
+    const order = questionsInOrder(designQuestions(design)).map((item) => item.state);
+    expect(order.indexOf("answered")).toBe(order.length - 1);
+  });
+});

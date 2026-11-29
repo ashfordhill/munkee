@@ -12,12 +12,20 @@ drawn, so that builders get the answer with the design and do not have to guess.
 
 | File | What it is |
 | --- | --- |
-| `rules.json` | The 92 guardrails, the 39 questions they raise, the named sets of kinds they use, and the kinds left without a guardrail. |
-| `apply.mjs` | Picks the guardrails, or the questions, for one blueprint. Needs only Node and the two JSON files beside it. |
+| `rules.json` | The 92 guardrails and the kinds left without a guardrail. |
+| `apply.mjs` | Picks the guardrails, or the questions, for one blueprint. Needs only Node 24, the two JSON files beside it and Munkee's questions (below). |
 | `catalogue.json` | A snapshot of Munkee's kinds and module slots, read from Munkee's code by `tools/extract-catalogue.mjs`. |
 | `sample/` | A small blueprint in the real format (versions 3 and 2 of the same drawing) and the output for it. |
 | `test/` | `run.mjs` checks the rules and the script against blueprints that Munkee's own code produced. |
-| `tools/` | The two scripts that read the Munkee repository. Nothing else here needs it. |
+| `tools/` | The two scripts that read the Munkee repository. |
+
+The 39 questions the guardrails raise, the named sets of kinds the matches use, and the 58
+situations that raise questions now live in Munkee itself, in
+`studio/packages/spec/src/design-questions.json`, matched by `design-questions.ts` beside it, so
+that the Studio asks them while a design is drawn. `apply.mjs` reads them from there (Node 24
+loads that TypeScript file as it is): there is no second copy here. A guardrail that asks
+questions names its situation (`attachesTo.situation`, the guardrail's own id), and finds its
+places by that situation's `summary` and `match`.
 
 ## Use
 
@@ -107,7 +115,7 @@ earlier one, so a pattern of several pieces is a join.
 | Condition | Holds when the value at the path… |
 | --- | --- |
 | `"queue"`, `300`, `true` | equals it |
-| `{ "in": ["a", "b"] }` or `{ "in": "@requestTiles" }` | is one of them (`@name` is a set under `sets` in `rules.json`) |
+| `{ "in": ["a", "b"] }` or `{ "in": "@requestTiles" }` | is one of them (`@name` is a set under `sets` in Munkee's `design-questions.json`) |
 | `{ "exists": true }` | is present (`false`: is absent) |
 | `{ "gt": 0 }` | is a number above it |
 | `{ "ref": "x.path" }` | equals that value of an earlier variable |
@@ -121,6 +129,11 @@ Three more fields say what a match means:
   only there to join or to be quoted (a link, a setting) does not multiply the output.
 - `anchor` is the attached piece it is printed under.
 - `flowOf` lists the pieces whose flows it belongs to. Left out, that is the anchor alone.
+
+A guardrail that asks questions has `"situation": "<its id>"` in `attachesTo` in place of
+`summary` and `match`, which are in Munkee's `design-questions.json` under `situations` with the
+questions it asks. `change-and-message-together` above is one: its summary and match are as shown,
+but they are kept there.
 
 `kinds` repeats, for people and for `--check`, which kinds the attached pieces can be. The
 script refuses to attach a guardrail to a piece whose kind is not listed there, so the two
@@ -159,8 +172,8 @@ a guardrail as the place where an answer should have been for twelve of the thin
 decide for themselves. A question puts that choice to the designer. The guardrails stay as they
 are, as rules for builders. The questions come on top.
 
-There are 39 questions, under `questions` in `rules.json`. 58 of the 92 guardrails ask at least
-one. A guardrail that leaves nothing open asks none.
+There are 39 questions, under `questions` in Munkee's
+`studio/packages/spec/src/design-questions.json`. 58 of the 92 guardrails ask at least one. A guardrail that leaves nothing open asks none.
 
 ### What a question holds
 
@@ -202,10 +215,10 @@ fit the number of pieces.
 
 ### How questions are matched
 
-A guardrail names its questions:
+A guardrail's situation (in `design-questions.json`) names its questions:
 
 ```json
-"questions": ["gateway-wait-and-resend", { "id": "service-limits", "as": { "service": "caller" } }]
+"asks": ["gateway-wait-and-resend", { "id": "service-limits", "as": { "service": "caller" } }]
 ```
 
 Wherever the guardrail matches, each of its questions is raised with the guardrail's own
@@ -471,7 +484,9 @@ checks that.
 
 ## Keeping it right
 
-- After editing `rules.json`, run `node apply.mjs --check` and `node test/run.mjs`. The check
+- After editing `rules.json` or Munkee's `design-questions.json`, run `node apply.mjs --check` and
+  `node test/run.mjs`, and Munkee's `pnpm check` (its `design-questions.test.ts` checks the
+  questions and situations on their own). The check
   refuses a rule with a number of its own, a product or hosting word, a placeholder the match
   does not bind, a kind that is not in the catalogue, or a catalogue kind that has neither a
   rule nor a reason in `uncovered`. It also refuses a rule that leaves something to be chosen and

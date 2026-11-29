@@ -86,9 +86,10 @@ export function renamedIds(ops: readonly OperationInput[]): Rekey[] {
 
 /**
  * Re-keys a tile's or a module's ID in place, with every reference to it: connection endpoints,
- * C1 bindings, the studio (bindings, owners, settings that name a tile, groups, entries, modules
- * and module links), ownership, operations, scope and generation (targets, bindings and the
- * selection IDs a module-level selection shares with its lead). Link IDs are never re-keyed.
+ * C1 bindings, the studio (bindings, owners, settings that name a tile, groups, entries, modules,
+ * module links and the keys of answers to questions), ownership, operations, scope and generation
+ * (targets, bindings and the selection IDs a module-level selection shares with its lead). Link
+ * IDs are never re-keyed.
  */
 export function rekeyDesign(design: DesignDocument, from: string, to: string): void {
   const swap = (value: string) => (value === from ? to : value);
@@ -123,6 +124,10 @@ export function rekeyDesign(design: DesignDocument, from: string, to: string): v
     for (const link of studio.componentConnections ?? []) {
       link.from = swap(link.from);
       link.to.id = swap(link.to.id);
+    }
+    for (const answer of studio.answers ?? []) {
+      const [question, pieces] = answer.key.split("@");
+      if (pieces) answer.key = `${question}@${pieces.split("+").map(swap).join("+")}`;
     }
   }
   if (design.schemaVersion !== 3) return;

@@ -633,7 +633,49 @@
     "revision": 0,
     "system": {
       "name": "TinyURL",
-      "description": "Shortens long URLs, redirects visitors quickly and counts their clicks asynchronously."
+      "description": "Shortens long URLs, redirects visitors quickly and counts their clicks asynchronously.",
+      "questions": [
+        {
+          "key": "stop-time",
+          "question": "stop-time",
+          "about": [],
+          "ask": "How long may a copy of a service take to finish what it has in hand after it is told to stop?",
+          "why": "With no figure, a stopping copy is either cut off in the middle of its requests, which shows as failed requests at every restart, or waited for without end, which shows as restarts that take minutes.",
+          "completeAnswer": "A time in seconds, the same for every service listed unless one is named with a time of its own.",
+          "concerns": ["redirect", "shorten", "stats-api"],
+          "state": "open"
+        },
+        {
+          "key": "dead-copy",
+          "question": "dead-copy",
+          "about": [],
+          "ask": "How soon must requests stop going to a copy that died without warning, and is a request that never reached it sent to another copy or failed back to its caller?",
+          "why": "Until a dead copy is noticed its share of all requests fails, so the failed share over that time is one in however many copies were running.",
+          "completeAnswer": "A time in seconds, and one of the choices.",
+          "choices": [
+            {
+              "choice": "Sent to another copy",
+              "when": "Fits when the piece that shares out requests can tell that the request never arrived, so that nothing is done twice."
+            },
+            {
+              "choice": "Failed back to the caller",
+              "when": "Fits when that cannot be told, or when every caller already retries under a request identity."
+            }
+          ],
+          "concerns": ["redirect", "shorten", "stats-api"],
+          "state": "open"
+        },
+        {
+          "key": "request-identity-memory",
+          "question": "request-identity-memory",
+          "about": [],
+          "ask": "For how long does a service remember the identity of a request that changed something, so that a repeat gets the first answer instead of making the change again?",
+          "why": "Too short, and a retry that comes later than the memory lasts makes the change a second time; with no end, the stored identities grow by one for every request ever made.",
+          "completeAnswer": "A time in hours or days, longer than the longest time any caller goes on retrying.",
+          "concerns": ["redirect", "shorten"],
+          "state": "open"
+        }
+      ]
     },
     "actions": [
       {
@@ -732,6 +774,18 @@
               }
             ]
           }
+        ],
+        "questions": [
+          {
+            "key": "own-logic-waits@analytics",
+            "question": "own-logic-waits",
+            "about": ["analytics"],
+            "ask": "Which steps of the own logic in Analytics worker wait, time out or act later, and for each: how long, in which store is it kept, and which part's clock decides that the time has come?",
+            "why": "A wait that nobody listed ends up as a timer in one copy's memory, and the first restart shows it as work that never finishes or a deadline that never comes.",
+            "completeAnswer": "A list with, for each step, the time and its unit, the store that keeps what is waited for, and the part whose clock decides; or 'none'.",
+            "concerns": ["analytics-aggregation"],
+            "state": "open"
+          }
         ]
       },
       {
@@ -778,6 +832,19 @@
                 "kinds": ["cache"],
                 "reason": "A cache reader needs a cache connection."
               }
+            ],
+            "questions": [
+              {
+                "key": "in-process-lifetime@redirect-cache-reader",
+                "question": "in-process-lifetime",
+                "about": ["redirect-cache-reader"],
+                "ask": "How long may a copy go on serving the entries that Cache reader keeps inside it before it looks again?",
+                "why": "For that long two copies can give different answers to the same request, which shows as values that flip between old and new.",
+                "completeAnswer": "A time in seconds, no longer than the design accepts an answer being out of date.",
+                "known": ["Cache reader serves its own copy for 60 s"],
+                "state": "answered",
+                "answeredBySettings": true
+              }
             ]
           },
           {
@@ -796,6 +863,22 @@
               {
                 "kinds": ["queue"],
                 "reason": "An event publisher needs a publish connection to a queue."
+              }
+            ],
+            "questions": [
+              {
+                "key": "batch-hold@redirect-click-publisher",
+                "question": "batch-hold",
+                "about": ["redirect-click-publisher"],
+                "ask": "How many messages may Click publisher hold back to send together, and for how long at most?",
+                "why": "Unset, either every message goes out alone and the gain of sending together is lost, or messages wait for a batch that never fills.",
+                "completeAnswer": "A number of messages and a time in milliseconds.",
+                "known": [
+                  "Click publisher sends up to 500 messages together",
+                  "Click publisher holds a message back for up to 50 ms"
+                ],
+                "state": "answered",
+                "answeredBySettings": true
               }
             ]
           },
@@ -830,6 +913,42 @@
             },
             "thirdParty": ["CDN"],
             "requires": []
+          }
+        ],
+        "questions": [
+          {
+            "key": "way-in-limits@redirect",
+            "question": "way-in-limits",
+            "about": ["redirect"],
+            "ask": "Which kinds of request come in through Redirect service, how many of each must be carried at the busiest, what is the limit for each, and is the excess refused at Redirect service or further in?",
+            "why": "When kinds of request share one limit a burst of one makes the others late, and excess that is refused only further in has already cost every piece it passed through.",
+            "completeAnswer": "For each kind of request: the load at the busiest (requests a second and the size of a burst), its limit, and the piece that refuses the excess.",
+            "choices": [
+              {
+                "choice": "Refused at the way in",
+                "when": "Fits whenever more than one kind of request comes in through Redirect service, or a piece behind it can run out before it does."
+              },
+              {
+                "choice": "Refused further in, by the service that does the work",
+                "when": "Fits only when a single kind of request comes in and nothing between Redirect service and that service can run out first."
+              }
+            ],
+            "state": "open"
+          },
+          {
+            "key": "service-limits@redirect",
+            "question": "service-limits",
+            "about": ["redirect"],
+            "ask": "How long may one request to Redirect service run, how many requests may one copy of it handle at once, and how many copies may run?",
+            "why": "Unset, a slow dependency holds requests open without end, a burst is taken in until memory runs out, and no pool or limit elsewhere can be sized against the number of copies.",
+            "completeAnswer": "A time in milliseconds, a number of requests at once for one copy, and the largest number of copies.",
+            "known": [
+              "a request to Redirect service may run 250 ms",
+              "one copy of Redirect service handles 5000 requests at once",
+              "up to 30 copies of Redirect service may run"
+            ],
+            "state": "answered",
+            "answeredBySettings": true
           }
         ]
       },
@@ -874,6 +993,42 @@
               }
             ]
           }
+        ],
+        "questions": [
+          {
+            "key": "way-in-limits@shorten",
+            "question": "way-in-limits",
+            "about": ["shorten"],
+            "ask": "Which kinds of request come in through Shorten service, how many of each must be carried at the busiest, what is the limit for each, and is the excess refused at Shorten service or further in?",
+            "why": "When kinds of request share one limit a burst of one makes the others late, and excess that is refused only further in has already cost every piece it passed through.",
+            "completeAnswer": "For each kind of request: the load at the busiest (requests a second and the size of a burst), its limit, and the piece that refuses the excess.",
+            "choices": [
+              {
+                "choice": "Refused at the way in",
+                "when": "Fits whenever more than one kind of request comes in through Shorten service, or a piece behind it can run out before it does."
+              },
+              {
+                "choice": "Refused further in, by the service that does the work",
+                "when": "Fits only when a single kind of request comes in and nothing between Shorten service and that service can run out first."
+              }
+            ],
+            "state": "open"
+          },
+          {
+            "key": "service-limits@shorten",
+            "question": "service-limits",
+            "about": ["shorten"],
+            "ask": "How long may one request to Shorten service run, how many requests may one copy of it handle at once, and how many copies may run?",
+            "why": "Unset, a slow dependency holds requests open without end, a burst is taken in until memory runs out, and no pool or limit elsewhere can be sized against the number of copies.",
+            "completeAnswer": "A time in milliseconds, a number of requests at once for one copy, and the largest number of copies.",
+            "known": [
+              "a request to Shorten service may run 3000 ms",
+              "one copy of Shorten service handles 200 requests at once",
+              "up to 6 copies of Shorten service may run"
+            ],
+            "state": "answered",
+            "answeredBySettings": true
+          }
         ]
       },
       {
@@ -917,6 +1072,42 @@
               }
             ]
           }
+        ],
+        "questions": [
+          {
+            "key": "way-in-limits@stats-api",
+            "question": "way-in-limits",
+            "about": ["stats-api"],
+            "ask": "Which kinds of request come in through Stats API, how many of each must be carried at the busiest, what is the limit for each, and is the excess refused at Stats API or further in?",
+            "why": "When kinds of request share one limit a burst of one makes the others late, and excess that is refused only further in has already cost every piece it passed through.",
+            "completeAnswer": "For each kind of request: the load at the busiest (requests a second and the size of a burst), its limit, and the piece that refuses the excess.",
+            "choices": [
+              {
+                "choice": "Refused at the way in",
+                "when": "Fits whenever more than one kind of request comes in through Stats API, or a piece behind it can run out before it does."
+              },
+              {
+                "choice": "Refused further in, by the service that does the work",
+                "when": "Fits only when a single kind of request comes in and nothing between Stats API and that service can run out first."
+              }
+            ],
+            "state": "open"
+          },
+          {
+            "key": "service-limits@stats-api",
+            "question": "service-limits",
+            "about": ["stats-api"],
+            "ask": "How long may one request to Stats API run, how many requests may one copy of it handle at once, and how many copies may run?",
+            "why": "Unset, a slow dependency holds requests open without end, a burst is taken in until memory runs out, and no pool or limit elsewhere can be sized against the number of copies.",
+            "completeAnswer": "A time in milliseconds, a number of requests at once for one copy, and the largest number of copies.",
+            "known": [
+              "a request to Stats API may run 1000 ms",
+              "one copy of Stats API handles 200 requests at once",
+              "up to 6 copies of Stats API may run"
+            ],
+            "state": "answered",
+            "answeredBySettings": true
+          }
         ]
       }
     ],
@@ -939,7 +1130,48 @@
         "owner": {
           "kind": "element",
           "id": "analytics"
-        }
+        },
+        "questions": [
+          {
+            "key": "ready-made-part@analytics-store",
+            "question": "ready-made-part",
+            "about": ["analytics-store"],
+            "ask": "Which product is Analytics store, what processor and memory allowance does it get, and what load must it carry on that allowance?",
+            "why": "Products that do the same job can differ by a factor of two in processor time for one request, so an unmeasured choice can halve what the whole system carries before Analytics store runs out.",
+            "completeAnswer": "The product and its version, a processor and memory allowance, and the load at the busiest (requests, messages or connections a second).",
+            "known": [
+              "the engine of Analytics store is set to clickhouse",
+              "the provider of Analytics store is set to self-hosted"
+            ],
+            "state": "open"
+          },
+          {
+            "key": "database-connections@analytics-store",
+            "question": "database-connections",
+            "about": ["analytics-store"],
+            "ask": "For each service that uses Analytics store, how many connections may one copy hold, how long may a query run, and how long may a request wait for a connection?",
+            "why": "Pools sized one service at a time add up past what Analytics store accepts, which shows as refused connections once every copy is busy, and a query with no limit holds its connection and its locks for as long as it likes.",
+            "completeAnswer": "For each service listed: a number of connections for one copy, how many copies may run where that is not already said, and two times in milliseconds.",
+            "known": [
+              "Aggregate writer holds 10 connections",
+              "a query from Aggregate writer may run 30000 ms",
+              "Stats reader holds 10 connections",
+              "a query from Stats reader may run 5000 ms"
+            ],
+            "concerns": ["analytics-data", "stats-data"],
+            "state": "open"
+          },
+          {
+            "key": "round-trips@analytics-store",
+            "question": "round-trips",
+            "about": ["analytics-store"],
+            "ask": "How many round trips to Analytics store may one step of a request take?",
+            "why": "A step sent one statement at a time costs several times the round trips of the same step sent as one call, and on a small allowance Analytics store then sets the limit of the whole system.",
+            "completeAnswer": "A number, for each service listed if they differ; a step that needs more is drawn again or named as an exception.",
+            "concerns": ["analytics", "stats-api"],
+            "state": "open"
+          }
+        ]
       },
       {
         "id": "click-events",
@@ -961,7 +1193,38 @@
         "owner": {
           "kind": "element",
           "id": "redirect"
-        }
+        },
+        "questions": [
+          {
+            "key": "ready-made-part@click-events",
+            "question": "ready-made-part",
+            "about": ["click-events"],
+            "ask": "Which product is Click events, what processor and memory allowance does it get, and what load must it carry on that allowance?",
+            "why": "Products that do the same job can differ by a factor of two in processor time for one request, so an unmeasured choice can halve what the whole system carries before Click events runs out.",
+            "completeAnswer": "The product and its version, a processor and memory allowance, and the load at the busiest (requests, messages or connections a second).",
+            "known": ["the provider of Click events is set to self-hosted"],
+            "state": "open"
+          },
+          {
+            "key": "message-order@click-events",
+            "question": "message-order",
+            "about": ["click-events"],
+            "ask": "Must messages on Click events about the same thing be applied in the order they were sent, and what is that thing?",
+            "why": "If order matters and nothing carries it, a late message overwrites a newer one and the two ends disagree until the next change, and if it does not matter, versions and one-at-a-time handling are cost with no gain.",
+            "completeAnswer": "One of the choices, and for the first the field that names the thing and the field that orders its messages.",
+            "choices": [
+              {
+                "choice": "Order matters",
+                "when": "Fits when a message says what something now is, so that the latest one must win."
+              },
+              {
+                "choice": "Each message stands alone",
+                "when": "Fits when a message reports something that happened and is complete in itself."
+              }
+            ],
+            "state": "open"
+          }
+        ]
       },
       {
         "id": "url-cache",
@@ -984,7 +1247,49 @@
         "owner": {
           "kind": "element",
           "id": "redirect"
-        }
+        },
+        "questions": [
+          {
+            "key": "ready-made-part@url-cache",
+            "question": "ready-made-part",
+            "about": ["url-cache"],
+            "ask": "Which product is URL cache, what processor and memory allowance does it get, and what load must it carry on that allowance?",
+            "why": "Products that do the same job can differ by a factor of two in processor time for one request, so an unmeasured choice can halve what the whole system carries before URL cache runs out.",
+            "completeAnswer": "The product and its version, a processor and memory allowance, and the load at the busiest (requests, messages or connections a second).",
+            "known": [
+              "the engine of URL cache is set to redis-compatible",
+              "the provider of URL cache is set to self-hosted"
+            ],
+            "state": "open"
+          },
+          {
+            "key": "cache-contract@url-cache",
+            "question": "cache-contract",
+            "about": ["url-cache"],
+            "ask": "How old may an entry in URL cache be, is it removed when what it copies changes or left to run out, and how long is URL cache waited for before the store behind it is asked instead?",
+            "why": "Unstated, a change stays invisible for a full lifetime with nobody able to say whether that is a fault, and a slow cache adds its whole delay to every request it was meant to speed up.",
+            "completeAnswer": "An age in seconds, one of the choices, and a time in milliseconds.",
+            "choices": [
+              {
+                "choice": "Left to run out",
+                "when": "Fits when being out of date for one lifetime harms nobody."
+              },
+              {
+                "choice": "Removed by the writer when the record changes",
+                "when": "Fits when a change must show sooner than a lifetime and the writer can reach URL cache."
+              },
+              {
+                "choice": "Stored under a new key for each version",
+                "when": "Fits when readers can learn the current version cheaply."
+              }
+            ],
+            "known": [
+              "entries in URL cache live 86400 s",
+              "Cache reader keeps an entry for 86400 s"
+            ],
+            "state": "open"
+          }
+        ]
       },
       {
         "id": "url-db",
@@ -1006,7 +1311,48 @@
         "owner": {
           "kind": "element",
           "id": "shorten"
-        }
+        },
+        "questions": [
+          {
+            "key": "ready-made-part@url-db",
+            "question": "ready-made-part",
+            "about": ["url-db"],
+            "ask": "Which product is URL database, what processor and memory allowance does it get, and what load must it carry on that allowance?",
+            "why": "Products that do the same job can differ by a factor of two in processor time for one request, so an unmeasured choice can halve what the whole system carries before URL database runs out.",
+            "completeAnswer": "The product and its version, a processor and memory allowance, and the load at the busiest (requests, messages or connections a second).",
+            "known": [
+              "the engine of URL database is set to postgresql",
+              "the provider of URL database is set to self-hosted"
+            ],
+            "state": "open"
+          },
+          {
+            "key": "database-connections@url-db",
+            "question": "database-connections",
+            "about": ["url-db"],
+            "ask": "For each service that uses URL database, how many connections may one copy hold, how long may a query run, and how long may a request wait for a connection?",
+            "why": "Pools sized one service at a time add up past what URL database accepts, which shows as refused connections once every copy is busy, and a query with no limit holds its connection and its locks for as long as it likes.",
+            "completeAnswer": "For each service listed: a number of connections for one copy, how many copies may run where that is not already said, and two times in milliseconds.",
+            "known": [
+              "Link reader holds 50 connections",
+              "a query from Link reader may run 200 ms",
+              "Link writer holds 20 connections",
+              "a query from Link writer may run 2000 ms"
+            ],
+            "concerns": ["redirect-data", "shorten-data"],
+            "state": "open"
+          },
+          {
+            "key": "round-trips@url-db",
+            "question": "round-trips",
+            "about": ["url-db"],
+            "ask": "How many round trips to URL database may one step of a request take?",
+            "why": "A step sent one statement at a time costs several times the round trips of the same step sent as one call, and on a small allowance URL database then sets the limit of the whole system.",
+            "completeAnswer": "A number, for each service listed if they differ; a step that needs more is drawn again or named as an exception.",
+            "concerns": ["redirect", "shorten"],
+            "state": "open"
+          }
+        ]
       }
     ],
     "externals": [],
@@ -1044,7 +1390,57 @@
         "protocol": "Messaging",
         "interaction": "Asynchronous",
         "security": "Service identity",
-        "channelUse": "consume"
+        "channelUse": "consume",
+        "questions": [
+          {
+            "key": "consumer-pace@analytics+click-events",
+            "question": "consumer-pace",
+            "about": ["analytics", "click-events"],
+            "ask": "How many messages from Click events may Analytics worker work on at once, how many does it take in one pass, and what is the most that one group (a tenant, a zone, a key) may have of a pass?",
+            "why": "With no share for each group, one busy group fills every place in a pass and the work of all the others waits for as long as that group stays busy.",
+            "completeAnswer": "A number at once, a number for one pass, what a group is in this design, and the largest share of a pass that one group may take.",
+            "known": [
+              "Click consumer works on 8 messages at once",
+              "Analytics worker is set to 8 at once",
+              "Click consumer takes 1000 messages in one pass"
+            ],
+            "state": "open"
+          },
+          {
+            "key": "failing-message@analytics+click-events",
+            "question": "failing-message",
+            "about": ["analytics", "click-events"],
+            "ask": "How many times does Analytics worker try a message from Click events, how long may one attempt hold it, and where does it go when every attempt has failed?",
+            "why": "With no end one bad message is tried for ever and holds up the rest, and with no hold time a slow attempt is handed to a second copy while the first is still at work.",
+            "completeAnswer": "A number of attempts, a time in seconds for one attempt, and the name of the place for set-aside messages (a queue in the design, or a store).",
+            "known": ["Click consumer retries a message 5 times"],
+            "state": "open"
+          },
+          {
+            "key": "message-age@analytics+click-events",
+            "question": "message-age",
+            "about": ["analytics", "click-events"],
+            "ask": "How old may a message from Click events be when Analytics worker still acts on it, which part's clock stamps it and at what moment, and what happens to one that is older?",
+            "why": "Judged by the wrong clock or at the wrong moment, the age is off by the time in transit or by the difference between two clocks, so good messages are dropped or stale ones acted on.",
+            "completeAnswer": "An age with its unit, or 'no limit'; one of the choices; what is done with an older message; and for how long handled messages are remembered.",
+            "choices": [
+              {
+                "choice": "The publisher's clock, when the message is sent",
+                "when": "Fits when the age that matters is that of the thing the message reports."
+              },
+              {
+                "choice": "The clock of Click events, when it accepts the message",
+                "when": "Fits when the clocks of publishers cannot be trusted or compared."
+              },
+              {
+                "choice": "The clock of Analytics worker, when it receives the message",
+                "when": "Fits only when time spent waiting in Click events does not count against the age."
+              }
+            ],
+            "known": ["Click events keeps messages for 604800 s"],
+            "state": "open"
+          }
+        ]
       },
       {
         "id": "redirect-cache",
@@ -1078,7 +1474,32 @@
         "protocol": "Messaging",
         "interaction": "Asynchronous",
         "security": "Service identity",
-        "channelUse": "publish"
+        "channelUse": "publish",
+        "questions": [
+          {
+            "key": "publish-when-queue-away@redirect+click-events",
+            "question": "publish-when-queue-away",
+            "about": ["redirect", "click-events"],
+            "ask": "When Click events cannot take a message from Redirect service, is the request refused, accepted with the message kept to be sent later, or accepted with the message possibly lost?",
+            "why": "Undecided, the request either hangs on Click events or reports success for a message that never arrives, and the loss shows only when what consumers hold no longer adds up.",
+            "completeAnswer": "One of the choices, and for the second where the message is kept and how many may wait.",
+            "choices": [
+              {
+                "choice": "Refused",
+                "when": "Fits when the change is worthless unless the message goes out."
+              },
+              {
+                "choice": "Accepted, with the message kept and sent later",
+                "when": "Fits when the message must not be lost; it needs a store to keep it in, which is what a publisher's outbox is for."
+              },
+              {
+                "choice": "Accepted, with the message possibly lost",
+                "when": "Fits only for messages that nobody has to act on, such as counts that may be a little short."
+              }
+            ],
+            "state": "open"
+          }
+        ]
       },
       {
         "id": "redirect-db",
@@ -1095,7 +1516,18 @@
         "protocol": "SQL",
         "interaction": "Request / response",
         "security": "Service identity",
-        "access": "read"
+        "access": "read",
+        "questions": [
+          {
+            "key": "read-promise@redirect+url-db",
+            "question": "read-promise",
+            "about": ["redirect", "url-db"],
+            "ask": "How old may what Redirect service reads from URL database be, how long may a read take while writes are at their heaviest, and which reads must show the caller's own latest change?",
+            "why": "Unstated, a reader stalls behind heavy writes or shows a user data that misses the change they have just made, and nobody can say whether a measured delay is a fault.",
+            "completeAnswer": "An age with its unit, a time in milliseconds, and the list of reads that must be up to date, or 'none'.",
+            "state": "open"
+          }
+        ]
       },
       {
         "id": "shorten-db",
@@ -1129,7 +1561,18 @@
         "protocol": "SQL",
         "interaction": "Request / response",
         "security": "Service identity",
-        "access": "read"
+        "access": "read",
+        "questions": [
+          {
+            "key": "read-promise@stats-api+analytics-store",
+            "question": "read-promise",
+            "about": ["stats-api", "analytics-store"],
+            "ask": "How old may what Stats API reads from Analytics store be, how long may a read take while writes are at their heaviest, and which reads must show the caller's own latest change?",
+            "why": "Unstated, a reader stalls behind heavy writes or shows a user data that misses the change they have just made, and nobody can say whether a measured delay is a fault.",
+            "completeAnswer": "An age with its unit, a time in milliseconds, and the list of reads that must be up to date, or 'none'.",
+            "state": "open"
+          }
+        ]
       }
     ],
     "componentLinks": [
@@ -1252,6 +1695,192 @@
           "id": "analytics-store",
           "via": "stats-read"
         }
+      }
+    ],
+    "openQuestions": [
+      {
+        "key": "stop-time",
+        "on": {
+          "kind": "system",
+          "id": "system"
+        },
+        "ask": "How long may a copy of a service take to finish what it has in hand after it is told to stop?"
+      },
+      {
+        "key": "dead-copy",
+        "on": {
+          "kind": "system",
+          "id": "system"
+        },
+        "ask": "How soon must requests stop going to a copy that died without warning, and is a request that never reached it sent to another copy or failed back to its caller?"
+      },
+      {
+        "key": "request-identity-memory",
+        "on": {
+          "kind": "system",
+          "id": "system"
+        },
+        "ask": "For how long does a service remember the identity of a request that changed something, so that a repeat gets the first answer instead of making the change again?"
+      },
+      {
+        "key": "ready-made-part@analytics-store",
+        "on": {
+          "kind": "resource",
+          "id": "analytics-store"
+        },
+        "ask": "Which product is Analytics store, what processor and memory allowance does it get, and what load must it carry on that allowance?"
+      },
+      {
+        "key": "ready-made-part@click-events",
+        "on": {
+          "kind": "resource",
+          "id": "click-events"
+        },
+        "ask": "Which product is Click events, what processor and memory allowance does it get, and what load must it carry on that allowance?"
+      },
+      {
+        "key": "ready-made-part@url-cache",
+        "on": {
+          "kind": "resource",
+          "id": "url-cache"
+        },
+        "ask": "Which product is URL cache, what processor and memory allowance does it get, and what load must it carry on that allowance?"
+      },
+      {
+        "key": "ready-made-part@url-db",
+        "on": {
+          "kind": "resource",
+          "id": "url-db"
+        },
+        "ask": "Which product is URL database, what processor and memory allowance does it get, and what load must it carry on that allowance?"
+      },
+      {
+        "key": "way-in-limits@redirect",
+        "on": {
+          "kind": "service",
+          "id": "redirect"
+        },
+        "ask": "Which kinds of request come in through Redirect service, how many of each must be carried at the busiest, what is the limit for each, and is the excess refused at Redirect service or further in?"
+      },
+      {
+        "key": "way-in-limits@stats-api",
+        "on": {
+          "kind": "service",
+          "id": "stats-api"
+        },
+        "ask": "Which kinds of request come in through Stats API, how many of each must be carried at the busiest, what is the limit for each, and is the excess refused at Stats API or further in?"
+      },
+      {
+        "key": "way-in-limits@shorten",
+        "on": {
+          "kind": "service",
+          "id": "shorten"
+        },
+        "ask": "Which kinds of request come in through Shorten service, how many of each must be carried at the busiest, what is the limit for each, and is the excess refused at Shorten service or further in?"
+      },
+      {
+        "key": "publish-when-queue-away@redirect+click-events",
+        "on": {
+          "kind": "connection",
+          "id": "redirect-clicks"
+        },
+        "ask": "When Click events cannot take a message from Redirect service, is the request refused, accepted with the message kept to be sent later, or accepted with the message possibly lost?"
+      },
+      {
+        "key": "consumer-pace@analytics+click-events",
+        "on": {
+          "kind": "connection",
+          "id": "click-events-analytics"
+        },
+        "ask": "How many messages from Click events may Analytics worker work on at once, how many does it take in one pass, and what is the most that one group (a tenant, a zone, a key) may have of a pass?"
+      },
+      {
+        "key": "failing-message@analytics+click-events",
+        "on": {
+          "kind": "connection",
+          "id": "click-events-analytics"
+        },
+        "ask": "How many times does Analytics worker try a message from Click events, how long may one attempt hold it, and where does it go when every attempt has failed?"
+      },
+      {
+        "key": "message-age@analytics+click-events",
+        "on": {
+          "kind": "connection",
+          "id": "click-events-analytics"
+        },
+        "ask": "How old may a message from Click events be when Analytics worker still acts on it, which part's clock stamps it and at what moment, and what happens to one that is older?"
+      },
+      {
+        "key": "message-order@click-events",
+        "on": {
+          "kind": "resource",
+          "id": "click-events"
+        },
+        "ask": "Must messages on Click events about the same thing be applied in the order they were sent, and what is that thing?"
+      },
+      {
+        "key": "database-connections@analytics-store",
+        "on": {
+          "kind": "resource",
+          "id": "analytics-store"
+        },
+        "ask": "For each service that uses Analytics store, how many connections may one copy hold, how long may a query run, and how long may a request wait for a connection?"
+      },
+      {
+        "key": "database-connections@url-db",
+        "on": {
+          "kind": "resource",
+          "id": "url-db"
+        },
+        "ask": "For each service that uses URL database, how many connections may one copy hold, how long may a query run, and how long may a request wait for a connection?"
+      },
+      {
+        "key": "round-trips@analytics-store",
+        "on": {
+          "kind": "resource",
+          "id": "analytics-store"
+        },
+        "ask": "How many round trips to Analytics store may one step of a request take?"
+      },
+      {
+        "key": "round-trips@url-db",
+        "on": {
+          "kind": "resource",
+          "id": "url-db"
+        },
+        "ask": "How many round trips to URL database may one step of a request take?"
+      },
+      {
+        "key": "read-promise@redirect+url-db",
+        "on": {
+          "kind": "connection",
+          "id": "redirect-db"
+        },
+        "ask": "How old may what Redirect service reads from URL database be, how long may a read take while writes are at their heaviest, and which reads must show the caller's own latest change?"
+      },
+      {
+        "key": "read-promise@stats-api+analytics-store",
+        "on": {
+          "kind": "connection",
+          "id": "stats-read"
+        },
+        "ask": "How old may what Stats API reads from Analytics store be, how long may a read take while writes are at their heaviest, and which reads must show the caller's own latest change?"
+      },
+      {
+        "key": "cache-contract@url-cache",
+        "on": {
+          "kind": "resource",
+          "id": "url-cache"
+        },
+        "ask": "How old may an entry in URL cache be, is it removed when what it copies changes or left to run out, and how long is URL cache waited for before the store behind it is asked instead?"
+      },
+      {
+        "key": "own-logic-waits@analytics",
+        "on": {
+          "kind": "service",
+          "id": "analytics"
+        },
+        "ask": "Which steps of the own logic in Analytics worker wait, time out or act later, and for each: how long, in which store is it kept, and which part's clock decides that the time has come?"
       }
     ],
     "omitted": [],

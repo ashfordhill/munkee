@@ -25,6 +25,7 @@ import {
   operationContractsSchema,
 } from "./operation-contracts.ts";
 import { designOwnership, ownershipFindings, ownershipSchema } from "./ownership.ts";
+import { questionKeySchema } from "./question-answer.ts";
 import { designReadinessSchema } from "./readiness-types.ts";
 import { connectionPresentation, relationshipInteractionSchema } from "./relationship-display.ts";
 import {
@@ -50,10 +51,45 @@ import {
   studioRetrySchema,
   studioSettingsSchema,
 } from "./studio-model.ts";
+import {
+  type DesignQuestion,
+  questionStates,
+  questionsOfBlueprint,
+  sameQuestionPlace,
+} from "./studio-questions.ts";
 import { validateStudio } from "./studio-validation.ts";
 
 export const blueprintVersion = 2 as const;
 const text = z.string();
+/**
+ * A question the design raises (`studio-questions.ts`), served on the piece it is shown on: the
+ * design's on `system`, a link's on its connection. `about` names the pieces it is about by ID.
+ */
+export const blueprintQuestionSchema = z.strictObject({
+  key: questionKeySchema,
+  /** The question's id, the same in every design. */
+  question: idSchema,
+  about: z.array(idSchema),
+  ask: text,
+  why: text,
+  /** What a complete answer says. */
+  completeAnswer: text,
+  choices: z.array(z.strictObject({ choice: text, when: text })).optional(),
+  /** What settings in the design already say about it. */
+  known: z.array(text).optional(),
+  /** For a question asked once about several pieces: their IDs. */
+  concerns: z.array(idSchema).optional(),
+  state: z.enum(questionStates),
+  /** The designer's answer: plain text, as written. */
+  answer: text.optional(),
+  /** Why the question does not apply to this design. */
+  doesNotApply: text.optional(),
+  /** Settings in the design answer it (they are in `known`); confirm they were chosen. */
+  answeredBySettings: z.literal(true).optional(),
+});
+export type BlueprintQuestion = z.output<typeof blueprintQuestionSchema>;
+/** A piece's questions; absent when it has none. */
+const questions = z.array(blueprintQuestionSchema).optional();
 const definition = z.strictObject({
   ...definitionRefSchema.shape,
   /** `unresolved` keeps an unknown definition version explicit; it is never substituted. */
@@ -68,6 +104,8 @@ const elementBase = {
   context: idSchema.optional(),
   /** The designer's note on this tile: plain text, as written. */
   note: text.optional(),
+  /** The questions shown on this tile. */
+  questions,
 };
 
 const componentTargetKindSchema = z.enum([
@@ -93,6 +131,8 @@ export const blueprintComponentSchema = z.strictObject({
   requires: z.array(z.strictObject({ kinds: z.array(componentTargetKindSchema), reason: text })),
   /** The designer's note on this module: plain text, as written. */
   note: text.optional(),
+  /** The questions shown on this module. */
+  questions,
 });
 /** One C2 deployable: one future generated service. */
 export const blueprintServiceSchema = z.strictObject({
@@ -118,7 +158,13 @@ export const blueprintExternalSchema = z.discriminatedUnion("source", [
     /** A listed provider, or the name the designer typed. */
     provider: studioProductSchema(studioExternalProviderSchema),
   }),
-  z.strictObject({ source: z.literal("context"), id: idSchema, name: text, description: text }),
+  z.strictObject({
+    source: z.literal("context"),
+    id: idSchema,
+    name: text,
+    description: text,
+    questions,
+  }),
 ]);
 export const blueprintGroupSchema = z.strictObject({
   id: idSchema,
@@ -148,6 +194,8 @@ export const blueprintConnectionSchema = z.strictObject({
   retry: studioRetrySchema.optional(),
   /** The designer's note on this link: plain text, as written. */
   note: text.optional(),
+  /** The questions shown on this link. */
+  questions,
 });
 /** A component's use of a sibling component or, through a traced C2 connection, an element. */
 export const blueprintComponentLinkSchema = z.strictObject({
@@ -185,8 +233,11 @@ export const designBlueprintSchema = z.strictObject({
   blueprint: z.literal(blueprintVersion),
   /** Semantic design revision the blueprint was read from. */
   revision: z.int().nonnegative(),
-  /** `note`: the designer's note on the design as a whole, plain text as written. */
-  system: z.strictObject({ name: text, description: text, note: text.optional() }),
+  /**
+   * `note`: the designer's note on the design as a whole, plain text as written; `questions`:
+   * those asked once for the whole design.
+   */
+  system: z.strictObject({ name: text, description: text, note: text.optional(), questions }),
   /** The user's actions, in lane order (download, then upload). */
   actions: z.array(blueprintActionSchema),
   /** The actions' lane entries, sorted by lane then element. */
@@ -197,6 +248,20 @@ export const designBlueprintSchema = z.strictObject({
   groups: z.array(blueprintGroupSchema),
   connections: z.array(blueprintConnectionSchema),
   componentLinks: z.array(blueprintComponentLinkSchema),
+  /**
+   * Every question still open, in the order they are asked, with where it is served: `system`, a
+   * service, resource or external, a `component`, or a `connection`.
+   */
+  openQuestions: z.array(
+    z.strictObject({
+      key: questionKeySchema,
+      on: z.strictObject({
+        kind: z.enum(["system", "service", "resource", "external", "component", "connection"]),
+        id: idSchema,
+      }),
+      ask: text,
+    }),
+  ),
   /** Design parts that exist but are outside the finite studio model, so nothing vanishes silently. */
   omitted: z.array(blueprintOmissionSchema),
   /**
@@ -404,7 +469,74 @@ export function designBlueprintV3(design: DesignDocument, projectName = ""): Des
   };
 }
 
+/**
+ * The questions the design raises, each with its place, state and answer (`studio-questions.ts`).
+ * Pure: worked out from the design's blueprint every time.
+ */
+export function designQuestions(design: DesignDocument): DesignQuestion[] {
+  return questionsOfBlueprint(
+    projectBlueprintBase(design, ""),
+    design.architecture?.studio?.answers,
+  );
+}
+
 function projectLegacyBlueprint(design: DesignDocument, projectName: string): DesignBlueprint {
+  const blueprint = projectBlueprintBase(design, projectName);
+  const raised = questionsOfBlueprint(blueprint, design.architecture?.studio?.answers);
+  const served = (item: DesignQuestion): BlueprintQuestion => ({
+    key: item.key,
+    question: item.question,
+    about: item.about.map((piece) => piece.id),
+    ask: item.ask,
+    why: item.why,
+    completeAnswer: item.completeAnswer,
+    ...(item.choices.length && { choices: item.choices.map((choice) => ({ ...choice })) }),
+    ...(item.known.length && { known: [...item.known] }),
+    ...(item.concerns.length && { concerns: item.concerns.map((piece) => piece.id) }),
+    state: item.state,
+    ...(item.answer && { answer: item.answer }),
+    ...(item.doesNotApply && { doesNotApply: item.doesNotApply }),
+    ...(item.answeredBySettings && { answeredBySettings: true as const }),
+  });
+  const at = <T extends { questions?: BlueprintQuestion[] }>(
+    piece: T,
+    place: DesignQuestion["place"],
+  ) => {
+    const here = raised.filter((item) => sameQuestionPlace(item.place, place)).map(served);
+    if (here.length) piece.questions = here;
+  };
+  at(blueprint.system, "design");
+  for (const service of blueprint.services) {
+    at(service, { tile: service.id });
+    for (const component of service.components) at(component, { module: component.id });
+  }
+  for (const tile of [...blueprint.resources, ...blueprint.externals]) at(tile, { tile: tile.id });
+  for (const connection of blueprint.connections)
+    if (connection.source === "design") at(connection, { link: connection.id });
+  const kindOf = new Map<string, "service" | "resource" | "external">([
+    ...blueprint.services.map((item) => [item.id, "service"] as const),
+    ...blueprint.resources.map((item) => [item.id, "resource"] as const),
+    ...blueprint.externals.map((item) => [item.id, "external"] as const),
+  ]);
+  blueprint.openQuestions = raised
+    .filter((item) => item.state === "open")
+    .map((item) => {
+      const place = item.place;
+      const on =
+        place === "design"
+          ? { kind: "system" as const, id: "system" }
+          : "module" in place
+            ? { kind: "component" as const, id: place.module }
+            : "link" in place
+              ? { kind: "connection" as const, id: place.link }
+              : { kind: kindOf.get(place.tile) ?? ("service" as const), id: place.tile };
+      return { key: item.key, on, ask: item.ask };
+    });
+  return blueprint;
+}
+
+/** The blueprint without its questions, which are worked out from it. */
+function projectBlueprintBase(design: DesignDocument, projectName: string): DesignBlueprint {
   const architecture = design.architecture;
   const studio = architecture?.studio;
   const bindings = new Map<string, StudioElementBinding>(
@@ -630,6 +762,7 @@ function projectLegacyBlueprint(design: DesignDocument, projectName: string): De
     })),
     connections,
     componentLinks,
+    openQuestions: [],
     omitted,
     findings: validateStudio(design).map((item) => clone(item)),
   };

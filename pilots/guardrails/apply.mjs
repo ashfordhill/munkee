@@ -6,15 +6,35 @@
 //   node apply.mjs <blueprint.json> --questions  what a designer must answer before it is built
 //   node apply.mjs --check                       checks rules.json against catalogue.json
 //
-// It needs only Node and the two JSON files beside it. README.md explains the match language.
+// It needs only Node 24, the two JSON files beside it and Munkee's questions, which live in the spec
+// package (studio/packages/spec/src/design-questions.json, matched by design-questions.ts beside
+// it): the questions, the sets of kinds and the situations that raise questions. A rule that asks
+// questions names its situation, and finds its places by that situation's match. README.md
+// explains the match language.
 import { readFileSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { questionBook as spec, raiseQuestions } from "../../studio/packages/spec/src/design-questions.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
-const ruleBook = readJson(join(here, "rules.json"));
 const catalogue = readJson(join(here, "catalogue.json"));
+const situations = new Map(spec.situations.map((situation) => [situation.id, situation]));
+const ruleBook = (() => {
+  const book = readJson(join(here, "rules.json"));
+  // A rule's situation gives it its summary, its match and the questions it asks.
+  const rules = book.rules.map((rule) => {
+    const situation = situations.get(rule.attachesTo?.situation);
+    if (!situation) return rule;
+    const { situation: _id, ...attachesTo } = rule.attachesTo;
+    return {
+      ...rule,
+      attachesTo: { summary: situation.summary, ...attachesTo, match: situation.match },
+      questions: situation.asks,
+    };
+  });
+  return { ...book, sets: spec.sets, questions: spec.questions, rules };
+})();
 
 class UsageError extends Error {}
 const fail = (message) => {
@@ -398,9 +418,7 @@ function unmatched(index) {
 // also have a match of its own. Each is asked once for its scope: the design, a piece, or a link.
 // ---------------------------------------------------------------------------------------------
 
-const questionBook = ruleBook.questions ?? [];
-/** A setting Munkee writes as "unspecified" says nothing. */
-const blank = (value) => value === undefined || value === null || value === "unspecified";
+const questionBook = ruleBook.questions;
 const rootsIn = (text) =>
   [...text.matchAll(/\{([^{}]+)\}/g)].flatMap(([, body]) =>
     body
@@ -425,54 +443,20 @@ const variablesOf = (question) =>
     ...wordsOf(question).flatMap(rootsIn),
   ]);
 
+/** The questions the design raises, as Munkee works them out (design-questions.ts), on this index. */
 function raisedQuestions(index) {
-  const byId = new Map(questionBook.map((question) => [question.id, question]));
-  const found = new Map();
-  const raise = (question, env, as, ruleId) => {
-    // The question's own variables, read from the binding of whatever raises it.
-    const own = {};
-    for (const name of variablesOf(question)) own[name] = fromEnv(env, as?.[name] ?? name);
-    const about = question.about.map((name) => own[name]);
-    if (!about.every(isPiece)) return;
-    const key = [question.id, ...about.map((piece) => `${piece.$type}:${piece.id}`)].join("|");
-    if (!found.has(key))
-      found.set(key, {
-        question,
-        about,
-        rules: [],
-        known: [],
-        concerns: [],
-        settled:
-          (question.settledBy ?? []).length > 0 && question.settledBy.every((path) => !blank(fromEnv(own, path))),
-        ask: render(question.ask, own, question.id),
-        why: render(question.why, own, question.id),
-        answer: render(question.answer, own, question.id),
-        choices: (question.choices ?? []).map((item) => ({
-          choice: render(item.choice, own, question.id),
-          when: render(item.when, own, question.id),
-        })),
-      });
-    const item = found.get(key);
-    if (ruleId && !item.rules.includes(ruleId)) item.rules.push(ruleId);
-    for (const fact of question.known ?? []) {
-      if (blank(fromEnv(own, fact.path))) continue;
-      const says = render(fact.says, own, question.id);
-      if (!item.known.includes(says)) item.known.push(says);
-    }
-    for (const name of question.concerns ?? [])
-      if (isPiece(own[name]) && !item.concerns.includes(own[name])) item.concerns.push(own[name]);
-  };
-  for (const rule of ruleBook.rules) {
-    if (!rule.questions?.length) continue;
-    for (const env of solve(rule.attachesTo.match, {}, index.collections))
-      for (const ref of rule.questions) raise(byId.get(ref.id ?? ref), env, ref.as, rule.id);
-  }
-  for (const question of questionBook)
-    if (question.attachesTo)
-      for (const env of solve(question.attachesTo.match, {}, index.collections)) raise(question, env);
-  // In the order of rules.json, so that the list reads the same from run to run.
-  const rank = new Map(questionBook.map((question, position) => [question.id, position]));
-  return [...found.values()].sort((a, b) => rank.get(a.question.id) - rank.get(b.question.id));
+  return raiseQuestions(index.collections).map((item) => ({
+    question: item.question,
+    about: item.about,
+    rules: item.situations,
+    known: item.known,
+    concerns: item.concerns,
+    settled: item.settled,
+    ask: item.ask,
+    why: item.why,
+    answer: item.completeAnswer,
+    choices: item.choices,
+  }));
 }
 
 function questionsMarkdown(index) {
@@ -646,6 +630,17 @@ function check() {
     for (const kind of kinds.tiles) tileKinds.includes(kind) ? covered.tiles.add(kind) : report(id, `unknown tile kind "${kind}"`);
     for (const kind of kinds.modules)
       moduleKinds.includes(kind) ? covered.modules.add(kind) : report(id, `unknown module kind "${kind}"`);
+  }
+  // Situations live in Munkee's spec package; each comes from one rule here, and names it.
+  const ruleIds = new Set(ruleBook.rules.map((rule) => rule.id));
+  for (const rule of ruleBook.rules) {
+    const named = rule.attachesTo?.situation;
+    if (named && !situations.has(named)) report(rule.id, `names situation "${named}", which design-questions.json does not have`);
+  }
+  for (const situation of spec.situations) {
+    if (!ruleIds.has(situation.id)) report(`situation ${situation.id}`, "no rule in rules.json has this id");
+    else if (ruleBook.rules.find((rule) => rule.id === situation.id).attachesTo.match !== situation.match)
+      report(`situation ${situation.id}`, "the rule with this id does not name it as its situation");
   }
   for (const item of ruleBook.uncovered) {
     const known = item.type === "module" ? moduleKinds : tileKinds;

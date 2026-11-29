@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { idSchema, versionSchema } from "./ids.ts";
 import { noteSchema } from "./note.ts";
+import { questionAnswerLimit, questionAnswerSchema } from "./question-answer.ts";
 import { relationshipInteractionSchema } from "./relationship-display.ts";
 import {
   studioComponentConnectionSchema,
@@ -781,6 +782,11 @@ export const studioModelSchema = z
     entries: z.array(studioEntrySchema).max(studioLimits.connections).optional(),
     /** Optional so documents made before actions read; a lane with entries gains its action. */
     actions: z.array(studioLaneActionSchema).optional(),
+    /**
+     * Answers to the design's questions (`question-answer.ts`), by key. Kept when a question no
+     * longer arises, so it is answered again if it comes back.
+     */
+    answers: z.array(questionAnswerSchema).max(questionAnswerLimit).optional(),
   })
   .superRefine((value, ctx) => {
     const unique = (items: string[], collection: string, field: string) => {
@@ -799,6 +805,11 @@ export const studioModelSchema = z
       value.elements.map((item) => item.element),
       "elements",
       "element",
+    );
+    unique(
+      (value.answers ?? []).map((item) => item.key),
+      "answers",
+      "key",
     );
     unique(
       value.connections.map((item) => item.connection),

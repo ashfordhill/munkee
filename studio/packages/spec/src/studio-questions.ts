@@ -1,0 +1,157 @@
+/**
+ * The questions of a design as the studio shows and serves them: the questions its blueprint
+ * raises (`design-questions.ts`), each with the place it is shown, its state and its answer
+ * (`question-answer.ts`).
+ *
+ * - **Place.** A question about the whole design is the design's (the system inspector). One whose
+ *   first piece is a module is that module's. One about two tiles with a link drawn between them
+ *   is that link's. Any other is its first tile's. Each question has one place, and the canvas
+ *   counts it there.
+ * - **State.** `does-not-apply` when it is marked so with a reason; `answered` when it has an
+ *   answer, or when settings in the design answer it outright (`answeredBySettings`); else
+ *   `open`.
+ * - An answer whose question no longer arises is kept in the design and not shown or served.
+ */
+import {
+  type QuestionCatalogue,
+  type QuestionChoice,
+  type QuestionRow,
+  questionCollections,
+  raiseQuestions,
+} from "./design-questions.ts";
+import type { QuestionAnswer } from "./question-answer.ts";
+import type { DesignBlueprint } from "./studio-blueprint.ts";
+import { type StudioComponentKind, studioComponentDefinitions } from "./studio-components.ts";
+
+/** Munkee's own catalogue, for working out the slot a module link fills. */
+export const studioQuestionCatalogue: QuestionCatalogue = {
+  targetKinds: [
+    "identity",
+    "database",
+    "cache",
+    "queue",
+    "search",
+    "object-store",
+    "cdn",
+    "external-api",
+  ],
+  slots: (kind) => studioComponentDefinitions[kind as StudioComponentKind]?.slots,
+};
+
+/** Where a question is shown: the design, a tile, a module or a link (a connection). */
+export type QuestionPlace = "design" | { tile: string } | { module: string } | { link: string };
+export type QuestionState = "open" | "answered" | "does-not-apply";
+export const questionStates = ["open", "answered", "does-not-apply"] as const;
+/** A piece a question is about. */
+export type QuestionPiece = { id: string; name: string; type: "tile" | "module" };
+
+/** One question of a design, made concrete with the names of its pieces. */
+export type DesignQuestion = {
+  /** Stable: the question's id and the IDs of the pieces it is about. */
+  key: string;
+  /** The question's id in `design-questions.json`. */
+  question: string;
+  scope: "design" | "piece" | "link";
+  place: QuestionPlace;
+  about: QuestionPiece[];
+  /** For a question asked once about several pieces: those pieces. */
+  concerns: QuestionPiece[];
+  ask: string;
+  why: string;
+  /** What a complete answer says. */
+  completeAnswer: string;
+  choices: QuestionChoice[];
+  /** What settings in the design already say about it. */
+  known: string[];
+  /** Settings in the design answer it outright. */
+  answeredBySettings: boolean;
+  state: QuestionState;
+  answer?: string;
+  /** Why it does not apply here. */
+  doesNotApply?: string;
+};
+
+/** A place as one string: "design", "tile:orders", "module:orders-limiter", "link:orders-db". */
+export function questionPlaceKey(place: QuestionPlace): string {
+  if (place === "design") return "design";
+  const [[kind, id]] = Object.entries(place) as [[string, string]];
+  return `${kind}:${id}`;
+}
+export const sameQuestionPlace = (a: QuestionPlace, b: QuestionPlace) =>
+  questionPlaceKey(a) === questionPlaceKey(b);
+
+const pieceOf = (row: QuestionRow): QuestionPiece => ({
+  id: String(row.id),
+  name: String(row.name ?? row.id),
+  type: row.$type === "module" ? "module" : "tile",
+});
+
+/** The blueprint parts the questions are worked out from (its questions aside). */
+export type QuestionSource = Pick<
+  DesignBlueprint,
+  "services" | "resources" | "externals" | "connections" | "componentLinks" | "entries"
+>;
+
+/** The questions a blueprint raises, with the stored answers; open ones keep the book's order. */
+export function questionsOfBlueprint(
+  blueprint: QuestionSource,
+  answers: readonly QuestionAnswer[] = [],
+): DesignQuestion[] {
+  const stored = new Map(answers.map((item) => [item.key, item]));
+  const links = blueprint.connections.filter((item) => item.source === "design");
+  const placeOf = (about: readonly QuestionRow[]): QuestionPlace => {
+    const [first, second] = about;
+    if (!first) return "design";
+    if (first.$type === "module") return { module: String(first.id) };
+    if (about.length === 2 && second && second.$type !== "module") {
+      const ends = new Set([String(first.id), String(second.id)]);
+      const link = links.find(
+        (item) => ends.has(item.from.id) && ends.has(item.to.id) && item.from.id !== item.to.id,
+      );
+      if (link) return { link: link.id };
+    }
+    return { tile: String(first.id) };
+  };
+  return raiseQuestions(questionCollections(blueprint, studioQuestionCatalogue)).map((item) => {
+    const saved = stored.get(item.key);
+    const state: QuestionState = saved?.doesNotApply
+      ? "does-not-apply"
+      : saved?.answer || item.settled
+        ? "answered"
+        : "open";
+    return {
+      key: item.key,
+      question: item.question.id,
+      scope: item.question.scope,
+      place: placeOf(item.about),
+      about: item.about.map(pieceOf),
+      concerns: item.concerns.map(pieceOf),
+      ask: item.ask,
+      why: item.why,
+      completeAnswer: item.completeAnswer,
+      choices: item.choices,
+      known: item.known,
+      answeredBySettings: item.settled,
+      state,
+      ...(saved?.answer && { answer: saved.answer }),
+      ...(saved?.doesNotApply && { doesNotApply: saved.doesNotApply }),
+    };
+  });
+}
+
+/** Open questions first, then answered, then those that do not apply; each in the book's order. */
+export function questionsInOrder(questions: readonly DesignQuestion[]): DesignQuestion[] {
+  const rank = (item: DesignQuestion) => questionStates.indexOf(item.state);
+  return [...questions].sort((a, b) => rank(a) - rank(b));
+}
+
+/** How many open questions each place has (`questionPlaceKey`), for the canvas's counts. */
+export function openQuestionCounts(questions: readonly DesignQuestion[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const item of questions)
+    if (item.state === "open") {
+      const key = questionPlaceKey(item.place);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+  return counts;
+}
