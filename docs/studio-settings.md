@@ -26,7 +26,7 @@ everywhere. Add a test in the spec package and, for anything shown, a browser te
 - **Choices** (a select): one of a listed set of values.
 - **Product names** (Gateway product, a store's Engine and Provider, a Host and the like): a listed
   value or any name the designer types (Other, type its name), kept as typed. One line, 80
-  characters at most.
+  characters at most. See "Product lists" below.
 - **Optional numbers, choices and lines of text** (copies, timeouts, a database's Split): unset
   until the designer chooses, and clearable again. Munkee never fills them in, and an empty field
   means the design does not say.
@@ -37,6 +37,44 @@ everywhere. Add a test in the spec package and, for anything shown, a browser te
   refuses a value that contradicts the other's.
 - **A setting a template or a process consumes** keeps that consumer's decision: its fixed value,
   or only the values it supports. Most designs have none.
+
+## Product lists
+
+Every setting that names a product, engine or provider (`studioProductSettings`) lists the common
+offerings of its kind, open source and hosted, from `studio/packages/spec/src/studio-products.ts`:
+
+| Setting | What it lists |
+| --- | --- |
+| Gateway product | proxies, load balancers and API gateways (Apache APISIX, Caddy, Envoy, HAProxy, Kong, NGINX, Traefik, Tyk, the clouds' gateways and load balancers, …) |
+| Database Engine, Provider | relational, document, wide-column, key-value, graph and time-series engines; clouds, platforms and the engines' own hosted services |
+| Cache Engine, Provider | Redis, Valkey, Memcached, Dragonfly and others; who runs them |
+| Message channel Provider | brokers, streams and hosted queues (Apache Kafka, RabbitMQ, NATS, Amazon SQS, Azure Service Bus, …) |
+| Object storage Provider | S3-compatible stores and the clouds' blob stores |
+| Search index Engine, Provider | full-text and vector search engines; who runs them |
+| CDN Provider | content delivery networks and edges |
+| Host (managed execution) | clouds and application platforms |
+| External API Provider | outside APIs, by Category (Payments, Email, Identity, Recognition, Workflow); Generic lists every one |
+| Identity provider, Browser app's Hosting provider, Billing and Notifications (legacy) | sign-in services; static hosts; payment and delivery providers |
+
+- **Order.** Unspecified first, then Self-hosted where a list has it, then the products in
+  alphabetical order of their names, then External; Other (type its name)… stays last. The order
+  says nothing about which is better, and nothing in Munkee does.
+- **No default.** A new Gateway and a new CDN name no product (Unspecified) until the designer
+  picks one. A new Identity still starts with Keycloak, because the sign-in templates consume its
+  provider (an Identity without Keycloak or Auth0 refuses the modules that verify sign-ins); the
+  legacy kinds, never added now, keep their old defaults.
+- **Engines and providers.** A store's Provider list narrows to the providers that run its Engine
+  (`studioDatabaseProviders`, `studioCacheProviders`, `studioSearchProviders`): a cloud's own
+  engine (Amazon DynamoDB, Spanner) goes only with that cloud, an engine anyone runs also with
+  Self-hosted. A row lists only pairings Munkee is sure of; a typed engine or provider goes with
+  any. An External API's Provider list narrows to its Category the same way, but any listed
+  provider is accepted whatever the Category.
+- **Saved designs.** A list only grows: no listed value is renamed or removed. A name typed before
+  its list held it ("HAProxy") stays as typed in the design; the inspector shows it as the listed
+  choice, and the design stores the listed value once the form saves.
+- **Adding to a list.** Only names in real use and certain to exist; add the value, its words and,
+  for an engine or provider, its row. `product-lists.test.ts` checks the order and that every value
+  listed before stays.
 
 ## A database's settings
 

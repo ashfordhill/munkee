@@ -271,10 +271,10 @@ const canvasNotes = [
 ];
 /** What new tiles start with and what they mean, for `listStudioDefinitions`. */
 const kindNotes = [
-  "Kinds come preconfigured: a new tile starts with its kind's defaults (Identity with Keycloak, Uploads with signed URLs, CDN with Cloudflare); the other choices stay selectable where editableSettings offer them.",
+  "Kinds come preconfigured: a new tile starts with its kind's defaults (Identity with Keycloak, Uploads with signed URLs); a new Gateway or CDN names no product. The other choices stay selectable where editableSettings offer them.",
   "Large uploads go through an Uploads service that writes the storage; how bytes travel is a choice on that service, never a line from an action to storage.",
   "Each coded kind offers two languages, its default first; any other is refused. A CDN is a product, not code. External API tiles are for third parties no kind covers. Provider choices are intent: nothing is deployed, provisioned or verified because one was chosen.",
-  "A product, engine or provider setting (an editableSettings row with alsoTakes) takes one of its listed values or any other product's name, such as HAProxy or CockroachDB, kept as typed; use a listed value when one fits.",
+  "A product, engine or provider setting (an editableSettings row with alsoTakes) takes one of its listed values (the common offerings of its kind, in alphabetical order; the order prefers none) or any other product's name, kept as typed; use a listed value when one fits. Name a product only when the person names it or asks you to choose, and then say that you chose it.",
   "Never offer Go, cloud tus, custom FFmpeg, L1 or negative caching, or internal policies as supported choices. Existing source values are preserved intent, not availability.",
   `New tiles of the legacy kinds (${legacyKinds.map((kind) => studioDefinitions[kind].name).join(", ")}) are refused; existing ones keep working and keep their modules.`,
 ];

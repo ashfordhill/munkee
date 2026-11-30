@@ -67,10 +67,15 @@ function selectChange(
   value: string,
 ) {
   const changes: DraftValues = { [path]: value };
-  if (path === "settings.engine") {
-    const settings = { ...draftSettings(values), engine: value } as StudioSettings;
+  // A store's Engine and an External API's Category narrow its providers.
+  if (path === "settings.engine" || path === "settings.category") {
+    const settings = {
+      ...draftSettings(values),
+      [path.slice("settings.".length)]: value,
+    } as StudioSettings;
     const provider = values["settings.provider"];
-    // Only a listed provider the new engine doesn't go with is reset; a typed one stays.
+    // Only a listed provider the new engine or category doesn't go with is reset; a typed one
+    // stays.
     const listed = fields.some(
       (field) =>
         field.path === "settings.provider" &&

@@ -180,7 +180,7 @@ describe("buildStudioCommand", () => {
 });
 
 describe("preconfigured kinds and languages", () => {
-  it("starts each kind with the owner-approved provider and its default language", () => {
+  it("starts each kind with no product picked (but Identity's, which templates consume) and its default language", () => {
     expect(createStudioSettings("billing")).toMatchObject({
       provider: "stripe",
       language: "typescript",
@@ -200,9 +200,10 @@ describe("preconfigured kinds and languages", () => {
       exposure: "public",
       transfer: "signed-url",
     });
-    expect(createStudioSettings("gateway")).toMatchObject({ provider: "traefik" });
+    // No new tile picks a product: a Gateway and a CDN start Unspecified.
+    expect(createStudioSettings("gateway")).toMatchObject({ provider: "unspecified" });
     expect(createStudioSettings("gateway")).not.toHaveProperty("language");
-    expect(createStudioSettings("cdn")).toEqual({ kind: "cdn", provider: "cloudflare" });
+    expect(createStudioSettings("cdn")).toEqual({ kind: "cdn", provider: "unspecified" });
     expect(createStudioSettings("redirect").language).toBe("go");
     expect(createStudioSettings("service").language).toBe("typescript");
     expect(createStudioSettings("worker").language).toBe("typescript");

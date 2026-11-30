@@ -44,6 +44,7 @@ export * from "./studio-modules.ts";
 export * from "./studio-notes.ts";
 export * from "./studio-operations.ts";
 export * from "./studio-patterns.ts";
+export * from "./studio-products.ts";
 export * from "./studio-prune.ts";
 export * from "./studio-questions.ts";
 export * from "./studio-rekey.ts";

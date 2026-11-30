@@ -72,19 +72,20 @@ describe("product, engine and provider names", () => {
       const keys = (studioProductSettings[kind] ?? []).filter((key) => key !== "host");
       expect(named(design, kind), kind).toEqual(keys);
     }
+    // Names no list holds (the lists hold the common offerings; these are real but rarer).
     const typed: [string, string, string][] = [
-      ["gateway", "provider", "HAProxy"],
-      ["database", "engine", "CockroachDB"],
-      ["database", "provider", "PlanetScale"],
-      ["cache", "engine", "Valkey"],
-      ["cache", "provider", "Aiven"],
-      ["queue", "provider", "Apache Kafka"],
-      ["object-store", "provider", "MinIO"],
-      ["search", "engine", "Typesense"],
-      ["search", "provider", "Typesense Cloud"],
-      ["cdn", "provider", "Fastly"],
-      ["external-api", "provider", "Twilio"],
-      ["identity", "provider", "Okta"],
+      ["gateway", "provider", "Skipper"],
+      ["database", "engine", "Firebird"],
+      ["database", "provider", "Hetzner"],
+      ["cache", "engine", "Pelikan"],
+      ["cache", "provider", "Momento"],
+      ["queue", "provider", "NATS JetStream"],
+      ["object-store", "provider", "Garage"],
+      ["search", "engine", "Sphinx"],
+      ["search", "provider", "SearchStax"],
+      ["cdn", "provider", "Imperva"],
+      ["external-api", "provider", "Plaid"],
+      ["identity", "provider", "Gluu"],
     ];
     for (const [element, key, name] of typed) design = edit(design, element, { [key]: name });
     for (const [element, key, name] of typed)
@@ -93,14 +94,14 @@ describe("product, engine and provider names", () => {
     expect(designSchema.parse(JSON.parse(JSON.stringify(design)))).toEqual(design);
     const blueprint = designBlueprint(design);
     expect(blueprint.services.find((item) => item.id === "gateway")?.settings).toMatchObject({
-      provider: "HAProxy",
+      provider: "Skipper",
     });
     expect(blueprint.resources.find((item) => item.id === "database")?.settings).toMatchObject({
-      engine: "CockroachDB",
-      provider: "PlanetScale",
+      engine: "Firebird",
+      provider: "Hetzner",
     });
     expect(blueprint.externals.find((item) => item.id === "external-api")).toMatchObject({
-      provider: "Twilio",
+      provider: "Plaid",
     });
   });
 
@@ -127,25 +128,46 @@ describe("product, engine and provider names", () => {
     expect(() => edit(design, "database", { engine: "mysql", provider: "neon" })).toThrow(
       "Provider neon is incompatible with database engine mysql.",
     );
+    expect(() => edit(design, "database", { engine: "cockroachdb", provider: "neon" })).toThrow(
+      "Provider neon is incompatible with database engine cockroachdb.",
+    );
     expect(
-      settingsOf(edit(design, "database", { engine: "CockroachDB", provider: "neon" }), "database"),
-    ).toMatchObject({ engine: "CockroachDB", provider: "neon" });
+      settingsOf(edit(design, "database", { engine: "Firebird", provider: "neon" }), "database"),
+    ).toMatchObject({ engine: "Firebird", provider: "neon" });
+    expect(
+      settingsOf(edit(design, "database", { engine: "mysql", provider: "Hetzner" }), "database"),
+    ).toMatchObject({ engine: "mysql", provider: "Hetzner" });
+    // A typed name that is a listed one's words is that listed value.
     expect(
       settingsOf(
-        edit(design, "database", { engine: "mysql", provider: "PlanetScale" }),
+        edit(design, "database", { engine: "MySQL", provider: "PlanetScale" }),
         "database",
       ),
-    ).toMatchObject({ engine: "mysql", provider: "PlanetScale" });
+    ).toMatchObject({ engine: "mysql", provider: "planetscale" });
     // The provider control lists the engine's row, or every listed provider for a typed engine.
     const providers = (next: DesignDocument) =>
       normalSettingFields(next, installedSupport, { element: "database" }).find(
         (control) => control.sourcePaths[0]?.at(-1) === "provider",
       )?.supported;
     expect(providers(edit(design, "database", { engine: "mysql" }))).toEqual({
-      values: ["unspecified", "self-hosted", "aws", "google-cloud", "external"],
+      values: [
+        "unspecified",
+        "self-hosted",
+        "aiven",
+        "alibaba-cloud",
+        "aws",
+        "azure",
+        "digitalocean",
+        "google-cloud",
+        "ibm-cloud",
+        "oracle-cloud",
+        "planetscale",
+        "railway",
+        "external",
+      ],
     });
-    expect(providers(edit(design, "database", { engine: "CockroachDB" }))).toMatchObject({
-      values: expect.arrayContaining(["neon", "supabase", "cloudflare-d1", "aws"]),
+    expect(providers(edit(design, "database", { engine: "Firebird" }))).toMatchObject({
+      values: expect.arrayContaining(["neon", "supabase", "cloudflare-d1", "aws", "turso"]),
     });
   });
 
@@ -153,7 +175,12 @@ describe("product, engine and provider names", () => {
     let design = edit(everyKind(), "api", { execution: "managed", host: "unspecified" });
     expect(named(design, "api")).toEqual(["host"]);
     design = edit(design, "api", { host: "Fly.io" });
-    expect(settingsOf(design, "api")).toMatchObject({ execution: "managed", host: "Fly.io" });
+    expect(settingsOf(design, "api")).toMatchObject({ execution: "managed", host: "fly-io" });
+    design = edit(design, "api", { host: "Hetzner Cloud" });
+    expect(settingsOf(design, "api")).toMatchObject({
+      execution: "managed",
+      host: "Hetzner Cloud",
+    });
     const { host: _host, ...rest } = settingsOf(design, "api") ?? {};
     design = run(design, {
       type: "edit",
@@ -170,9 +197,13 @@ describe("product, engine and provider names", () => {
         next.architecture?.studio?.elements.find((row) => row.element === element)
           ?.settings as never,
       );
-    expect(label(design, "gateway")).toBe("Gateway · Traefik");
-    expect(label(edit(design, "gateway", { provider: "HAProxy" }), "gateway")).toBe(
+    // A new Gateway names no product until the designer picks one.
+    expect(label(design, "gateway")).toBe("Gateway");
+    expect(label(edit(design, "gateway", { provider: "haproxy" }), "gateway")).toBe(
       "Gateway · HAProxy",
+    );
+    expect(label(edit(design, "gateway", { provider: "Skipper" }), "gateway")).toBe(
+      "Gateway · Skipper",
     );
     expect(label(design, "database")).toBe("Database");
     expect(
@@ -183,11 +214,11 @@ describe("product, engine and provider names", () => {
     );
     expect(
       studioTileProducts(
-        edit(design, "gateway", { provider: "HAProxy" }).architecture?.studio?.elements.find(
+        edit(design, "gateway", { provider: "Skipper" }).architecture?.studio?.elements.find(
           (row) => row.element === "gateway",
         )?.settings as never,
       ),
-    ).toEqual(["HAProxy"]);
+    ).toEqual(["Skipper"]);
     // Unspecified, External and Self-hosted name no product.
     expect(label(edit(design, "queue", { provider: "self-hosted" }), "queue")).toBe("Queue");
   });

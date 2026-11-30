@@ -357,7 +357,7 @@ test("creates each of the twelve kinds by mouse, with its icon and label, and Un
     const product = page
       .locator(".studio-inspector")
       .getByLabel("Gateway product", { exact: true });
-    await expect(product).toHaveValue("traefik");
+    await expect(product).toHaveValue("unspecified");
     await product.selectOption({ label: "Envoy" });
     await expect
       .poll(

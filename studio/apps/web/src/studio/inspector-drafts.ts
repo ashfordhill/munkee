@@ -4,9 +4,11 @@ import {
   renameRefusal,
   resolveStudioDefinition,
   type StudioOwner,
+  type StudioSettings,
   studioLimits,
   studioProductNameSchema,
   studioProductSettings,
+  studioProductValue,
   studioResourceKinds,
   studioSettingsSchema,
 } from "@munkee/spec";
@@ -45,6 +47,21 @@ function ownerValue(value: unknown): StudioOwner | null {
   const [kind, id] = value.split(":");
   if ((kind !== "element" && kind !== "package") || !id) throw new Error("Select an owner");
   return { kind, id };
+}
+
+/**
+ * A tile's settings as the form shows them: a product name typed before its list held it
+ * ("HAProxy") reads as the listed choice, so the select shows it, when that pairing is valid. The
+ * design keeps what was typed until the form saves.
+ */
+function shownSettings(settings: StudioSettings | undefined): Record<string, unknown> {
+  if (!settings) return {};
+  const shown: Record<string, unknown> = { ...settings };
+  for (const key of studioProductSettings[settings.kind] ?? []) {
+    const value = shown[key];
+    if (typeof value === "string") shown[key] = studioProductValue(settings.kind, key, value);
+  }
+  return studioSettingsSchema.safeParse(shown).success ? shown : { ...settings };
 }
 
 export function draftSettings(values: DraftValues) {
@@ -98,7 +115,7 @@ export function inspectorSpec(
           : undefined,
       }),
       ...Object.fromEntries(
-        Object.entries(currentBinding?.settings ?? {}).map(([path, value]) => [
+        Object.entries(shownSettings(currentBinding?.settings)).map(([path, value]) => [
           `settings.${path}`,
           value,
         ]),

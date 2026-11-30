@@ -26,37 +26,41 @@ test("types a product that isn't listed, and picks a listed one, by mouse", asyn
     await ready(page);
     const inspector = page.locator(".studio-inspector");
 
-    // The Gateway's product: the list stays, and Other… opens a box for the name.
+    // The Gateway's product: a new Gateway names none; the list holds the common front doors in
+    // alphabetical order, HAProxy among them, and Other… opens a box for any other name.
     await tile(page, "Gateway").click({ position: { x: 20, y: 12 } });
     const product = inspector.getByLabel("Gateway product", { exact: true });
-    await expect(product).toHaveValue("traefik");
-    await expect(tile(page, "Gateway").locator(".lane-tile-product")).toHaveText("Traefik");
-    await expect(product.locator("option")).toHaveText([
-      "Unspecified",
-      "Envoy",
-      "Kong",
-      "NGINX",
-      "Traefik",
-      "Amazon API Gateway",
-      "External",
-      "Other (type its name)…",
-    ]);
+    await expect(product).toHaveValue("unspecified");
+    await expect(tile(page, "Gateway").locator(".lane-tile-product")).toHaveCount(0);
+    const options = await product.locator("option").allTextContents();
+    expect(options.slice(0, 1)).toEqual(["Unspecified"]);
+    expect(options.slice(-2)).toEqual(["External", "Other (type its name)…"]);
+    const products = options.slice(1, -2);
+    expect(products).toEqual(
+      [...products].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" })),
+    );
+    expect(products).toEqual(
+      expect.arrayContaining(["Envoy", "HAProxy", "Kong", "NGINX", "Traefik", "Caddy"]),
+    );
+    await product.selectOption({ label: "HAProxy" });
+    await expect.poll(() => settingsOf(page, id, "gateway")).toMatchObject({ provider: "haproxy" });
+    await expect(tile(page, "Gateway").locator(".lane-tile-product")).toHaveText("HAProxy");
     await product.selectOption({ label: "Other (type its name)…" });
     const name = inspector.getByLabel("Gateway product name", { exact: true });
     await expect(name).toBeFocused();
     await expect(name).toHaveValue("");
-    await name.fill("HAProxy");
+    await name.fill("Skipper");
     await name.blur();
-    await expect.poll(() => settingsOf(page, id, "gateway")).toMatchObject({ provider: "HAProxy" });
-    await expect(tile(page, "Gateway").locator(".lane-tile-product")).toHaveText("HAProxy");
+    await expect.poll(() => settingsOf(page, id, "gateway")).toMatchObject({ provider: "Skipper" });
+    await expect(tile(page, "Gateway").locator(".lane-tile-product")).toHaveText("Skipper");
     await expect(product).toHaveValue("@other");
 
     // Undo puts the listed product back, Redo the typed one; a listed pick closes the box.
     await page.getByRole("button", { name: "Undo", exact: true }).click();
-    await expect(tile(page, "Gateway").locator(".lane-tile-product")).toHaveText("Traefik");
+    await expect(tile(page, "Gateway").locator(".lane-tile-product")).toHaveText("HAProxy");
     await expect(name).toHaveCount(0);
     await page.getByRole("button", { name: "Redo", exact: true }).click();
-    await expect(name).toHaveValue("HAProxy");
+    await expect(name).toHaveValue("Skipper");
     await product.selectOption({ label: "Envoy" });
     await expect.poll(() => settingsOf(page, id, "gateway")).toMatchObject({ provider: "envoy" });
     await expect(name).toHaveCount(0);
@@ -67,33 +71,51 @@ test("types a product that isn't listed, and picks a listed one, by mouse", asyn
     await expect(engine).toHaveValue("unspecified");
     await engine.selectOption({ label: "Other (type its name)…" });
     const engineName = inspector.getByLabel("Engine name", { exact: true });
-    await engineName.fill("CockroachDB");
+    await engineName.fill("Firebird");
     await engineName.blur();
     await expect
       .poll(() => settingsOf(page, id, "database"))
-      .toMatchObject({ engine: "CockroachDB", provider: "unspecified" });
+      .toMatchObject({ engine: "Firebird", provider: "unspecified" });
     await expect(tile(page, "Database").locator(".lane-tile-kind")).toHaveText("Database");
-    await expect(tile(page, "Database").locator(".lane-tile-product")).toHaveText("CockroachDB");
+    await expect(tile(page, "Database").locator(".lane-tile-product")).toHaveText("Firebird");
     const provider = inspector.getByLabel("Provider", { exact: true });
     await provider.selectOption({ label: "Neon" });
     await expect
       .poll(() => settingsOf(page, id, "database"))
-      .toMatchObject({ engine: "CockroachDB", provider: "neon" });
+      .toMatchObject({ engine: "Firebird", provider: "neon" });
 
     // An empty name is never saved: the field says what it needs.
     await provider.selectOption({ label: "Other (type its name)…" });
     await expect(inspector.getByText("Type the product's name.", { exact: true })).toBeVisible();
-    await inspector.getByLabel("Provider name", { exact: true }).fill("PlanetScale");
+    await inspector.getByLabel("Provider name", { exact: true }).fill("Hetzner");
     await inspector.getByLabel("Provider name", { exact: true }).blur();
     await expect
       .poll(() => settingsOf(page, id, "database"))
-      .toMatchObject({ engine: "CockroachDB", provider: "PlanetScale" });
+      .toMatchObject({ engine: "Firebird", provider: "Hetzner" });
 
     // The blueprint serves the names as typed.
     const blueprint = await (await page.request.get(`/api/projects/${id}/blueprint`)).json();
     expect(
       blueprint.resources.find((item: { id: string }) => item.id === "database").settings,
-    ).toMatchObject({ engine: "CockroachDB", provider: "PlanetScale" });
+    ).toMatchObject({ engine: "Firebird", provider: "Hetzner" });
+
+    // A listed engine narrows the providers to those that run it, in alphabetical order.
+    await engine.selectOption({ label: "MariaDB" });
+    await expect
+      .poll(() => settingsOf(page, id, "database"))
+      .toMatchObject({ engine: "mariadb", provider: "Hetzner" });
+    await provider.selectOption({ label: "AWS" });
+    await expect
+      .poll(() => settingsOf(page, id, "database"))
+      .toMatchObject({ engine: "mariadb", provider: "aws" });
+    await expect(provider.locator("option")).toHaveText([
+      "Unspecified",
+      "Self-hosted",
+      "Alibaba Cloud",
+      "AWS",
+      "External",
+      "Other (type its name)…",
+    ]);
   } finally {
     await page.request.delete(`/api/projects/${id}`);
   }

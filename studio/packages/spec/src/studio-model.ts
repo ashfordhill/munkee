@@ -9,6 +9,25 @@ import {
   studioComponentLimits,
   studioComponentSchema,
 } from "./studio-components.ts";
+import {
+  productValues,
+  studioBrowserProducts,
+  studioCacheEngineProducts,
+  studioCacheProviderProducts,
+  studioCdnProducts,
+  studioDatabaseEngineProducts,
+  studioDatabaseProviderProducts,
+  studioExternalApiProducts,
+  studioGatewayProducts,
+  studioHostProducts,
+  studioIdentityProducts,
+  studioNotificationProducts,
+  studioObjectStoreProducts,
+  studioPaymentProducts,
+  studioQueueProducts,
+  studioSearchEngineProducts,
+  studioSearchProviderProducts,
+} from "./studio-products.ts";
 
 export const studioLimits = {
   elements: 500,
@@ -150,30 +169,37 @@ const kindLanguageSchema = (kind: StudioCodedKind) => {
     error: `Choose ${pair.map((value) => languageNames[value]).join(" or ")}; this kind offers no other language.`,
   });
 };
+/**
+ * The product settings' listed values (`studio-products.ts`), with the entries that name no
+ * product: Unspecified, and External (a provider outside the list) where it was listed before.
+ */
 export const studioHostSchema = z.enum([
   "unspecified",
-  "cloudflare-workers",
-  "aws",
-  "google-cloud",
+  ...productValues(studioHostProducts),
   "external",
 ]);
 export const studioExposureSchema = z.enum(["internal", "public"]);
 export const studioDeliverySchema = z.enum(["standalone", "bundled"]);
 export const studioBrowserProviderSchema = z.enum([
   "unspecified",
-  "cloudflare",
-  "aws",
-  "google-cloud",
+  ...productValues(studioBrowserProducts),
   "external",
 ]);
-export const studioBillingProviderSchema = z.enum(["unspecified", "stripe", "external"]);
+export const studioBillingProviderSchema = z.enum([
+  "unspecified",
+  ...productValues(studioPaymentProducts),
+  "external",
+]);
 export const studioNotificationProviderSchema = z.enum([
   "unspecified",
-  "resend",
-  "aws-ses",
+  ...productValues(studioNotificationProducts),
   "external",
 ]);
-export const studioIdentityProviderSchema = z.enum(["unspecified", "oidc", "auth0", "external"]);
+export const studioIdentityProviderSchema = z.enum([
+  "unspecified",
+  ...productValues(studioIdentityProducts),
+  "external",
+]);
 /**
  * How an upload's bytes travel; the diagram is the same either way (the user's action reaches the
  * upload service, which writes the store). `signed-url`: the service starts a multipart upload,
@@ -187,11 +213,7 @@ export const studioUploadTransferSchema = z.enum(["signed-url", "tus"]);
 export const studioGatewayRoutingSchema = z.enum(["path-prefix", "host-name"]);
 export const studioGatewayProviderSchema = z.enum([
   "unspecified",
-  "envoy",
-  "kong",
-  "nginx",
-  "traefik",
-  "aws-api-gateway",
+  ...productValues(studioGatewayProducts),
   "external",
 ]);
 
@@ -343,67 +365,179 @@ export function listedProvidersFor(
     ? (rows[engine] ?? [])
     : [...new Set(Object.values(rows).flat())];
 }
+/**
+ * The providers that run each listed engine, Unspecified and External in every row and Self-hosted
+ * in every row of an engine anyone can run. A cloud's own engine (Amazon DynamoDB, Spanner) goes
+ * only with that cloud. A row lists what Munkee is sure of; a provider it lacks can be typed.
+ */
+const anyHost = ["unspecified", "self-hosted", "external"] as const;
 export const studioDatabaseEngineSchema = z.enum([
   "unspecified",
-  "postgresql",
-  "mysql",
-  "sqlite",
-  "mongodb",
-  "clickhouse",
-]);
-export const studioDatabaseProviderSchema = z.enum([
-  ...hostedProviders,
-  "neon",
-  "supabase",
-  "cloudflare-d1",
+  ...productValues(studioDatabaseEngineProducts),
 ]);
 export const studioDatabaseProviders = {
   unspecified: undecidedProviders,
-  postgresql: [...hostedProviders, "neon", "supabase"],
-  mysql: hostedProviders,
-  sqlite: ["unspecified", "self-hosted", "cloudflare-d1", "external"],
-  mongodb: ["unspecified", "self-hosted", "external"],
+  postgresql: [
+    ...hostedProviders,
+    "neon",
+    "supabase",
+    "aiven",
+    "alibaba-cloud",
+    "azure",
+    "digitalocean",
+    "fly-io",
+    "heroku",
+    "ibm-cloud",
+    "instaclustr",
+    "oracle-cloud",
+    "planetscale",
+    "railway",
+    "render",
+  ],
+  mysql: [
+    ...hostedProviders,
+    "aiven",
+    "alibaba-cloud",
+    "azure",
+    "digitalocean",
+    "ibm-cloud",
+    "oracle-cloud",
+    "planetscale",
+    "railway",
+  ],
+  sqlite: ["unspecified", "self-hosted", "cloudflare-d1", "external", "turso"],
+  mongodb: [...anyHost, "alibaba-cloud", "digitalocean", "ibm-cloud", "mongodb-atlas", "railway"],
   /** Analytical column store (TinyURL analytics). */
-  clickhouse: ["unspecified", "self-hosted", "aws", "google-cloud", "external"],
-} as const;
-export const studioCacheEngineSchema = z.enum(["unspecified", "redis-compatible", "memcached"]);
-export const studioCacheProviderSchema = z.enum([...hostedProviders, "upstash"]);
+  clickhouse: [
+    ...hostedProviders,
+    "aiven",
+    "alibaba-cloud",
+    "altinity",
+    "clickhouse-cloud",
+    "instaclustr",
+  ],
+  aerospike: anyHost,
+  alloydb: ["unspecified", "google-cloud"],
+  "amazon-aurora": ["unspecified", "aws"],
+  "amazon-documentdb": ["unspecified", "aws"],
+  "amazon-dynamodb": ["unspecified", "aws"],
+  "amazon-neptune": ["unspecified", "aws"],
+  "apache-cassandra": [...anyHost, "aws", "azure", "datastax-astra-db", "instaclustr"],
+  "apache-couchdb": anyHost,
+  "apache-druid": anyHost,
+  "apache-hbase": anyHost,
+  "apache-pinot": anyHost,
+  arangodb: anyHost,
+  "azure-cosmos-db": ["unspecified", "azure"],
+  bigtable: ["unspecified", "google-cloud"],
+  cockroachdb: [...anyHost, "cockroachdb-cloud"],
+  couchbase: [...anyHost, "couchbase-capella"],
+  firestore: ["unspecified", "google-cloud"],
+  foundationdb: anyHost,
+  "ibm-db2": [...anyHost, "aws", "ibm-cloud"],
+  influxdb: [...anyHost, "aws", "influxdb-cloud"],
+  mariadb: [...anyHost, "alibaba-cloud", "aws"],
+  "sql-server": [...anyHost, "alibaba-cloud", "aws", "azure", "google-cloud"],
+  neo4j: [...anyHost, "neo4j-auradb"],
+  "oracle-database": [...anyHost, "aws", "azure", "google-cloud", "oracle-cloud"],
+  questdb: anyHost,
+  ravendb: anyHost,
+  scylladb: [...anyHost, "scylladb-cloud"],
+  singlestore: anyHost,
+  spanner: ["unspecified", "google-cloud"],
+  surrealdb: anyHost,
+  tidb: [...anyHost, "tidb-cloud"],
+  timescaledb: anyHost,
+  vitess: [...anyHost, "planetscale"],
+  yugabytedb: anyHost,
+} as const satisfies Record<z.infer<typeof studioDatabaseEngineSchema>, readonly string[]>;
+export const studioDatabaseProviderSchema = z.enum([
+  ...hostedProviders,
+  ...productValues(studioDatabaseProviderProducts).filter(
+    (value) => value !== "aws" && value !== "google-cloud",
+  ),
+]);
+export const studioCacheEngineSchema = z.enum([
+  "unspecified",
+  ...productValues(studioCacheEngineProducts),
+]);
 export const studioCacheProviders = {
   unspecified: undecidedProviders,
-  "redis-compatible": [...hostedProviders, "upstash"],
+  "redis-compatible": [
+    ...hostedProviders,
+    "upstash",
+    "aiven",
+    "azure",
+    "digitalocean",
+    "dragonfly-cloud",
+    "heroku",
+    "railway",
+    "redis-cloud",
+    "render",
+  ],
   memcached: hostedProviders,
-} as const;
+  "apache-ignite": anyHost,
+  dragonfly: [...anyHost, "dragonfly-cloud"],
+  garnet: anyHost,
+  hazelcast: anyHost,
+  infinispan: anyHost,
+  keydb: anyHost,
+  redis: [...anyHost, "aws", "azure", "google-cloud", "heroku", "railway", "redis-cloud"],
+  valkey: [...anyHost, "aiven", "aws", "digitalocean", "google-cloud"],
+} as const satisfies Record<z.infer<typeof studioCacheEngineSchema>, readonly string[]>;
+export const studioCacheProviderSchema = z.enum([
+  ...hostedProviders,
+  ...productValues(studioCacheProviderProducts).filter(
+    (value) => value !== "aws" && value !== "google-cloud",
+  ),
+]);
 export const studioQueueModeSchema = z.enum(["work-queue", "topic"]);
-export const studioQueueProviderSchema = z.enum([...hostedProviders, "cloudflare-queues"]);
+export const studioQueueProviderSchema = z.enum([
+  ...hostedProviders,
+  ...productValues(studioQueueProducts).filter(
+    (value) => value !== "aws" && value !== "google-cloud",
+  ),
+]);
 export const studioObjectStoreProviderSchema = z.enum([
   "unspecified",
   "self-hosted",
-  "cloudflare-r2",
-  "aws-s3",
-  "google-cloud-storage",
+  ...productValues(studioObjectStoreProducts),
   "external",
 ]);
 export const studioObjectAccessSchema = z.enum(["private", "public"]);
 export const studioSearchEngineSchema = z.enum([
   "unspecified",
-  "opensearch",
-  "elasticsearch",
-  "meilisearch",
+  ...productValues(studioSearchEngineProducts),
   "external",
 ]);
-export const studioSearchProviderSchema = z.enum(hostedProviders);
 export const studioSearchProviders = {
   unspecified: undecidedProviders,
-  opensearch: hostedProviders,
-  elasticsearch: hostedProviders,
-  meilisearch: hostedProviders,
+  opensearch: [...hostedProviders, "aiven", "bonsai"],
+  elasticsearch: [...hostedProviders, "bonsai", "elastic-cloud"],
+  meilisearch: [...hostedProviders, "meilisearch-cloud"],
   external: hostedProviders,
-} as const;
+  algolia: ["unspecified", "algolia"],
+  "apache-solr": anyHost,
+  "azure-ai-search": ["unspecified", "azure"],
+  chroma: anyHost,
+  "manticore-search": anyHost,
+  milvus: [...anyHost, "zilliz-cloud"],
+  pinecone: ["unspecified", "pinecone"],
+  qdrant: [...anyHost, "qdrant-cloud"],
+  quickwit: anyHost,
+  typesense: [...anyHost, "typesense-cloud"],
+  vespa: [...anyHost, "vespa-cloud"],
+  weaviate: [...anyHost, "weaviate-cloud"],
+} as const satisfies Record<z.infer<typeof studioSearchEngineSchema>, readonly string[]>;
+export const studioSearchProviderSchema = z.enum([
+  ...hostedProviders,
+  ...productValues(studioSearchProviderProducts).filter(
+    (value) => value !== "aws" && value !== "google-cloud",
+  ),
+]);
 export const studioCdnProviderSchema = z.enum([
   "unspecified",
-  "cloudflare",
-  "aws-cloudfront",
-  "google-cloud-cdn",
+  ...productValues(studioCdnProducts),
   "external",
 ]);
 export const studioExternalCategorySchema = z.enum([
@@ -414,7 +548,19 @@ export const studioExternalCategorySchema = z.enum([
   "recognition",
   "workflow",
 ]);
-export const studioExternalProviderSchema = studioBrowserProviderSchema;
+/**
+ * An External API's provider: every listed outside API, of any category
+ * (`studioExternalApiProducts`); the inspector narrows the list to the chosen Category.
+ */
+const externalProvidersBefore = ["unspecified", "cloudflare", "aws", "google-cloud", "external"];
+export const studioExternalProviderSchema = z.enum([
+  ...externalProvidersBefore,
+  ...new Set(
+    Object.values(studioExternalApiProducts)
+      .flatMap((list) => Object.keys(list))
+      .filter((value) => !externalProvidersBefore.includes(value)),
+  ),
+]);
 /** Resource performance intent; every field is optional and absent means unspecified. */
 export const studioCacheTopologySchema = z.enum(["standalone", "cluster"]);
 export const studioCacheEvictionSchema = z.enum(["lru", "lfu", "ttl", "none"]);
@@ -597,7 +743,9 @@ export type StudioSettingsByKind = { [K in StudioKind]: Extract<StudioSettings, 
 export function createStudioSettings<K extends StudioKind>(kind: K): StudioSettingsByKind[K] {
   const application = { execution: "docker", exposure: "internal" } as const;
   const language = <C extends StudioCodedKind>(coded: C) => studioKindLanguages[coded][0];
-  // Preconfigured kinds start with their usual provider (studio settings, "Defaults").
+  // No new tile picks a product for the designer (a Gateway and a CDN start Unspecified). An
+  // Identity starts with Keycloak, which the sign-in templates consume; the legacy Billing and
+  // Notifications kinds, never added now, keep their old defaults.
   const defaults: StudioSettingsByKind = {
     service: { kind: "service", ...application, language: language("service") },
     browser: { kind: "browser", delivery: "standalone", provider: "unspecified" },
@@ -633,14 +781,14 @@ export function createStudioSettings<K extends StudioKind>(kind: K): StudioSetti
       ...application,
       exposure: "public",
       routing: "path-prefix",
-      provider: "traefik",
+      provider: "unspecified",
     },
     database: { kind: "database", engine: "unspecified", provider: "unspecified" },
     cache: { kind: "cache", engine: "unspecified", provider: "unspecified" },
     queue: { kind: "queue", mode: "work-queue", provider: "unspecified" },
     "object-store": { kind: "object-store", provider: "unspecified", access: "private" },
     search: { kind: "search", engine: "unspecified", provider: "unspecified" },
-    cdn: { kind: "cdn", provider: "cloudflare" },
+    cdn: { kind: "cdn", provider: "unspecified" },
     "external-api": { kind: "external-api", category: "generic", provider: "unspecified" },
   };
   return defaults[kind];

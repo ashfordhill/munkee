@@ -55,6 +55,25 @@ import {
   studioSettingsSchemas,
   studioUploadTransferSchema,
 } from "./studio-model.ts";
+import {
+  studioBrowserProducts,
+  studioCacheEngineProducts,
+  studioCacheProviderProducts,
+  studioCdnProducts,
+  studioDatabaseEngineProducts,
+  studioDatabaseProviderProducts,
+  studioExternalApiProducts,
+  studioGatewayProducts,
+  studioHostProducts,
+  studioIdentityProducts,
+  studioNotificationProducts,
+  studioObjectStoreProducts,
+  studioPaymentProducts,
+  studioProductOrder,
+  studioQueueProducts,
+  studioSearchEngineProducts,
+  studioSearchProviderProducts,
+} from "./studio-products.ts";
 
 type UnionKeys<T> = T extends unknown ? keyof T : never;
 type ValueAt<T, P extends PropertyKey> = T extends unknown
@@ -229,6 +248,21 @@ const labels: Readonly<Record<string, string>> = {
 };
 const choices = <V extends string>(values: readonly V[], names = labels): StudioChoice<V>[] =>
   values.map((value) => ({ value, label: names[value] ?? labels[value] ?? value }));
+/**
+ * A product setting's choices in the order the Studio shows them (`studioProductOrder`):
+ * Unspecified and Self-hosted, the products alphabetically, then External.
+ */
+const productChoices = <V extends string>(
+  values: readonly V[],
+  names: Readonly<Record<string, string>>,
+): StudioChoice<V>[] => studioProductOrder(choices(values, names));
+/** A queue's Self-hosted is RabbitMQ, as it always was. */
+const queueNames = { ...studioQueueProducts, "self-hosted": "Self-hosted RabbitMQ" };
+/** Every listed outside API's words, of any category. */
+const externalApiNames: Readonly<Record<string, string>> = Object.assign(
+  {},
+  ...Object.values(studioExternalApiProducts),
+);
 const general: readonly StudioCanonicalField[] = [
   {
     path: "element.name",
@@ -261,7 +295,7 @@ const host = {
   label: "Host",
   group: "Options",
   control: "select",
-  choices: choices(studioHostSchema.options),
+  choices: productChoices(studioHostSchema.options, studioHostProducts),
   when: { path: "settings.execution", equals: "managed" },
 } as const;
 /** A coded kind's execution, its two languages (default first) and host. */
@@ -375,7 +409,7 @@ export const studioDefinitions = Object.freeze({
         label: "Hosting provider",
         group: "Options",
         control: "select",
-        choices: choices(studioBrowserProviderSchema.options),
+        choices: productChoices(studioBrowserProviderSchema.options, studioBrowserProducts),
         when: { path: "settings.delivery", equals: "standalone" },
       },
       {
@@ -434,7 +468,7 @@ export const studioDefinitions = Object.freeze({
         label: "Payment provider",
         group: "Options",
         control: "select",
-        choices: choices(studioBillingProviderSchema.options),
+        choices: productChoices(studioBillingProviderSchema.options, studioPaymentProducts),
       },
     ],
     relationships: ["calls", "uses-resource", "publish", "consume"],
@@ -497,7 +531,10 @@ export const studioDefinitions = Object.freeze({
         label: "Delivery provider",
         group: "Options",
         control: "select",
-        choices: choices(studioNotificationProviderSchema.options),
+        choices: productChoices(
+          studioNotificationProviderSchema.options,
+          studioNotificationProducts,
+        ),
       },
     ],
     relationships: ["calls", "uses-resource", "publish", "consume"],
@@ -524,7 +561,7 @@ export const studioDefinitions = Object.freeze({
         label: "Identity provider",
         group: "Options",
         control: "select",
-        choices: choices(studioIdentityProviderSchema.options),
+        choices: productChoices(studioIdentityProviderSchema.options, studioIdentityProducts),
         help: "Keycloak runs locally. Auth0 uses your registered tenant and applications.",
       },
     ],
@@ -589,7 +626,7 @@ export const studioDefinitions = Object.freeze({
         label: "Gateway product",
         group: "Options",
         control: "select",
-        choices: choices(studioGatewayProviderSchema.options),
+        choices: productChoices(studioGatewayProviderSchema.options, studioGatewayProducts),
       },
     ],
     relationships: ["calls", "uses-resource", "publish", "consume"],
@@ -614,14 +651,17 @@ export const studioDefinitions = Object.freeze({
         label: "Engine",
         group: "Options",
         control: "select",
-        choices: choices(studioDatabaseEngineSchema.options),
+        choices: productChoices(studioDatabaseEngineSchema.options, studioDatabaseEngineProducts),
       },
       {
         path: "settings.provider",
         label: "Provider",
         group: "Options",
         control: "select",
-        choices: choices([...new Set(Object.values(studioDatabaseProviders).flat())]),
+        choices: productChoices(
+          [...new Set(Object.values(studioDatabaseProviders).flat())],
+          studioDatabaseProviderProducts,
+        ),
         compatibility: "engine",
       },
     ],
@@ -647,14 +687,17 @@ export const studioDefinitions = Object.freeze({
         label: "Engine",
         group: "Options",
         control: "select",
-        choices: choices(studioCacheEngineSchema.options),
+        choices: productChoices(studioCacheEngineSchema.options, studioCacheEngineProducts),
       },
       {
         path: "settings.provider",
         label: "Provider",
         group: "Options",
         control: "select",
-        choices: choices([...new Set(Object.values(studioCacheProviders).flat())]),
+        choices: productChoices(
+          [...new Set(Object.values(studioCacheProviders).flat())],
+          studioCacheProviderProducts,
+        ),
         compatibility: "engine",
       },
       {
@@ -698,10 +741,7 @@ export const studioDefinitions = Object.freeze({
         label: "Provider",
         group: "Options",
         control: "select",
-        choices: choices(studioQueueProviderSchema.options, {
-          "self-hosted": "Self-hosted RabbitMQ",
-          "google-cloud": "Google Cloud Pub/Sub",
-        }),
+        choices: productChoices(studioQueueProviderSchema.options, queueNames),
       },
       {
         path: "settings.retentionSeconds",
@@ -736,7 +776,7 @@ export const studioDefinitions = Object.freeze({
         label: "Provider",
         group: "Options",
         control: "select",
-        choices: choices(studioObjectStoreProviderSchema.options),
+        choices: productChoices(studioObjectStoreProviderSchema.options, studioObjectStoreProducts),
       },
       {
         path: "settings.access",
@@ -768,14 +808,17 @@ export const studioDefinitions = Object.freeze({
         label: "Engine",
         group: "Options",
         control: "select",
-        choices: choices(studioSearchEngineSchema.options),
+        choices: productChoices(studioSearchEngineSchema.options, studioSearchEngineProducts),
       },
       {
         path: "settings.provider",
         label: "Provider",
         group: "Options",
         control: "select",
-        choices: choices([...new Set(Object.values(studioSearchProviders).flat())]),
+        choices: productChoices(
+          [...new Set(Object.values(studioSearchProviders).flat())],
+          studioSearchProviderProducts,
+        ),
         compatibility: "engine",
         help: "Hosting/integration intent; this is not managed engine compatibility certification.",
       },
@@ -801,7 +844,7 @@ export const studioDefinitions = Object.freeze({
         label: "Provider",
         group: "Options",
         control: "select",
-        choices: choices(studioCdnProviderSchema.options),
+        choices: productChoices(studioCdnProviderSchema.options, studioCdnProducts),
       },
       {
         path: "settings.imageResizing",
@@ -849,7 +892,7 @@ export const studioDefinitions = Object.freeze({
         label: "Provider",
         group: "Options",
         control: "select",
-        choices: choices(studioExternalProviderSchema.options),
+        choices: productChoices(studioExternalProviderSchema.options, externalApiNames),
       },
     ],
     relationships: ["calls"],
@@ -1135,11 +1178,30 @@ export function resolveStudioDefinition(ref: DefinitionRef): StudioDefinition | 
 export function studioProviderChoices(settings: StudioSettings): readonly StudioChoice[] {
   // A typed engine goes with any listed provider.
   if (settings.kind === "database")
-    return choices(listedProvidersFor(studioDatabaseProviders, settings.engine));
+    return productChoices(
+      listedProvidersFor(studioDatabaseProviders, settings.engine),
+      studioDatabaseProviderProducts,
+    );
   if (settings.kind === "cache")
-    return choices(listedProvidersFor(studioCacheProviders, settings.engine));
+    return productChoices(
+      listedProvidersFor(studioCacheProviders, settings.engine),
+      studioCacheProviderProducts,
+    );
   if (settings.kind === "search")
-    return choices(listedProvidersFor(studioSearchProviders, settings.engine));
+    return productChoices(
+      listedProvidersFor(studioSearchProviders, settings.engine),
+      studioSearchProviderProducts,
+    );
+  // An External API lists the providers of its Category; a Generic one lists every one.
+  if (settings.kind === "external-api" && settings.category !== "generic")
+    return productChoices(
+      [
+        "unspecified",
+        ...Object.keys(studioExternalApiProducts[settings.category] ?? {}),
+        "external",
+      ],
+      externalApiNames,
+    );
   const field = studioDefinitions[settings.kind].fields.find(
     (field) =>
       field.path === "settings.provider" &&

@@ -957,14 +957,18 @@ describe("studio chat tools", () => {
     expect(
       run(workspace, "applyStudioCommands", {
         commands: [
-          { type: "setSetting", tile: "front-door", setting: "provider", value: "HAProxy" },
+          { type: "setSetting", tile: "front-door", setting: "provider", value: "Skipper" },
         ],
       }),
     ).toMatchObject({ ok: true });
     const settings = () =>
       workspace.working.architecture?.studio?.elements.find((row) => row.element === "front-door")
         ?.settings;
-    expect(settings()).toMatchObject({ provider: "HAProxy" });
+    expect(settings()).toMatchObject({ provider: "Skipper" });
+    run(workspace, "applyStudioCommands", {
+      commands: [{ type: "setSetting", tile: "front-door", setting: "provider", value: "HAProxy" }],
+    });
+    expect(settings()).toMatchObject({ provider: "haproxy" });
     run(workspace, "applyStudioCommands", {
       commands: [
         {
@@ -983,7 +987,7 @@ describe("studio chat tools", () => {
           row.tile === "front-door" && row.setting === "provider",
       ),
     ).toMatchObject({
-      supported: { values: expect.arrayContaining(["envoy", "traefik"]) },
+      supported: { values: expect.arrayContaining(["envoy", "haproxy", "traefik"]) },
       alsoTakes: "any other product's name, kept as typed",
     });
     expect(

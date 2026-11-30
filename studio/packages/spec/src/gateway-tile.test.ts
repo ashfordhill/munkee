@@ -56,7 +56,7 @@ describe("a Gateway tile (the front door)", () => {
       execution: "docker",
       exposure: "public",
       routing: "path-prefix",
-      provider: "traefik",
+      provider: "unspecified",
     });
     expect(settingsOf(design, "orders")).toMatchObject({
       exposure: "internal",
@@ -85,17 +85,18 @@ describe("a Gateway tile (the front door)", () => {
       ["execution", "docker", { values: ["docker", "managed"] }, false],
       [
         "provider",
-        "traefik",
+        "unspecified",
         {
-          values: [
+          values: expect.arrayContaining([
             "unspecified",
             "envoy",
+            "haproxy",
             "kong",
             "nginx",
             "traefik",
             "aws-api-gateway",
             "external",
-          ],
+          ]),
         },
         true,
       ],
@@ -109,9 +110,14 @@ describe("a Gateway tile (the front door)", () => {
     });
     // A product the list doesn't have is kept as typed; a setting with no control stays refused.
     expect(
+      settingsOf(edit(design, "front-door", { provider: "Skipper" }), "front-door"),
+    ).toMatchObject({
+      provider: "Skipper",
+    });
+    expect(
       settingsOf(edit(design, "front-door", { provider: "HAProxy" }), "front-door"),
     ).toMatchObject({
-      provider: "HAProxy",
+      provider: "haproxy",
     });
     expect(() => edit(design, "front-door", { language: "go" })).toThrow();
     // Its optional limits are unset until chosen (`optional-settings.test.ts`).
