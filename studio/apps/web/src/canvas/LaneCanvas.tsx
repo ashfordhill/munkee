@@ -59,7 +59,7 @@ import {
 } from "@munkee/spec";
 import { type Ref, useMemo, useState } from "react";
 import type { CanvasView } from "../studio/preferences.ts";
-import { openCounts } from "../studio/question-drafts.ts";
+import { growthMarksOf, openCounts } from "../studio/question-drafts.ts";
 import { detailedView } from "./detailedView.ts";
 import { layoutEngine } from "./elk.ts";
 import { LineLegend } from "./LineLegend.tsx";
@@ -139,11 +139,16 @@ export function LaneCanvas({
   adding?: ModuleAdding;
   ref?: Ref<BoardHandle>;
 }) {
-  const { tiles, lines, warnings, containerLabel, wire, slot, notes, asked, lineMark } =
+  const { tiles, lines, warnings, containerLabel, wire, slot, notes, asked, lineMark, marked } =
     useMemo(() => {
       const notes = notedPieces(design);
       const counts = openCounts(design);
       const asked = (place: string) => counts.get(place);
+      const allMarks = growthMarksOf(design);
+      const marked = (tile: string) => {
+        const here = allMarks.filter((item) => item.tile === tile);
+        return here.length ? here : undefined;
+      };
       const lineMark = (id: string) => {
         const noted = notes.links.has(id);
         const count = asked(`link:${id}`);
@@ -237,6 +242,7 @@ export function LaneCanvas({
                     warnings={warnings.get(node.id)}
                     noted={notes.tiles.has(node.id)}
                     questions={asked(`tile:${node.id}`)}
+                    marks={marked(node.id)}
                   />
                 ),
               },
@@ -253,7 +259,18 @@ export function LaneCanvas({
         ...(input.lines[i]?.band !== undefined && { band: input.lines[i]?.band }),
         ...lineMark(edge.id),
       }));
-      return { tiles, lines, warnings, containerLabel, wire, slot, notes, asked, lineMark };
+      return {
+        tiles,
+        lines,
+        warnings,
+        containerLabel,
+        wire,
+        slot,
+        notes,
+        asked,
+        lineMark,
+        marked,
+      };
     }, [design, graph, wires]);
 
   // The Detailed view: containers in place of module hosts, and the projection's lines.
@@ -287,6 +304,7 @@ export function LaneCanvas({
             notedModules={notes.modules}
             questions={asked(`tile:${tile.id}`)}
             moduleQuestions={(module) => asked(`module:${module}`)}
+            marks={marked(tile.id)}
           />
         ),
       };
@@ -307,7 +325,20 @@ export function LaneCanvas({
         lineMark(line.connection)),
     }));
     return { projection, tiles: detailedTiles, lines: detailedLines };
-  }, [view, design, graph, tiles, warnings, containerLabel, wire, slot, notes, asked, lineMark]);
+  }, [
+    view,
+    design,
+    graph,
+    tiles,
+    warnings,
+    containerLabel,
+    wire,
+    slot,
+    notes,
+    asked,
+    lineMark,
+    marked,
+  ]);
 
   // The drawn line last clicked, so it (not its first sibling) shows as the selected line.
   const [clicked, setClicked] = useState<string>();

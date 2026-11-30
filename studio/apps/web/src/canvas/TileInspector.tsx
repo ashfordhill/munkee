@@ -26,9 +26,10 @@ import { type RefObject, useLayoutEffect, useRef } from "react";
 import { ComponentForm, TargetInspector } from "../studio/InspectorForm.tsx";
 import { moduleGroupOf } from "../studio/module-groups.ts";
 import { generationWords, moduleGeneration } from "../studio/module-status.ts";
-import { openCounts } from "../studio/question-drafts.ts";
+import { growthMarksAt, openCounts } from "../studio/question-drafts.ts";
 import { StudioIcon } from "../studio/StudioIcon.tsx";
 import { DatabaseAccess } from "./DatabaseAccess.tsx";
+import { GrowthMarkList } from "./GrowthMark.tsx";
 import { LaneIcon } from "./LaneIcon.tsx";
 import { GenerationDot, ModuleAddButton, type ModuleAdding } from "./ModuleMenu.tsx";
 import { NoteMark } from "./NoteMark.tsx";
@@ -352,7 +353,10 @@ export function TileInspector({
         label={name}
         design={design}
         warnings={
-          <WarningList warnings={studioWarnings(design).filter((item) => item.node === id)} />
+          <>
+            <WarningList warnings={studioWarnings(design).filter((item) => item.node === id)} />
+            <GrowthMarkList marks={growthMarksAt(design, id)} />
+          </>
         }
         connections={
           <>

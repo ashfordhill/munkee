@@ -1478,3 +1478,78 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Growth marks (`GrowthMarks`): facts about the graph in plain ink, never a warning's colour. On a
+   plain tile they sit on the kind-label line, before the label; in a container's header they
+   follow its title. A mark whose question is answered in words is drawn hollow. */
+.lane-growth-marks {
+  display: flex;
+  flex: none;
+  gap: 3px;
+}
+.lane-growth-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1.5px solid var(--board-ink);
+  background: var(--board-ink);
+  color: var(--board-tile);
+  box-shadow: 0 0 0 2px var(--board-tile);
+}
+.lane-growth-mark[data-explained] {
+  background: var(--board-tile);
+  color: var(--board-ink);
+}
+.lane-tile-kind-line {
+  flex: none;
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  max-width: 100%;
+}
+.lane-tile-kind-line .lane-tile-kind {
+  margin-top: 0;
+  min-width: 0;
+}
+.lane-container-header .lane-growth-marks {
+  margin-left: auto;
+}
+
+/* The inspector's lines for a tile's growth marks, in ink like the marks. */
+.lane-growth-list {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+.lane-growth-list li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--hairline);
+  background: var(--well);
+}
+.lane-growth-list .lane-growth-mark {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  box-shadow: none;
+}
+.lane-growth-marks[data-inline] .lane-growth-mark {
+  width: 17px;
+  height: 17px;
+  box-shadow: none;
+}
+.lane-growth-answer {
+  color: var(--ink-soft);
+}

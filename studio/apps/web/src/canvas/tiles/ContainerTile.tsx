@@ -29,11 +29,17 @@
 // frame: it toggles the tile's module menu (`ModuleAddButton`), selected or not. An export and
 // Connect mode show none, and the footer stays empty.
 import type { WireTone } from "@munkee/board";
-import { type StudioKind, studioComponentVisuals, studioDefinitions } from "@munkee/spec";
+import {
+  type GrowthMark,
+  type StudioKind,
+  studioComponentVisuals,
+  studioDefinitions,
+} from "@munkee/spec";
 import { type CSSProperties, createContext, useContext } from "react";
 import { StudioIcon } from "../../studio/StudioIcon.tsx";
 import type { DetailedLoader, DetailedRow } from "../detailedView.ts";
 import { CONTAINER } from "../detailedView.ts";
+import { GrowthMarks } from "../GrowthMark.tsx";
 import { BoardModuleAdding, ModuleAddButton } from "../ModuleMenu.tsx";
 import { NoteMark } from "../NoteMark.tsx";
 import { QuestionMark } from "../QuestionMark.tsx";
@@ -79,6 +85,7 @@ export function ContainerTile({
   notedModules,
   questions,
   moduleQuestions,
+  marks,
 }: {
   /** The tile's ID, which its `+` adds modules to. */
   id?: string;
@@ -106,6 +113,8 @@ export function ContainerTile({
   questions?: number;
   /** How many of a module's questions are open: a count after its name on its row. */
   moduleQuestions?: (module: string) => number | undefined;
+  /** Its growth marks, in the header after its kind label. */
+  marks?: readonly GrowthMark[];
 }) {
   const live = useContext(ModuleRows);
   const adding = useContext(BoardModuleAdding);
@@ -148,6 +157,7 @@ export function ContainerTile({
         <WarningMark messages={warnings} />
         <NoteMark noted={noted} />
         <QuestionMark count={questions} />
+        <GrowthMarks marks={marks} />
       </div>
       <ol className="lane-container-rows" aria-label="Modules">
         {rows.map((row) => {

@@ -1,7 +1,9 @@
 import {
   type DesignDocument,
   type DesignQuestion,
+  designGrowthMarks,
   designQuestions,
+  type GrowthMark,
   noteFromText,
   openQuestionCounts,
   type QuestionPlace,
@@ -23,6 +25,20 @@ export function questionsOf(design: DesignDocument): readonly DesignQuestion[] {
   }
   return questions;
 }
+
+const marksByDesign = new WeakMap<DesignDocument, GrowthMark[]>();
+/** The design's growth marks (`designGrowthMarks`), worked out once for each saved design. */
+export function growthMarksOf(design: DesignDocument): readonly GrowthMark[] {
+  let marks = marksByDesign.get(design);
+  if (!marks) {
+    marks = designGrowthMarks(design, questionsOf(design));
+    marksByDesign.set(design, marks);
+  }
+  return marks;
+}
+/** One tile's growth marks, ceilings first. */
+export const growthMarksAt = (design: DesignDocument, tile: string) =>
+  growthMarksOf(design).filter((item) => item.tile === tile);
 
 /** The questions shown at one place, open ones first. */
 export const questionsAt = (design: DesignDocument, place: QuestionPlace) =>

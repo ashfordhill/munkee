@@ -10,6 +10,7 @@
 // name, the kind label and the warning mark (top-right): it toggles its module menu
 // (`ModuleAddButton`).
 import {
+  type GrowthMark,
   type StudioKind,
   studioDefinitions,
   studioTileDefinitions,
@@ -17,6 +18,7 @@ import {
 } from "@munkee/spec";
 import { useContext } from "react";
 import { StudioIcon } from "../../studio/StudioIcon.tsx";
+import { GrowthMarks } from "../GrowthMark.tsx";
 import { BoardModuleAdding, ModuleAddButton } from "../ModuleMenu.tsx";
 import { NoteMark } from "../NoteMark.tsx";
 import { QuestionMark } from "../QuestionMark.tsx";
@@ -39,6 +41,7 @@ export function Tile({
   warnings,
   noted,
   questions,
+  marks,
 }: {
   /** The tile's ID, which its `+` adds modules to. */
   id?: string;
@@ -59,6 +62,8 @@ export function Tile({
   noted?: boolean;
   /** How many of its questions are open: a count in the top-left corner. */
   questions?: number;
+  /** Its growth marks (a ceiling, a single holder), before its kind label. */
+  marks?: readonly GrowthMark[];
 }) {
   const visual = kind ? studioDefinitions[kind].visual : undefined;
   const adding = useContext(BoardModuleAdding);
@@ -73,7 +78,14 @@ export function Tile({
       <span className="lane-tile-name" data-short={product ? true : undefined}>
         {name}
       </span>
-      {label ? <span className="lane-tile-kind">{label}</span> : null}
+      {marks?.length ? (
+        <span className="lane-tile-kind-line">
+          <GrowthMarks marks={marks} inline />
+          {label ? <span className="lane-tile-kind">{label}</span> : null}
+        </span>
+      ) : label ? (
+        <span className="lane-tile-kind">{label}</span>
+      ) : null}
       {product ? (
         <span className="lane-tile-product" title={product}>
           {product}
