@@ -1,0 +1,47 @@
+[17:18:22 +1s] calibration
+[17:18:38 +17s] calibration nginx: payments ladder top: 1600 payments/s + 1000 lookups/s: decisions in time 1, lookups in time 1, send lag p99 2.31 ms, worker cpu 0.176
+[17:18:52 +31s] calibration nginx: burst: 1000 payments/s + 1000 lookups/s: decisions in time 1, lookups in time 1, send lag p99 1.6 ms, worker cpu 0.123
+[17:19:07 +45s] calibration nginx: lookups ladder: 100 payments/s + 2000 lookups/s: decisions in time 1, lookups in time 1, send lag p99 1.26 ms, worker cpu 0.099
+[17:19:21 +59s] calibration nginx: lookups ladder: 100 payments/s + 4000 lookups/s: decisions in time 1, lookups in time 1, send lag p99 1.46 ms, worker cpu 0.142
+[17:19:35 +73s] calibration nginx: lookups ladder top: 100 payments/s + 8000 lookups/s: decisions in time 0.73, lookups in time 0.988, send lag p99 5.36 ms, worker cpu 0.188
+[17:19:52 +90s] calibration node: payments ladder top: 1600 payments/s + 1000 lookups/s: decisions in time 0.4859, lookups in time 0.5425, send lag p99 558.64 ms, worker cpu 0.2
+[17:20:11 +108s] calibration node: lookups ladder top: 100 payments/s + 8000 lookups/s: decisions in time 0.007, lookups in time 0.0122, send lag p99 986.86 ms, worker cpu 0.443
+[17:20:25 +122s] calibration node: burst: 1000 payments/s + 1000 lookups/s: decisions in time 0.9318, lookups in time 0.9965, send lag p99 1.62 ms, worker cpu 0.114
+[17:20:31 +129s] building images
+[17:20:35 +132s] test functional (copies 2)
+[17:20:54 +152s]   known state after 19.3 s (healthy 7.7 s, loaded 11.4 s)
+[17:22:40 +257s]   done in 125 s: 0 wrong {"decisions":0,"otherAnswers":0,"groups":0,"repeats":0,"undoneAndTaken":0,"totals":0,"payouts":0,"blocks":0,"lost":0,"reads":0}
+[17:22:40 +257s] test usual (copies 2)
+[17:23:02 +279s]   known state after 22 s (healthy 7.6 s, loaded 11.7 s)
+[17:29:06 +641s]   done in 384 s: 0 wrong {"decisions":0,"otherAnswers":0,"groups":0,"repeats":0,"undoneAndTaken":0,"totals":0,"payouts":0,"blocks":0,"lost":0,"reads":0}
+[17:29:06 +641s] test ladder (copies 2)
+[17:29:29 +663s]   known state after 22.3 s (healthy 7.8 s, loaded 11.8 s)
+[17:32:41 +855s]   done in 214 s: 0 wrong {"decisions":0,"otherAnswers":0,"groups":0,"repeats":0,"undoneAndTaken":0,"totals":0,"payouts":0,"blocks":0,"lost":0,"reads":0}
+[17:32:41 +855s] test ladder-busy-shop (copies 2)
+[17:33:03 +876s]   known state after 21.6 s (healthy 7.4 s, loaded 11.6 s)
+[17:36:15 +1068s]   done in 213 s: 0 wrong {"decisions":0,"otherAnswers":0,"groups":0,"repeats":0,"undoneAndTaken":0,"totals":0,"payouts":0,"blocks":0,"lost":0,"reads":0}
+[17:36:15 +1068s] test lookups-ladder (copies 2)
+[17:36:37 +1089s]   known state after 21.4 s (healthy 7.1 s, loaded 11.1 s)
+[17:39:06 +1238s]   done in 170 s: 0 wrong {"decisions":0,"otherAnswers":0,"groups":0,"repeats":0,"undoneAndTaken":0,"totals":0,"payouts":0,"blocks":0,"lost":0,"reads":0}
+[17:39:06 +1238s] test burst (copies 2)
+[17:39:28 +1259s]   known state after 21.9 s (healthy 8 s, loaded 10.7 s)
+[17:41:50 +1401s]   done in 163 s: 0 wrong {"decisions":0,"otherAnswers":0,"groups":0,"repeats":0,"undoneAndTaken":0,"totals":0,"payouts":0,"blocks":0,"lost":0,"reads":0}
+[17:41:50 +1401s] test slow-bank (copies 2)
+[17:42:11 +1422s]   known state after 21.1 s (healthy 6.9 s, loaded 11.4 s)
+[17:46:49 +1698s]   done in 297 s: 0 wrong {"decisions":0,"otherAnswers":0,"groups":0,"repeats":0,"undoneAndTaken":0,"totals":0,"payouts":0,"blocks":0,"lost":0,"reads":0}
+[17:46:49 +1698s] test stops (copies 2)
+[17:47:10 +1719s]   known state after 21 s (healthy 7 s, loaded 11.3 s)
+[18:05:04 +2785s]   done in 1087 s: 0 wrong {"decisions":0,"otherAnswers":0,"groups":0,"repeats":0,"undoneAndTaken":0,"totals":0,"payouts":0,"blocks":0,"lost":0,"reads":0}
+[18:05:04 +2785s] test growth-1-copies (copies 1)
+[18:05:25 +2806s]   known state after 21 s (healthy 6.6 s, loaded 11.6 s)
+[18:08:38 +2997s]   done in 212 s: 0 wrong {"decisions":0,"otherAnswers":0,"groups":0,"repeats":0,"undoneAndTaken":0,"totals":0,"payouts":0,"blocks":0,"lost":0,"reads":0}
+[18:08:38 +2997s] test growth-1-copies-busy-shop (copies 1)
+[18:08:59 +3017s]   known state after 20.4 s (healthy 6.5 s, loaded 11.6 s)
+[18:12:11 +3208s]   done in 211 s: 0 wrong {"decisions":0,"otherAnswers":0,"groups":0,"repeats":0,"undoneAndTaken":0,"totals":0,"payouts":0,"blocks":0,"lost":0,"reads":0}
+[18:12:11 +3208s] test growth-4-copies (copies 4)
+[18:12:34 +3230s]   known state after 22.1 s (healthy 9 s, loaded 10.8 s)
+[18:15:48 +3420s]   done in 212 s: 0 wrong {"decisions":0,"otherAnswers":0,"groups":0,"repeats":0,"undoneAndTaken":0,"totals":0,"payouts":0,"blocks":0,"lost":0,"reads":0}
+[18:15:48 +3420s] test growth-4-copies-busy-shop (copies 4)
+[18:16:12 +3444s]   known state after 24.1 s (healthy 9.4 s, loaded 10.8 s)
+[18:19:27 +3635s]   done in 214 s: 0 wrong {"decisions":0,"otherAnswers":0,"groups":0,"repeats":0,"undoneAndTaken":0,"totals":0,"payouts":0,"blocks":0,"lost":0,"reads":0}
+[18:19:31 +3639s] result written to /home/ash/github/munkee-pilot-lanes/card-payments/results/mermaid-3.json
