@@ -91,9 +91,10 @@ went).
   (`read-promise`), the scan choices of B4 (`row-growth`), the operator tools of D4
   (`failing-message`) and the cross-store reads of F5 and B2 (`data-split`). Making each a choice
   of its own needs a second list in the inspector, or more questions.
-- **The split is asked of every database.** `data-split` (F1 to F5, A2, B2 and half of A6) is
-  raised for each database, with "is one store: its data is not split" as one click, until unit 2
-  adds a setting that says a database is split; then it should be raised only there.
+- **The split is asked of every database whose Split is not One store.** `data-split` (F1 to F5,
+  A2, B2 and half of A6) is raised for each database, with "is one store: its data is not split"
+  as one click, until its Split is chosen; since unit 2 a database whose Split is One store does not
+  raise it.
 - **Where the new questions sit.** Once for each database: `write-growth`, `primary-stops`,
   `record-history`, `row-growth`, `data-split`. Once for the design, as conventions for every store
   listed: `shape-changes`, `units-and-facts`, `backups` (databases and object storage). Also
@@ -116,8 +117,9 @@ off people. Munkee knows the graph, which tiles have copies and which are ready-
 fixed count; a drawing doesn't. Both ideas below come from the card payments pilot. Like the product
 lists, change Munkee between pilots, never while an architect is drawing one.
 
-- **Growth ceilings.** (Asked since Munkee 2.0 unit 1: `write-growth` on every database. The mark
-  on the canvas and a database's settings are unit 2.) A tile with a fixed count that every request of some kind passes through caps
+- **Growth ceilings.** (Asked since Munkee 2.0 unit 1: `write-growth` on every database. Marked
+  on the canvas, with a database's Split, Copies, When the primary stops and Backups, since unit 2:
+  see the next section.) A tile with a fixed count that every request of some kind passes through caps
   that work: more copies of the services in front of it do no more. Munkee can find each such tile
   from the graph and ask the designer what carries more work when copies grow: nothing, with the
   reckoning that the stated load fits; the data split by key across several stores; or a store that
@@ -128,11 +130,49 @@ lists, change Munkee between pilots, never while an architect is drawing one.
   in Munkee asked about it: its 92 guardrails and 39 questions concern correctness, and a database
   tile offers Read replicas, which only spread reads.
 - **Losing the primary.** (Asked since Munkee 2.0 unit 1: `primary-stops` on every database,
-  queue and object storage.) For a database with a read replica, ask what happens to writes when the
+  queue and object storage; a database's settings say and answer it, and the canvas marks a
+  single holder, since unit 2.) For a database with a read replica, ask what happens to writes when the
   primary stops (refused until it is back, or a replica promoted, and by what) and whether
   replication is synchronous or asynchronous (what a promotion may lose). Neither design in the
   pilot fails over. A pilot can only tell failover apart if a container stays down longer than
   failover takes; the current stop test keeps it down 30 s, about as long as failover takes to act.
+
+## Database settings and growth marks (Munkee 2.0, unit 2)
+
+Decided without asking; the rules are in [studio-settings.md](studio-settings.md) and
+[studio-guide.md](studio-guide.md).
+
+- **The settings answer questions outright.** Only the designer sets Split, Copies, When the
+  primary stops and Backups, so a set value counts as an answer (`answeredBy`), unlike settings
+  Munkee may fill in (`confirmSettings`). `primary-stops` is answered once When the primary stops
+  and Copies are chosen (and Promoted by, for a promoted copy), although the question also asks
+  where the copies are, how the old primary is fenced off and which writes a promotion may lose;
+  `backups` once every store it lists has Backups (object storage has none, so a design with
+  object storage keeps it open). If the owner wants those details asked, make the settings only
+  quoted (`known`) there.
+- **The Split key is the old Partition key** (`partitionKey`), shown only while Split is "Split by
+  a key". Designs saved with a key and no Split still load and are quoted ("Split key of …").
+- **What a ceiling compares.** A part with a fixed count N is a ceiling only when parts on its
+  requests' paths run more than N copies, as their Minimum and Maximum replicas say. Parts whose
+  copies are not stated count as none, so a design that says nothing about copies shows no
+  ceiling; one that fixes every count at the same number shows none either. A database compares
+  its writers (and readers, when reads are capped) and what is in front of them; any other part,
+  what is in front of it and behind it.
+- **What is not a ceiling.** A database split by a key (its number of stores is fixed, but the
+  brief counts a split store as one that grows; `data-split` asks whether stores can be added), a
+  database with "No single primary" (a multi-primary store that copies every write everywhere does
+  not grow writes, but the design cannot say which kind it is), read replicas (a fixed count for
+  reads), and a queue's fixed partitions (more consumers than partitions add nothing). The last is
+  the clearest candidate for a third mark.
+- **Single holders are databases only.** A queue or object storage has no setting for its copies,
+  so the graph can't say it holds its data alone; a cache holds copies of data kept elsewhere.
+- **Which question explains a mark.** `write-growth` (a database's ceiling), `primary-stops` (a
+  single holder), `front-door-copies` (a gateway), `service-limits` (a service, uploads, redirect,
+  billing) and `ready-made-part` (a cache, an identity provider). A worker or a notifications tile
+  pinned to its copies has no such question, so nothing explains its ceiling but a note. Only an
+  answer written in words explains a mark; a reason for not applying does not.
+- **Exports keep the growth marks**, unlike the note and the open-question count: they describe
+  the design, and a reviewer may only see the picture.
 
 ## Left as they were
 

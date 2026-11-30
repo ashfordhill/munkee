@@ -408,3 +408,82 @@ now Munkee's, in `studio/packages/spec/src/design-questions.json`: 52 questions 
   design-notes` printed the answer, the reason and the open ones. Chat was not tried in the
   browser (only a scripted model runs here); its tests cover it. The check's project was deleted,
   and none is left in `munkee_e2e`; the `munkee` database was not touched.
+
+## 2026-11-30: database settings and growth marks
+
+Munkee 2.0, unit 2 of 4 (unit 1 added the questions; unit 3 does product lists and three drawing
+gaps; unit 4 reviews). Commits `8fe4a98` (the settings), `1799d6d` (the marks, worked out and
+served), `f839261` (the marks on the canvas and in the inspector) and this one.
+
+- **A database's settings.** Split (One store, or Split by a key with its Split key and Number of
+  stores), Copies (None, Asynchronous, or Synchronous with Copies that must confirm), When the
+  primary stops (Writes refused until it is back, A copy is promoted with Promoted by in words, or
+  No single primary) and Backups (None, Continuous with restore to a point in time, Snapshots).
+  Each is optional, unset until chosen (Munkee never fills one in) and clearable, in the
+  inspector's Options, chat's `setSetting` and `getDesign.editableSettings`, the blueprint (the
+  tile's `settings`) and the builders' page (a "Settings:" line under the database). A setting
+  that goes with another's value (`when` on a performance field) shows only while it holds, is
+  cleared when it changes (by mouse and chat, `studioSettingsClearedBy`) and is refused through
+  chat until it is chosen; the schema refuses contradictions (Copies None with read replicas or
+  with a promoted copy). Text controls are new (`supported: {text}`), for the key and Promoted by.
+  Read replicas and the old Partition key (now shown as Split key) are where they were.
+- **The questions they answer.** A question may now list `answeredBy` settings: settings only the
+  designer sets, so a value answers it (`settingsAnswer`, served in the blueprint, chat's
+  `listQuestions` and the builders' page; the inspector shows "Settings answer"). An answer in
+  words comes first. `write-growth` is answered when the database is split or has no single
+  primary, `primary-stops` once When the primary stops and Copies are chosen (with Promoted by
+  for a promoted copy), `backups` once every store it lists has Backups. `data-split` is no longer
+  asked of a database whose Split is One store. The settings are quoted (`known`) in
+  `write-growth`, `primary-stops`, `data-split`, `backups` and `read-promise`; "Partition key of"
+  now reads "Split key of".
+- **Growth marks** (`growth-marks.ts`, from the blueprint alone). A *growth ceiling*: a part whose
+  count cannot grow (a database not split and with a single primary, a standalone cache, a tile
+  whose Maximum replicas is no more than its Minimum) that the requests of a lane's action pass
+  through, while parts on those paths run more copies than it does. A *single holder*: a database
+  with one copy (Copies None, or unset with no read replica) and nothing that takes over. Each says
+  in a sentence what is capped or held, why, for which actions, from which tiles, and whose extra
+  copies add nothing. Each names its question (`write-growth`, `primary-stops`,
+  `front-door-copies`, `service-limits`, `ready-made-part`); once that is answered in words, the
+  mark carries the answer and is drawn hollow. No mark can be dismissed. On the canvas a small ink
+  glyph sits before a plain tile's kind label (an arrow up to a bar, a 1) or after a container's
+  title, with its words as the tooltip; the tile's inspector lists them under its header; exports
+  keep them. The blueprint (v2 and v3) serves them as each tile's `marks`, `pnpm design-notes`
+  lists them at the top and under their tile, and chat's `getDesign` gives each tile its `marks`.
+- **Docs.** `docs/studio-settings.md` (how a setting is added, every kind's settings, the database's
+  in full) and `docs/studio-guide.md` (the marks on a tile, the growth marks' rules), both new and
+  linked from `AGENTS.md`, which also states the settings convention. `docs/follow-ups.md` lists
+  what was decided.
+- **Decided without asking** (more in the follow-ups): the settings answer `primary-stops` and
+  `backups` outright although those questions ask more details; the Split key is the old
+  `partitionKey`; a fixed count is a ceiling only beside parts that run more copies, and parts
+  whose copies the design doesn't state count as none; a split database and "No single primary"
+  are not ceilings, read replicas and queue partitions are not marked, and only databases can be
+  single holders; only a written answer explains a mark; exports keep the marks.
+- **Checked.** `pnpm check` (lint, types, 762 unit tests; new `database-settings.test.ts`,
+  `growth-marks.test.ts`, `GrowthMark.test.tsx`, a chat test for the settings, the answers and
+  `getDesign.marks`, builders' page tests; `optional-settings.test.ts` and
+  `design-questions.test.ts` updated; the frozen `nc01-schema2.json` blueprint regenerated: its
+  questions say "Split key" and quote read replicas, and its two databases carry their marks).
+  `node pilots/guardrails/apply.mjs --check` and `node pilots/guardrails/test/run.mjs` (17
+  checks; `sample/questions.md` gains one quoted setting). `pnpm --filter @munkee/web build`.
+  `pnpm test:e2e`: one full run, 88 passed and 2 failed (`connection-dots.spec.ts:223` and `:286`, both waiting for the page to load at all: the WSL fault in the follow-ups), which passed when run again; the specs most touched (`optional-settings`, `questions`, `inspector`) passed in it. New `growth-marks.spec.ts` draws the brief's design by mouse and follows the marks
+  through the split, the promoted copy and Undo.
+- **By mouse**, in a Studio run on the `munkee_e2e` database through Playwright: User → Consume →
+  Microservice and Microservice 2 (Connect mode drag) → one Database. With no copies stated the
+  database showed only the single holder; with Maximum replicas 4 on both services it showed the
+  ceiling too, its inspector saying "Database is one store with a single primary, so every read
+  and write to it goes to one copy. Reads and writes come from Microservice and Microservice 2,
+  for Consume. More copies of Microservice (up to 4 copies) and Microservice 2 (up to 4 copies)
+  add nothing to them." Split by a key (customer_id, 4 stores): the ceiling went, the single
+  holder stayed ("Each of the 4 stores …") and `write-growth` turned Answered. Copies
+  Asynchronous, A copy is promoted, Promoted by Patroni: no marks, and the open count fell from 23
+  to 21. A gateway at up to 4 copies in front of a Microservice pinned to 1 marked the service's
+  container in the Detailed view. Answering `write-growth` with its "One primary is enough" choice and a reckoning turned the ceiling hollow, its tooltip ending "Answered in its question: …", and `pnpm design-notes` on the served blueprint listed both marks at the top (`answered`, `open`). The projects made for this were deleted, with
+  the four my runs left in `munkee_e2e` (two by a script that timed out, two by the failed tests);
+  the 41 older projects there are not this unit's and were left. The `munkee` database was not
+  touched.
+- **Left.** No mark for a queue's fixed partitions or for a queue or object storage holding data
+  alone (no settings say their copies); a worker or notifications tile pinned to its copies has no
+  question that can explain its ceiling. The system inspector does not list every mark of the
+  design (the canvas does). Chat was not tried in the browser (only a scripted model runs here);
+  its tests cover it.
