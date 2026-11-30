@@ -13,6 +13,7 @@ import {
 } from "./generation-resolver.ts";
 import { callableContractRefusal, type GenerationInstalledSupport } from "./generation-support.ts";
 import { hasModuleSelections } from "./module-generation.ts";
+import { moduleGeneration, moduleStatuses } from "./module-status.ts";
 import { studioComponentDefinitions } from "./studio-components.ts";
 import {
   studioDefinitions,
@@ -60,7 +61,8 @@ const designNeeds = {
  * whether it has a Host), and the kind's optional numbers and choices (`optionalFields`: copies,
  * read replicas, timeouts, limits). A setting a template or a process consumes
  * (`resolveGeneration` traces it) keeps that consumer's decision instead: its fixed value, or
- * only the values it supports.
+ * only the values it supports. A module's own Options are design controls on the same terms
+ * (`moduleDesignControls`).
  */
 function designControls(
   design: DesignDocument,
@@ -69,6 +71,12 @@ function designControls(
   const traced = new Set(
     decisions.flatMap((decision) => decision.sourcePaths.map((path) => canonicalJson(path))),
   );
+  return [...tileDesignControls(design, traced), ...moduleDesignControls(design, traced)];
+}
+function tileDesignControls(
+  design: DesignDocument,
+  traced: ReadonlySet<string>,
+): NormalSettingControl[] {
   return (design.architecture?.studio?.elements ?? []).flatMap((binding, index) => {
     const { settings } = binding;
     if (studioDefinitionStatus(binding.definition, settings.kind) !== "known") return [];
@@ -131,6 +139,68 @@ function designControls(
       ),
       ...optionalFields(settings.kind).flatMap(optional),
     ];
+  });
+}
+/**
+ * The Options of a module the designer writes, as design controls: a Data access's Pool size,
+ * Read routing and Statement timeout, an Event publisher's Transactional outbox, an Event
+ * consumer's Concurrency, an External call's Circuit breaker and the like. Such a module is
+ * declared as a Stub and could not lead a template in its tile (`moduleGeneration`): a lead that
+ * is still a Stub only waits for a connection, and then its template decides its settings. A
+ * number is unset until chosen and clearable; a choice keeps one of its listed values. A module
+ * a template covers keeps only what its template consumes, a module of a design with no module
+ * declarations (Custom) keeps its saved settings unshown, and a reference (a consumer's
+ * Dead-letter queue) is not a control: controls take a number or a listed value.
+ */
+function moduleDesignControls(
+  design: DesignDocument,
+  traced: ReadonlySet<string>,
+): NormalSettingControl[] {
+  const studio = design.architecture?.studio;
+  const components = studio?.components ?? [];
+  if (!components.length) return [];
+  const hostKind = new Map(studio?.elements.map((row) => [row.element, row.settings.kind]));
+  const written = new Set(
+    moduleStatuses(design)
+      .filter((item) => item.status === "stub")
+      .map((item) => item.module),
+  );
+  return components.flatMap((component, index) => {
+    const host = hostKind.get(component.host);
+    if (!written.has(component.id) || !host) return [];
+    if (moduleGeneration(component.settings.kind, host) === "lead") return [];
+    const values = component.settings as unknown as Record<string, unknown>;
+    const path = (key: string) => ["architecture", "studio", "components", index, "settings", key];
+    return studioComponentDefinitions[component.settings.kind].fields.flatMap(
+      (field): NormalSettingControl[] => {
+        if (!field.path.startsWith("settings.") || field.group !== "Options") return [];
+        if (field.control !== "integer" && field.control !== "select") return [];
+        const key = field.path.slice("settings.".length);
+        if (traced.has(canonicalJson(path(key)))) return [];
+        const value = values[key] as string | number | undefined;
+        return [
+          {
+            input: `${component.settings.kind}.${key}`,
+            sourcePaths: [path(key)],
+            origin: value === undefined ? "missing" : "source",
+            ...(value !== undefined && { value }),
+            supported:
+              field.control === "integer"
+                ? { integer: { min: field.min, max: field.max } }
+                : { values: field.choices.map((choice) => choice.value) },
+            consumer: `design.${key}`,
+            outputPaths: [],
+            status: "supported",
+            userNeed:
+              field.control === "integer"
+                ? `Optional: ${field.label.toLowerCase()}. Leave it unset when the design doesn't say.`
+                : `Choose the module's ${field.label.toLowerCase()}.`,
+            ...(field.control === "integer" && { canClear: true as const }),
+            normalControl: true,
+          },
+        ];
+      },
+    );
   });
 }
 type OptionalField = { path: string; label: string } & (

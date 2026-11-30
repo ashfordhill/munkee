@@ -569,13 +569,23 @@ describe("module derivation", () => {
       ["state.poolSize", [[...writer, index, "settings", "poolSize"]], 10],
       ["state.statementTimeoutMs", [[...writer, index, "settings", "statementTimeoutMs"]], 2000],
     ]);
-    // Its page shows Pool size and Statement timeout; a stub's Data access shows nothing.
+    // Its page shows Pool size and Statement timeout, which its template runs; a stub's Data
+    // access shows its own options as design settings.
     expect(
       normalSettingFields(built, installed, { component: "handler-writer" }).map(
         (item) => item.input,
       ),
     ).toEqual(["state.poolSize", "state.statementTimeoutMs"]);
-    expect(normalSettingFields(built, installed, { component: "watch-counts" })).toEqual([]);
+    expect(
+      normalSettingFields(built, installed, { component: "watch-counts" }).map((item) => [
+        item.input,
+        item.consumer,
+      ]),
+    ).toEqual([
+      ["data-access.poolSize", "design.poolSize"],
+      ["data-access.readRouting", "design.readRouting"],
+      ["data-access.statementTimeoutMs", "design.statementTimeoutMs"],
+    ]);
     // A Data access beside it on the same link stays a stub; the lead alone is the source.
     const beside = runAll(built, [
       add("completion-handler", "handler-extra", "data-access"),

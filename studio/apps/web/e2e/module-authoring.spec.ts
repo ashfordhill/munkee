@@ -786,3 +786,39 @@ test("with Runnable processes on, a stub tile's Options show what its process ru
   }
   expect(errors).toEqual([]);
 });
+
+test("a module you write shows its own options, and they save by mouse", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  const id = await build(page, "E2E Module options", [["Consume", "Microservice"]]);
+  const settings = async (kind: string) =>
+    (await design(page, id)).architecture.studio.components.find(
+      (row) => row.settings.kind === kind,
+    )?.settings as Record<string, unknown> | undefined;
+  try {
+    // An External call, which nothing generates: its Circuit breaker is a design setting.
+    await tile(page, "Microservice").click();
+    await addModule(page, "Microservice", "External call");
+    const breaker = inspector(page).getByLabel("Circuit breaker", { exact: true });
+    await expect(breaker).toHaveValue("disabled");
+    await breaker.selectOption("enabled");
+    await expect
+      .poll(async () => (await settings("external-call"))?.circuitBreaker)
+      .toBe("enabled");
+    await undo(page);
+    await expect
+      .poll(async () => (await settings("external-call"))?.circuitBreaker)
+      .toBe("disabled");
+    // A Data access no Generated module uses: its pool and where its reads go.
+    await inspector(page).getByRole("button", { name: "Back to Microservice" }).click();
+    await addModule(page, "Microservice", "Data access");
+    await inspector(page).getByLabel("Pool size (connections)", { exact: true }).fill("8");
+    await inspector(page).getByLabel("Read routing", { exact: true }).selectOption("replica");
+    await expect
+      .poll(() => settings("data-access"))
+      .toMatchObject({ poolSize: 8, readRouting: "replica" });
+  } finally {
+    await page.request.delete(`/api/projects/${id}`);
+  }
+  expect(errors).toEqual([]);
+});

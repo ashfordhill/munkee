@@ -296,3 +296,32 @@ replica, services at one to four copies and stated time and concurrency limits.
   `optional-settings.spec.ts` sets Read replicas, Maximum replicas and Request timeout by mouse
   with Undo and Redo; the page outlines in `inspector.spec.ts` and `edit-history.spec.ts` and the
   "off" case in `module-authoring.spec.ts` updated), `pnpm --filter @munkee/web build`.
+
+## 2026-11-29: the options of a module you write are design settings
+
+Made by the architect of the "Card payments" pilot design, right after the entry above.
+
+- **What changed.** A module that is declared as a Stub and could not lead a template in its tile
+  (a Data access, Event publisher or Event consumer that no Generated module uses, an External
+  call, an ID generator, a Redirect responder) now offers its own Options as normal settings
+  (`moduleDesignControls` in `studio/packages/spec/src/supported-authoring.ts`): Pool size, Read
+  routing and Statement timeout; Batch size, Linger and Transactional outbox; Concurrency, Batch
+  size, Retry limit and the replay and receipt days; Circuit breaker; and the like. A number is
+  unset until chosen and can be cleared; a choice keeps one of its listed values. The module page
+  and chat's `setSetting` take them. Before, they were refused, so a design could not say "this
+  publisher has an outbox", "this call has a breaker" or "these reads go to the replica", and the
+  questions that depend on those settings (`saved-message-delay`, `breaker-numbers`, the
+  replica's `read-promise`) could never be raised by mouse or chat.
+- **Left as they were.** A module a template covers keeps only what its template consumes. A
+  module that leads a template but is still a Stub because it lacks a connection (an Auth guard
+  with no identity service, a Rate limiter with no cache) shows nothing more until it is a
+  Template. A module in a design with no module declarations (status Custom, the historical
+  designs) keeps its saved settings unshown and unchanged. A consumer's Dead-letter queue is a
+  reference, not a number or a listed value, so it stays refused; so do settings on links.
+- **For the follow-ups.** "Settings shown nowhere" (a Rate limiter that is not Generated) is not
+  changed by this: a Rate limiter leads a template in a service, and in a worker it is a Stub that
+  now does show its Limit and Window.
+- **Checked.** `pnpm check` (new `module-settings.test.ts`, which also checks that the three
+  questions follow the settings; `module-generation.test.ts` updated for a stub's Data access),
+  `pnpm test:e2e` (new test in `module-authoring.spec.ts`: an External call's Circuit breaker and a
+  Data access's Pool size and Read routing by mouse, with Undo), `pnpm --filter @munkee/web build`.
