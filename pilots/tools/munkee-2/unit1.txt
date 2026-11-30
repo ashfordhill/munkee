@@ -1,0 +1,35 @@
+You are working on Munkee, the diagram studio in this repository. This is a working copy made for you. Read AGENTS.md and the latest entries of docs/handoff.md before you start.
+
+Start your shell with: export PATH=/home/ash/.nvm/versions/node/v24.21.0/bin:$PATH
+Then run `pnpm install --frozen-lockfile` once.
+
+Why this work. Munkee asks a designer questions that depend on what each tile, module and link is and what it connects to (studio/packages/spec/src/design-questions.json and design-questions.ts). The 39 questions it asks today are almost all about operating numbers: time limits, pool sizes, retries. In a recent pilot a design sent every write through one database with a fixed count, so it could not grow, and stopped every write when that database stopped; nothing in Munkee asked about it. A reviewer then judged a finished design against how it would have to grow and found more blind spots of the same kind: data that cannot be split again, rows that keep no history, one front door, work that can never succeed retried for ever, nothing a person running the system can see. The owner wants Munkee to raise all of these with whoever designs, so that no design misses them by accident. The answers travel with the design to the builders.
+
+This is unit 1 of 4 of "Munkee 2.0": the questions. Unit 2 adds database settings and growth-ceiling marks; unit 3 product lists and three things that cannot be drawn today; unit 4 reviews all of it.
+
+Where the questions come from: pilots/tools/munkee-2/questions-source.md. Read it whole: three questions the owner asked for (S1 to S3, about scaling the writes of a database and losing its primary), and 43 from the reviewer (A1 to H4), each with choices and their trade-offs.
+
+What to do.
+
+1. Add them to Munkee's questions, in the existing format and machinery: an id, the kind of piece or link each is about, the question with the names of those pieces filled in, why it matters, what a complete answer says, and the choices, each with a "fits when" line that gives its trade-off.
+   - Merge what overlaps, including with the 39 questions there today (for example message-order, failing-message, limit-and-key, stop-time, read-promise, outside-repeat, provider-repeat): extend an existing question rather than adding a near twin, and keep existing ids.
+   - Keep every question generic. The sources were written about one system: drop words such as money, refund, capture, dispute, currency, payment or "today", and say it of any record, any store, any outside party.
+   - Never say which choice is right in general. Munkee claims nothing that measurements have not backed.
+   - Put each question where it belongs: on the database, on a link that writes to it, on a store that several parts read, on a call to an outside party, on a queue, on a gateway, or on the design as a whole (questions about running and watching the system). A question about a store is asked once for that store, not once for each reader, unless the answer differs by reader.
+   - S1, S2 and S3 arise for every database. A question about data split across stores arises only once the design says the data is split (unit 2 adds that setting; until then, attach it to the database and let a "does not apply" answer cover a single store).
+   - "Does not apply, with a reason" stays available for every question. Questions about features a design does not have (several currencies, records that change later, several outside parties for one job) will often be answered that way; make that quick.
+
+2. Keep the count humane. Make a small design of about seven tiles (a gateway, two services, a database, a cache or queue, a worker and an outside API) and count the questions it raises before and after your work. Report both. Where two questions would always be answered together for the same piece, make them one.
+
+3. Make sure the questions appear everywhere questions appear today: the inspector, the open-questions panel, the counts on the canvas, chat, the blueprint, and the builders' page from `pnpm design-notes`.
+
+4. Tests for the matching of the new questions, and docs/ brought up to date as AGENTS.md asks.
+
+Rules.
+- Follow the conventions in AGENTS.md. `pnpm check`, `pnpm test:e2e` and `pnpm --filter @munkee/web build` must pass. Check the new questions by mouse in the running Studio on your small design.
+- Commit locally in sensible steps, with a handoff entry in the last. Stage files by name, never with `git add -A`. Never edit the root README.md. Never push.
+- The `munkee` database holds the owner's projects. Leave them as they are; delete only projects you made.
+- Do not open pilots/card-payments or pilots/social-feed: they hold tests this work must stay blind to. Do not use the web.
+- Nobody can answer questions in this run. Decide what is open yourself and say what you decided in the handoff entry.
+
+Reply with the word DONE alone on the first line, with no formatting. Then say what changed, the commit hashes, the checks you ran with their results, how many questions Munkee holds now, how many your small design raised before and after, and anything you left undone.

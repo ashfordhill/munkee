@@ -1,0 +1,34 @@
+You are working on Munkee, the diagram studio in this repository. This is a working copy made for you. Read AGENTS.md and the latest entries of docs/handoff.md before you start: unit 1 added many questions just before you.
+
+Start your shell with: export PATH=/home/ash/.nvm/versions/node/v24.21.0/bin:$PATH
+Then run `pnpm install --frozen-lockfile` once.
+
+Why this work. In a recent pilot a design sent every write through one database with a fixed count. More copies of the services in front of it added no capacity, and when its primary stopped, every write stopped. The designer could not have said otherwise in Munkee except in a note: a database tile's only scaling setting is Read replicas, which spreads reads, not writes. And nothing on the canvas showed that the whole design rested on one part that cannot grow. The owner wants the canvas itself to show such things, so that a person reviewing a diagram sees them at a glance without reading notes.
+
+This is unit 2 of 4 of "Munkee 2.0": database settings and growth-ceiling marks. Unit 1 added the questions (see its handoff entry; the questions about scaling writes and losing a primary are the ones this unit's settings answer). Unit 3 does product lists and three drawing gaps; unit 4 reviews.
+
+What to build.
+
+1. Database settings, in the inspector, chat, the blueprint and the builders' page alike, each optional, unset until chosen, and able to be cleared:
+   - Split: one store, or split by a key into a number of stores (the key's name, and how many).
+   - When the primary stops: writes refused until it is back; a copy promoted (by what, free text); or no single primary.
+   - Copies: none, asynchronous, or synchronous (with how many must confirm).
+   - Backups: none, continuous with restore to a point in time, or snapshots.
+   Where unit 1's questions ask what these settings say, a set value answers the question or is quoted in it, as `known` values are today; an answer written in words still wins.
+
+2. Growth ceilings, worked out from the graph, deterministic, with tests in the spec package:
+   - A part whose number of copies cannot grow (a database that is not split and has a single primary, a gateway or other ready-made part with a fixed count, anything the design pins to one copy) that every request of some kind passes through, while parts in front of it have copies, caps that work: more copies in front add nothing.
+   - A store with one copy and nothing to take over when it stops is a single holder: when it stops, what it holds is unreachable.
+   - Show both on the canvas as a small plain mark on the tile, with a line in the inspector that says what is capped or held and why (which kinds of request pass through it). Show them in the blueprint and on the builders' page too.
+   - A mark is a fact about the graph, not advice: it says what the design does, never what it should do. A designer clears a mark only by changing the design (splitting the store, adding a copy that takes over), not by dismissing it. An answer to the matching question may explain why the ceiling is acceptable, and the mark then says so.
+
+3. Docs as AGENTS.md asks: docs/studio-settings.md for the settings, and the studio guide for the marks.
+
+Rules.
+- Follow the conventions in AGENTS.md (settings are a finite allowlist: add each with its schema, form, validation and blueprint output together). `pnpm check`, `pnpm test:e2e` and `pnpm --filter @munkee/web build` must pass. Check it by mouse in the running Studio on a small design of your own: draw one database behind two services with copies, see the marks, then split it and give it a promoted copy, and see them change.
+- Commit locally in sensible steps, with a handoff entry in the last. Stage files by name, never with `git add -A`. Never edit the root README.md. Never push.
+- The `munkee` database holds the owner's projects. Leave them as they are; delete only projects you made.
+- Do not open pilots/card-payments or pilots/social-feed. Do not use the web.
+- Nobody can answer questions in this run. Decide what is open yourself and say what you decided in the handoff entry.
+
+Reply with the word DONE alone on the first line, with no formatting. Then say what changed, the commit hashes, the checks you ran with their results, and anything you left undone.

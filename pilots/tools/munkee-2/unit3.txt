@@ -1,0 +1,29 @@
+You are working on Munkee, the diagram studio in this repository. This is a working copy made for you. Read AGENTS.md and the latest entries of docs/handoff.md before you start: units 1 and 2 of "Munkee 2.0" were done just before you (new questions; database settings and growth-ceiling marks).
+
+Start your shell with: export PATH=/home/ash/.nvm/versions/node/v24.21.0/bin:$PATH
+Then run `pnpm install --frozen-lockfile` once.
+
+This is unit 3 of 4: product lists, and three things a designer could not draw. Unit 4 reviews.
+
+1. Product lists (the owner's idea; read "Product lists" in docs/follow-ups.md).
+   - Every setting that names a product, engine or provider (gateways, databases, caches, queues and brokers, search, object stores, edges and CDNs, and any other) lists the common offerings for its kind: as many as are in real use, open source and hosted, not one or two. A recent design could not pick HAProxy for a gateway because it was not on the list.
+   - Sort each list alphabetically. Pick no default. Claim nothing about which is better: the owner wants nothing in Munkee that measurements have not backed.
+   - Keep the typed name ("Other (type its name)…") exactly as it works today.
+   - Work from what you know; do not use the web. Prefer names you are sure of over a long list with doubtful entries.
+
+2. Three things a recent designer could not draw (see the handoff entry "the "Card payments" design", under "What it showed about Munkee"). Each had to go into a note instead:
+   - A queue that lives in a database: a table that services write to inside their own transactions and a worker drains (an outbox). Let the design say that a queue is kept in a given database, so that the link between them is drawn and the questions about both apply.
+   - A link's own time limits: how long the caller waits on that link, and whether it tries again. Let a link carry them as settings, where the caller's own settings do not already say them.
+   - A tile that takes entries from both lanes. Find what stops it today and let the design say it, without breaking existing designs.
+   Each: schema, form, validation, blueprint output, chat and the builders' page together, as AGENTS.md asks for settings.
+
+3. Docs as AGENTS.md asks, and remove "Product lists" from docs/follow-ups.md once done (or leave what you did not do).
+
+Rules.
+- Follow the conventions in AGENTS.md. `pnpm check`, `pnpm test:e2e` and `pnpm --filter @munkee/web build` must pass. Check each change by mouse in the running Studio.
+- Commit locally in sensible steps, with a handoff entry in the last. Stage files by name, never with `git add -A`. Never edit the root README.md. Never push.
+- The `munkee` database holds the owner's projects. Leave them as they are; delete only projects you made.
+- Do not open pilots/card-payments or pilots/social-feed. Do not use the web.
+- Nobody can answer questions in this run. Decide what is open yourself and say what you decided in the handoff entry.
+
+Reply with the word DONE alone on the first line, with no formatting. Then say what changed, the commit hashes, the checks you ran with their results, and anything you left undone.

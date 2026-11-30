@@ -1,0 +1,37 @@
+You are reviewing work on Munkee, the diagram studio in this repository. This is a working copy. Read AGENTS.md and the latest entries of docs/handoff.md first.
+
+Start your shell with: export PATH=/home/ash/.nvm/versions/node/v24.21.0/bin:$PATH
+Then run `pnpm install --frozen-lockfile` once.
+
+This is unit 4 of 4 of "Munkee 2.0": the review. Three agents before you made changes and wrote a handoff entry each. Their briefs are in pilots/tools/munkee-2/ (unit1.txt, unit2.txt, unit3.txt), with the source of the new questions (questions-source.md).
+- Unit 1: many new questions (scaling the writes of a database and losing its primary, and blind spots a reviewer found), merged with the old ones.
+- Unit 2: database settings (split, when the primary stops, copies, backups) and growth-ceiling and single-holder marks on the canvas.
+- Unit 3: long, neutral product lists, and three things that could not be drawn (a queue kept in a database, a link's own time limits, a tile with entries from both lanes).
+
+The goal behind all of it: designs drawn in Munkee should not miss the things that make a system unable to grow or unable to survive a part stopping, and a person reviewing the diagram should see those things at a glance.
+
+Your job is to find what is wrong or missing and fix it.
+
+1. Read the briefs, then every commit the units made (`git log`, `git show`). For each numbered point and bullet, find where it is met. Fix what is not met or is met badly.
+
+2. Use it as a designer would, by mouse in the running Studio. Draw a system of your own choosing that is NOT a payments system (for example a booking site, a chat service or a video library): a way in, two or three services with copies, a database, a cache or queue, a worker and an outside party. Then:
+   - see the growth-ceiling and single-holder marks; read their lines in the inspector; split the database or give it a copy that takes over, and see the marks change;
+   - go through every question the design raises; answer most, mark several as not applying, leave a few open; time how long a designer would need, and count them;
+   - pick products from the lists, and type one that is on no list;
+   - draw a queue kept in the database, and give a link its own time limits;
+   - undo and redo some of this, and do some of it through the chat agent's commands;
+   - fetch the blueprint and run `pnpm design-notes` on it; read the page as a builder would.
+
+3. Read every question your design raised as its reader would. A question that is unclear once made concrete, names the wrong piece, is asked twice, assumes one kind of system (money, payments, refunds), or tells the designer which choice is right is a defect: fix the wording or the matching in the spec package and keep the ids. If the number of questions would wear a designer out, merge or narrow where you can without losing a blind spot, and say what you did.
+
+4. Check that the marks are facts about the graph and never advice, and that the product lists name no favourite and have no default.
+
+5. `pnpm check`, `pnpm test:e2e` and `pnpm --filter @munkee/web build` must pass when you finish.
+
+Rules.
+- Follow the conventions in AGENTS.md. Commit your fixes locally, with a handoff entry that lists what you found, what you fixed and what you left. Stage files by name, never with `git add -A`. Never edit the root README.md. Never push.
+- The `munkee` database holds the owner's projects. Leave them as they are. Leave your own design there, named "Review design 2", for the owner to open.
+- Do not open pilots/card-payments or pilots/social-feed. Do not use the web.
+- Nobody can answer questions in this run.
+
+Reply with the word DONE alone on the first line, with no formatting. Then list what you found and fixed, what you left, the checks with their results, how many questions your design raised, and how long answering them took.
