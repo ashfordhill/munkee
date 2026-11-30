@@ -1,0 +1,22 @@
+# Calibration: two front doors that only pass requests on (each limited like a build's container),
+# in front of a backend that is not limited. Used to check the generator, not to measure a build.
+services:
+  backend:
+    image: node:24-alpine
+    command: ["node", "/c/backend.mjs"]
+    volumes: ["./:/c:ro"]
+  door-nginx:
+    image: nginx:1.29-alpine
+    volumes: ["./nginx.conf:/etc/nginx/nginx.conf:ro"]
+    ports: ["${PORT}:8080"]
+    cpus: 0.5
+    mem_limit: 1g
+    depends_on: [backend]
+  door-node:
+    image: node:24-alpine
+    command: ["node", "/c/nodedoor.mjs"]
+    volumes: ["./:/c:ro"]
+    ports: ["${PORT2}:8080"]
+    cpus: 0.5
+    mem_limit: 1g
+    depends_on: [backend]

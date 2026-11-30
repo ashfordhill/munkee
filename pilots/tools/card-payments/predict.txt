@@ -1,0 +1,14 @@
+Two designs for the same back end are in this folder, A/ and B/. Each was handed to a builder as it is, and each build is finished. Neither has been measured yet. Before they are, write down what the designs alone predict.
+
+Your folder holds BRIEF.md (what was asked), ROUTES.md (the routes and their limits), GROUND_RULES.md, METRICS.md (every number the test suite will report, and how), and the two designs. In A/, blueprint.json is the machine-readable form of design.md and design-notes.md; read it only to settle a detail. Read only files in this folder. Do not look anywhere else on this machine, do not run anything, and do not use the web.
+
+Write predictions.md in this folder, with four parts:
+
+1. **Each measure.** For every row of METRICS.md (W1 to W9, S1 to S9): which design should do better (A, B, or no difference expected); how strongly (strong: a full ladder step apart, 1.5 times apart, or a fault one design leaves room for and the other prevents; weak; none); and the cause in the design, naming the file and the passage. Say what a builder could do that would undo it.
+2. **Named tools.** Every product, engine, library, protocol or outside API each design names, side by side. Where the two differ, say whether that difference should move a measure, which one, and how much. Say also where a design names no tool and leaves the choice to its builder.
+3. **Left to the builder.** What each design leaves open that could move a measure strongly: pool sizes, time-outs, batching, retries, health checks, and the like.
+4. **Room for faults.** For each wrong-result count (W1 to W9), whether the design leaves room for that fault, and where.
+
+Keep each prediction to a few lines. Commit to a call wherever the designs give a reason; say "no difference expected" where they do not. Do not guess at how well either builder worked.
+
+When predictions.md is written, reply with DONE on the first line and a short summary: the strong predictions, and the named-tool differences you expect to matter.

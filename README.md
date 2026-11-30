@@ -124,3 +124,40 @@ Munkee changes first, then a second pilot on a different system.
 
 - **Card payments pilot:** two blind architects again, both free to write notes. The Munkee architect also gets Munkee's questions. Each architect may put questions to the owner once, and a blind agent answers in the owner's place. The test is whether Munkee's questions leave the builders less to decide and give a better build.
 - **Why not ride dispatch again?** changes learned from ride dispatch would pass a ride dispatch retest by construction. It's not out of the cards but it'd be good to get a variety of design plans with the new goal of 
+
+### Card payments pilot (Stripe): first results (2026-11-30)
+
+One [brief](pilots/card-payments/BRIEF.md) for a card payments back end went to two blind architect agents (Fable): one drew it in Munkee, with notes and Munkee's new questions, and one in Mermaid with free notes. Neither asked the owner anything. A fresh planner and five fresh builders (Opus) built each design, and one hidden test suite measured each build three times, taking turns. Only differences repeated in every run count.
+
+- [The Munkee design](pilots/designs/card-payments/munkee/design/) and [the Mermaid design](pilots/designs/card-payments/mermaid/design/).
+- [Everything measured](pilots/card-payments/RESULTS.md), the [reading rules set before measuring](pilots/card-payments/ANALYSIS.md), and [what the designs alone predicted](pilots/card-payments/PREDICTIONS.md) (8 of 11 calls held).
+
+| Measure | Mermaid build | Munkee build |
+| --- | --- | --- |
+| Payments a second held | 1,600 every run (the top step) | 400–800 |
+| Same, with half the payments at one shop | 1,600 | 800 |
+| Held at 1 / 2 / 4 copies | 800 / 1,600 / 1,600 | 400 / 800 / 400 |
+| One database stopped: decisions answered | 67% | 0.5% |
+| One database stopped: lookups answered | 62% | 99.7% |
+| Decision time, middle (limit 100 ms) | 10.6 ms | 16 ms |
+| Slow, failing or absent bank | no effect | no effect |
+| Confirmed wrong results | 0 | 0 |
+| Things the planner and builders had to decide | 41 | 37 |
+
+- **Conditions:** every container had half a processor core and 1 GB. Both builds use the same front door (HAProxy 3.0) and database (PostgreSQL 17, crash-safe settings), so no product choice differs.
+
+#### Why Munkee performed worse
+
+- **One database for every write.** The Munkee design sends every decision, payout and shop total through one PostgreSQL primary; its replica only serves reads. The Mermaid design splits the cards across three databases. At usual traffic Munkee's database already used a third of its half core, and each Mermaid database 15%. More copies of the Munkee build's services only added connections to that one database: at 4 copies it held less than at 2, and collapsed.
+- **The architect saw the risk and left it.** It sized for the brief's stated traffic and wrote "the first to check is how many decisions a second the primary carries on half a core". The ground rules said more copies should mean more work done; the Mermaid architect designed for that.
+- **Nothing in Munkee caught it.** Its guardrails and questions are about correctness. A database tile's only scaling setting is Read replicas, which spreads reads, not writes. Nothing asked what carries more writes when copies grow, or what happens to writes when the primary stops.
+- **Not a tool choice:** both builds use the same products. It is design shape.
+- **Where the Munkee design did better:** with its database stopped it kept lookups going from the replica. Neither design fails over; in both, a stopped database stops its writes.
+- **Munkee's questions left the builders a little less to decide** (37 against 41; in ride dispatch it was 52 against 43), but one design decision outweighed that.
+- **The 8 wrong results flagged on the Munkee build were all the checker's mistakes:** a payout late during a stop, and a final read compared with a bank ledger taken after it.
+
+#### Next
+
+- **Version Z:** the same brief with no architect and no diagram, only a planner and builders. It shows whether either diagram adds anything over a plain brief.
+- **Munkee 2.0:** every database link asks whether its scaling is right and what happens to writes when the primary stops, and the canvas shows growth ceilings. Then this pilot's Munkee lane runs again.
+- **The Mermaid design under a Stripe-like future:** where the winning design falls short once new features are added.

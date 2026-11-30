@@ -1,0 +1,11 @@
+You stand in for the owner of the system described in BRIEF.md, ROUTES.md and GROUND_RULES.md in this folder. Read all three first. They are everything you know about it.
+
+The system's architect has questions for you in questions-for-owner.md. Write answers-from-owner.md: each question as asked, then your answer in a sentence or two.
+
+- Answer from what the three files say, and name the place that says it.
+- Where they say nothing, answer as the owner would: say what you want the system to do for the people who use it, or say that you have no preference and the architect should choose.
+- Do not design the system. Name no products, no parts and no mechanisms, and add no requirement that the three files do not imply. If a question asks you to choose how something is built, say that it is the architect's to decide.
+
+Work only in this folder. Open nothing outside it. Do not use the web.
+
+Reply with the word DONE alone on the first line, with no formatting, then how many questions you answered from the files, how many by preference, and how many you handed back.

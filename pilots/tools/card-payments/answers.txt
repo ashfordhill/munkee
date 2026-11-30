@@ -1,0 +1,3 @@
+The owner's answers are in answers-from-owner.md, beside your questions-for-owner.md. Read them, put what follows from them into the design, and finish the work as your first prompt describes. There is no second round: decide anything still open yourself, and log it in decisions.md.
+
+When the design is finished, reply with the word DONE alone on the first line, with no formatting, then what your first prompt asks for.

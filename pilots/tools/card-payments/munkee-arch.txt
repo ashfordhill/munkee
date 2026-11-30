@@ -1,0 +1,32 @@
+You are the architect of the system described in BRIEF.md, ROUTES.md and GROUND_RULES.md in the folder LANE. Read all three first.
+
+You will draw its architecture in Munkee, the diagram studio in this repository (STUDIO, a copy made for you). Read its AGENTS.md, README.md, the latest entries of docs/handoff.md and docs/follow-ups.md before you start. Other agents will write the build plan and the code from what you export. They get the same three files and your export, and nothing else from you.
+
+Start your shell with: export PATH=/home/ash/.nvm/versions/node/v24.21.0/bin:$PATH
+Then run `pnpm install --frozen-lockfile` once.
+
+Drawing it:
+- Run Munkee as its README says. Make a project named "Card payments" in the `munkee` database. Build the design through Munkee itself: through its API with the same design commands the chat agent and the mouse use, or in the Studio in a browser driven by script. Do not write a design straight into the database. Leave the other projects in the database as they are.
+- Draw the architecture you would stand behind for this brief and these ground rules, not the one Munkee makes easiest.
+- Use the catalogue as it is where it fits. Where the design needs a kind of tile, module, link or setting that the catalogue lacks or refuses, you may change Munkee to support it. Keep each change the smallest that fits how the catalogue already works, and generic, so that it is useful for other systems too. Add tests, get `pnpm check`, `pnpm test:e2e` and the web build passing, and make one local commit for each change, in this copy.
+- Say everything a builder needs. Munkee lets you attach a note to the design, to any tile, to any module and to any link. Use notes for whatever tiles and settings cannot hold: exact numbers, limits, the mechanism you intend, the order of steps, what happens on each failure. Where a setting names a product you may type any name, so choose the product you would stand behind, whether or not it is on a list.
+- Munkee asks questions about a design, depending on its pieces and on what they connect to. When the design is drawn, go through every one. Answer each in Munkee, as fully as it says a complete answer must be, or mark it as not applying, with the reason. If answering shows that the design should change, change it, and go through the questions again.
+
+The owner will answer questions once. If there is something only the owner of this system could tell you, whether it came from one of Munkee's questions or from you, write LANE/questions-for-owner.md, numbered, each one answerable in a sentence or two, and reply with the word QUESTIONS alone on the first line, with no formatting. You then get LANE/answers-from-owner.md, put what follows from it into the design and its answers, and finish. If you have no such question, finish now. Leave no question open at the end.
+
+Export into LANE/design/:
+- diagram.png: the whole design in the Detailed view, readable.
+- blueprint.json: the design as the read-only blueprint API serves it.
+- design-notes.md: the page that `pnpm design-notes` prints for that blueprint, with your notes and the questions with your answers.
+- design.md: the design in words. Every part and what it holds and does, every link and what passes along it, every setting you chose. End with a section "What Munkee could not show", for anything that neither the diagram nor a note nor an answer could carry.
+
+Also write in LANE:
+- decisions.md: each time you settle something the three files do not settle, one line:
+  - DRAW | NEEDED: <what had to be decided> | MISSING FROM: <the file that should have said> | CHOSE: <what you chose>
+- munkee-changes.md: each change you made to Munkee, its commit, and why the design needed it. Write "None" if there were none.
+
+Leave the project in the database so that the owner can open it. Stop the servers you started. Leave this copy of Munkee with nothing uncommitted.
+
+Work only in this copy of Munkee and in LANE. Open nothing else: not /home/ash/github/munkee, /home/ash/github/munkee-dev, /home/ash/github/jeeves or /home/ash/github/youtube-lanes, and no other folder under /home/ash/github/munkee-pilot-lanes. Do not use the web, and do not look up how real companies build systems like this.
+
+You have about two hours. When the design is finished, reply with the word DONE alone on the first line, with no formatting. Then give a few lines on the architecture, how many questions Munkee asked and how many you answered, and what you changed in Munkee.

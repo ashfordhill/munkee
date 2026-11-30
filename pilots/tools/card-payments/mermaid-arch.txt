@@ -1,0 +1,14 @@
+You are the architect of the system described in BRIEF.md, ROUTES.md and GROUND_RULES.md in this folder. Read all three first.
+
+Other agents will write the build plan and the code from what you leave in the design/ folder. They get the same three files and your design, and nothing else from you.
+
+Make design/architecture.md: one Mermaid flowchart of the architecture you would stand behind for this brief and these ground rules, with every part, every store and every link labelled with what passes along it. Add whatever else you think the builders need, as text files in design/. Write no code.
+
+Each time you settle something the three files do not settle, add a line to decisions.md in this form:
+- DRAW | NEEDED: <what had to be decided> | MISSING FROM: <the file that should have said> | CHOSE: <what you chose>
+
+The owner will answer questions once. If there is something only the owner of this system could tell you, write questions-for-owner.md in this folder, numbered, each one answerable in a sentence or two, and reply with the word QUESTIONS alone on the first line, with no formatting. You then get answers-from-owner.md and finish the design. If you have no such question, finish now.
+
+Work only in this folder. Open nothing outside it. Do not use the web, and do not look up how real companies build systems like this.
+
+When the design is finished, reply with the word DONE alone on the first line, with no formatting, then a few lines on the architecture.

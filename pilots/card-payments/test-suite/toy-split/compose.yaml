@@ -1,0 +1,23 @@
+# Toy with parts: an nginx front door, the app (built; runs as N copies), Redis with an append-only file.
+services:
+  door:
+    image: nginx:1.29-alpine
+    volumes: ["./nginx.conf:/etc/nginx/nginx.conf:ro"]
+    ports: ["${PORT:-8080}:8080"]
+    depends_on: [app]
+    restart: unless-stopped
+  app:
+    build: .
+    environment:
+      BANK_URL: ${BANK_URL:-http://host.docker.internal:9}
+      REDIS_HOST: redis
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on: [redis]
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "always", "--save", ""]
+    volumes: ["data:/data"]
+    restart: unless-stopped
+volumes:
+  data:
