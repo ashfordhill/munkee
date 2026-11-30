@@ -69,6 +69,16 @@ Munkee generates nothing.
   were served, so `pnpm design-notes` refuses them; rebuild them with
   `tools/build-blueprints.mjs` to use them there.
 
+## Product lists (owner's idea, 2026-11-29)
+
+- **Offer many products, not one or two.** In the ride dispatch pilot the front door's product
+  explained much of the difference between the builds, and the product the other architect chose
+  (HAProxy) was not on Munkee's list. Each setting that names a product, engine or provider should
+  list the common offerings for its kind, as many as are in real use, and keep the typed name.
+- **Keep the lists neutral.** Sort them alphabetically, with no default picked and no claim about
+  which is better: the owner wants nothing in Munkee that metrics have not backed.
+- **Not during a pilot.** Change the lists between pilots, never while an architect is drawing one.
+
 ## Left as they were
 
 - **Test designs.** Tests bring their own designs: the old studies and the small field-project
