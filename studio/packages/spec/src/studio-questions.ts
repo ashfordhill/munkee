@@ -96,6 +96,11 @@ export type DesignQuestion = {
   answer?: string;
   /** Why it does not apply here. */
   doesNotApply?: string;
+  /**
+   * The usual reason it does not apply, where a design often lacks what it asks about (a store
+   * that is not split): the inspector offers it as one click.
+   */
+  notHere?: string;
 };
 
 /** A place as one string: "design", "tile:orders", "module:orders-limiter", "link:orders-db". */
@@ -162,6 +167,7 @@ export function questionsOfBlueprint(
       state,
       ...(saved?.answer && { answer: saved.answer }),
       ...(saved?.doesNotApply && { doesNotApply: saved.doesNotApply }),
+      ...(item.notHere && { notHere: item.notHere }),
     };
   });
 }

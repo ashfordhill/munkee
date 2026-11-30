@@ -63,6 +63,9 @@ test("a tile is one page: Name, Description and Modules autosave, grow and undo"
     // Its limits question: its settings are offered as an answer to confirm.
     "Suggested answers",
     "Answer",
+    // An action enters it directly, so it is a way in: who is calling, and what may they touch.
+    "Suggested answers",
+    "Answer",
     "Connections",
     "Modules",
   ]);
@@ -162,11 +165,10 @@ test("the system page: Name, Description, then warnings; an action lists its lin
       "Description",
       "Note",
       "Warnings",
+      // The design's eight: stopping, dead copies, identities of changes, watching, shared
+      // rules, changes to tables, backups, units; each with its suggested answers.
       "Questions",
-      "Answer",
-      "Suggested answers",
-      "Answer",
-      "Answer",
+      ...Array.from({ length: 8 }, () => ["Suggested answers", "Answer"]).flat(),
       "Open questions ",
     ]);
   await inspector.getByRole("button", { name: "Analytics store", exact: true }).click();

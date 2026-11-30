@@ -74,6 +74,7 @@ it("serves each question on its piece with its state, lists the open ones, and u
       });
       expect(blueprint.services[0].questions.map((item: { key: string }) => item.key)).toEqual([
         "way-in-limits@orders",
+        "caller-identity@orders",
         "service-limits@orders",
       ]);
       expect(blueprint.openQuestions.map((item: { key: string }) => item.key)).not.toContain(key);

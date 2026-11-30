@@ -57,8 +57,10 @@ test("a historical preset design autosaves its useful TTL and pool controls thro
       "Autoscale on",
       "Request timeout (milliseconds)",
       "Concurrency limit (requests)",
-      // Its limits question stays open: settings Munkee wrote answer nothing until confirmed.
-      "Questions · 2 open",
+      // Its limits question stays open: settings Munkee wrote answer nothing until confirmed. An
+      // action enters it directly, so it is also asked who is calling.
+      "Questions · 3 open",
+      "Answer",
       "Answer",
       "Answer",
       "Connections",

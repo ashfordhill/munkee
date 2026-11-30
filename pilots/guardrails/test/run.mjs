@@ -147,7 +147,13 @@ const one = (result, id, ...about) =>
   result.questions.find((item) => item.question.id === id && about.every((piece, at) => item.about[at]?.id === piece));
 
 test("every question is raised somewhere in the sample or the wide design", () => {
-  const raised = new Set([...sample.questions, ...wide.questions].map((item) => item.question.id));
+  // Where a tile can send the same work to two outside parties: Worker B, given a second one.
+  const twoParties = blueprint("test/wide-blueprint.json");
+  const call = twoParties.connections.find((link) => link.id === "worker-b-external-c");
+  twoParties.connections.push({ ...call, id: "worker-b-external-b", to: { ...call.to, id: "external-b" } });
+  const route = guardrailsFor(twoParties).questions;
+  assert.ok(one({ questions: route }, "outside-route", "worker-b"));
+  const raised = new Set([...sample.questions, ...wide.questions, ...route].map((item) => item.question.id));
   assert.deepEqual(ruleBook.questions.map((question) => question.id).filter((id) => !raised.has(id)), []);
 });
 
@@ -156,7 +162,8 @@ test("a question is asked once for its scope, however many rules need the answer
   // Once for the whole design, with the pieces it concerns.
   const stop = sample.questions.filter((item) => item.question.id === "stop-time");
   assert.equal(stop.length, 1);
-  assert.deepEqual(stop[0].concerns.map((piece) => piece.id).sort(), ["service-a", "service-b"]);
+  // Workers too stop with work in hand (Munkee 2.0 lists them).
+  assert.deepEqual(stop[0].concerns.map((piece) => piece.id).sort(), ["service-a", "service-b", "worker-a"]);
   // Once for a piece: three rules need the limits of Service B, and it is one question.
   assert.deepEqual(one(sample, "service-limits", "service-b").rules, ["copies-no-private-state", "request-time-limit", "refuse-when-full"]);
   // Once for a link: Worker C consumes two queues and is asked about each.
@@ -209,8 +216,10 @@ test("the lessons of the measured build are asked where they belong", () => {
 test("a design of this size leaves a list a person can get through", () => {
   const tiles = (file) => ["services", "resources", "externals"].reduce((sum, key) => sum + blueprint(file)[key].length, 0);
   assert.equal(tiles("sample/blueprint.json"), 9);
-  assert.equal(open(sample).length, 29);
-  assert.ok(open(sample).length <= 40 && open(sampleV2).length <= 40);
+  // 29 before Munkee 2.0 added the owner's questions on growth, losing a store and running the
+  // system (13 more, most of them once for each database); the bound was 40 then.
+  assert.equal(open(sample).length, 48);
+  assert.ok(open(sample).length <= 50 && open(sampleV2).length <= 50);
   // Six to eight tiles: the sample without its second database, or without the outside party and the identity provider.
   const without = (...gone) => {
     const smaller = blueprint("sample/blueprint.json");
@@ -219,7 +228,7 @@ test("a design of this size leaves a list a person can get through", () => {
     smaller.componentLinks = smaller.componentLinks.filter((link) => !gone.includes(link.to.id));
     return open(guardrailsFor(smaller)).length;
   };
-  assert.ok(without("database-b") <= 40 && without("external-a", "identity-a") <= 40);
+  assert.ok(without("database-b") <= 50 && without("external-a", "identity-a") <= 50);
 });
 
 test("--questions groups by piece and leaves the other output alone", () => {

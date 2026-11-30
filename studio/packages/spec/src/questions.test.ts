@@ -61,18 +61,31 @@ describe("a design's questions", () => {
       "stop-time",
       "dead-copy",
       "request-identity-memory",
+      "watching",
+      "shared-rules",
+      "shape-changes",
+      "backups",
+      "units-and-facts",
       "ready-made-part@front-door",
       "ready-made-part@catalog-cache",
       "ready-made-part@orders-db",
       "way-in-limits@front-door",
+      "front-door-copies@front-door",
+      "caller-identity@front-door",
       "service-limits@catalog",
       "service-limits@orders",
       "gateway-wait-and-resend@front-door+catalog",
       "gateway-wait-and-resend@front-door+orders",
       "outside-call@orders+payments",
       "outside-repeat@orders+payments",
+      "write-growth@orders-db",
+      "primary-stops@orders-db",
       "round-trips@orders-db",
+      "record-history@orders-db",
+      "row-growth@orders-db",
+      "data-split@orders-db",
       "cache-contract@catalog-cache",
+      "own-logic-waits@orders",
     ]);
     const call = designQuestions(shop()).find(
       (item) => item.key === "outside-call@orders+payments",
@@ -86,16 +99,27 @@ describe("a design's questions", () => {
         { id: "payments", name: "Payments", type: "tile" },
       ],
       state: "open",
-      ask: "How long does Orders wait for Payments, how many calls to it may be waiting at once, and what becomes of the work in hand when Payments does not answer in time?",
+      ask: "How long does Orders wait for Payments, how many calls to it may be waiting at once and how many a second may all copies of Orders make together, and what becomes of the work in hand when Payments does not answer in time?",
     });
     expect(call?.choices.map((item) => item.choice)).toEqual([
       "It fails in a way that can be tried again",
       "It goes on without that part",
       "It is accepted, and the call is made later",
+      "It is held for a person to decide",
     ]);
     expect(call?.completeAnswer).toBe(
-      "A time in milliseconds, a number of calls at once, and one of the choices.",
+      "A time in milliseconds, a number of calls at once, a rate for all copies together (and for each destination where they differ), whether the call is made before, inside or after the step that saves the change it belongs to, and one of the choices.",
     );
+    // The database's questions, on its tile; a split is asked with its usual reason to decline.
+    const split = designQuestions(shop()).find((item) => item.key === "data-split@orders-db");
+    expect(split).toMatchObject({
+      place: { tile: "orders-db" },
+      state: "open",
+      notHere: "Orders DB is one store: its data is not split.",
+    });
+    const growth = designQuestions(shop()).find((item) => item.key === "write-growth@orders-db");
+    expect(growth?.concerns.map((piece) => piece.name)).toEqual(["Orders"]);
+    expect(growth?.notHere).toBeUndefined();
     const stop = designQuestions(shop()).find((item) => item.key === "stop-time");
     expect(stop?.place).toBe("design");
     expect(stop?.concerns.map((piece) => piece.name).sort()).toEqual(["Catalog", "Orders"]);
@@ -131,7 +155,7 @@ describe("a design's questions", () => {
     ]);
     const counts = openQuestionCounts(designQuestions(design));
     expect(counts.get("module:catalog-limiter")).toBe(2);
-    expect(counts.get("design")).toBe(3);
+    expect(counts.get("design")).toBe(8);
     expect(counts.get("link:orders-payments")).toBe(2);
   });
 });
@@ -158,18 +182,31 @@ describe("answering", () => {
         "stop-time",
         "dead-copy",
         "request-identity-memory",
+        "watching",
+        "shared-rules",
+        "shape-changes",
+        "backups",
+        "units-and-facts",
       ]);
       expect(
         blueprint.resources.find((item) => item.id === "orders-db")?.questions?.map((q) => q.key),
-      ).toEqual(["ready-made-part@orders-db", "round-trips@orders-db"]);
+      ).toEqual([
+        "ready-made-part@orders-db",
+        "write-growth@orders-db",
+        "primary-stops@orders-db",
+        "round-trips@orders-db",
+        "record-history@orders-db",
+        "row-growth@orders-db",
+        "data-split@orders-db",
+      ]);
       expect(blueprint.openQuestions.map((item) => item.key)).not.toContain(
         "outside-call@orders+payments",
       );
-      expect(blueprint.openQuestions).toHaveLength(14);
+      expect(blueprint.openQuestions).toHaveLength(27);
       expect(blueprint.openQuestions[0]).toEqual({
         key: "stop-time",
         on: { kind: "system", id: "system" },
-        ask: "How long may a copy of a service take to finish what it has in hand after it is told to stop?",
+        ask: "How long may a copy of a service take to finish what it has in hand after it is told to stop, and does it stop being sent new work before it stops?",
       });
       expect(
         blueprint.openQuestions.find((item) => item.key === "round-trips@orders-db")?.on,

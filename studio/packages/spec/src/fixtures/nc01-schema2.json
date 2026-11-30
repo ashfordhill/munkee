@@ -639,10 +639,24 @@
           "key": "stop-time",
           "question": "stop-time",
           "about": [],
-          "ask": "How long may a copy of a service take to finish what it has in hand after it is told to stop?",
-          "why": "With no figure, a stopping copy is either cut off in the middle of its requests, which shows as failed requests at every restart, or waited for without end, which shows as restarts that take minutes.",
-          "completeAnswer": "A time in seconds, the same for every service listed unless one is named with a time of its own.",
-          "concerns": ["redirect", "shorten", "stats-api"],
+          "ask": "How long may a copy of a service take to finish what it has in hand after it is told to stop, and does it stop being sent new work before it stops?",
+          "why": "With no figure a stopping copy is cut off in the middle of its work or waited for without end, and while new work still reaches it every stop shows as refused requests.",
+          "completeAnswer": "A time in seconds, the same for every part listed unless one is named with a time of its own, and one of the choices.",
+          "choices": [
+            {
+              "choice": "Nothing is told: the copy stops when its time is up",
+              "when": "Fits when callers retry whatever is refused and stops are rare; stops are quick, but work sent to the copy while it stops is refused."
+            },
+            {
+              "choice": "It first reports that it is not ready, waits until that is noticed, then stops",
+              "when": "Fits when no request may be refused at a stop; each stop takes longer by the time the piece that shares out work needs to notice."
+            },
+            {
+              "choice": "The piece that shares out work is told to drain the copy before it stops",
+              "when": "Fits when stops must be quick and clean at once; it ties stopping to that piece's own controls."
+            }
+          ],
+          "concerns": ["redirect", "shorten", "stats-api", "analytics"],
           "state": "open"
         },
         {
@@ -669,10 +683,150 @@
           "key": "request-identity-memory",
           "question": "request-identity-memory",
           "about": [],
-          "ask": "For how long does a service remember the identity of a request that changed something, so that a repeat gets the first answer instead of making the change again?",
-          "why": "Too short, and a retry that comes later than the memory lasts makes the change a second time; with no end, the stored identities grow by one for every request ever made.",
-          "completeAnswer": "A time in hours or days, longer than the longest time any caller goes on retrying.",
+          "ask": "What gives a request or a message that changes something its identity, and for how long does a service remember it, so that a repeat gets the first answer instead of making the change again?",
+          "why": "An identity worked out from the wrong thing merges changes that differ or keeps repeats of one change apart, and one remembered too briefly lets a late retry make the change a second time, while one kept for ever grows with every request made.",
+          "completeAnswer": "One of the choices, the field that carries the identity, and a time in hours or days, longer than the longest time any caller goes on retrying.",
+          "choices": [
+            {
+              "choice": "A key the caller sends with the request",
+              "when": "Fits when every caller keeps one key for all attempts at one change; nothing is stored before the request, but every caller must send it."
+            },
+            {
+              "choice": "Worked out from its cause (the record and the change)",
+              "when": "Fits when each cause leads to exactly one change; no identity is stored, but one cause can never lead to two changes."
+            },
+            {
+              "choice": "Worked out from its cause and a sequence or a period",
+              "when": "Fits when one cause leads to several changes or one change gathers several causes; the sequence or period must be saved before the first attempt."
+            },
+            {
+              "choice": "A random identity saved with its cause, in the same transaction",
+              "when": "Fits when causes and changes do not map one to one; flexible and still safe, at the cost of one more stored field."
+            }
+          ],
           "concerns": ["redirect", "shorten"],
+          "state": "open"
+        },
+        {
+          "key": "watching",
+          "question": "watching",
+          "about": [],
+          "ask": "What does each part count and expose, how is one request followed across parts, and which conditions page a person rather than only fail a health check?",
+          "why": "With only logs of changes and one health check nobody sees rates, delays or backlogs grow, and the first warning of a failure is the failure itself.",
+          "completeAnswer": "One of the choices; the measures each part exposes (queue depths, refusals by reason, delays, the age of the oldest waiting work); the identity that follows a request; and each condition that pages a person, with its threshold.",
+          "choices": [
+            {
+              "choice": "Logs of state changes and one health check",
+              "when": "Fits when failures will be noticed by other means; quiet and cheap, but blind to rates, delays and slow decline."
+            },
+            {
+              "choice": "Measures from each part, a request identity set at the way in and logged by every part, and alerts on what the design promises",
+              "when": "Fits when someone must hear of trouble before users do; cheap to graph and to follow by hand, but it needs a collector and thresholds that are tuned."
+            },
+            {
+              "choice": "Tracing across parts, and an error budget for each promise",
+              "when": "Fits when many parts serve one request and speed of change must be weighed against safety; timelines across parts, but it needs instrumentation, sampling and history."
+            },
+            {
+              "choice": "Full logs of every request",
+              "when": "Fits when every request must be found again later; complete, but costly at volume."
+            }
+          ],
+          "state": "open"
+        },
+        {
+          "key": "shared-rules",
+          "question": "shared-rules",
+          "about": [],
+          "ask": "Which rules and settings must every copy of every part read alike (a lock key, how data is placed, a limit, a setting for one caller), where do they live, and how do they change while old and new builds run at once?",
+          "why": "A rule that two builds read differently lets their copies miss each other's locks or send a record to two places, and a setting kept in the build changes only with a release.",
+          "completeAnswer": "Each such rule or setting, or 'none', with one of the choices.",
+          "choices": [
+            {
+              "choice": "Built into the release, frozen or changed only with every copy stopped",
+              "when": "Fits when such rules change rarely; simple, but a release for each change and a stop when a rule changes."
+            },
+            {
+              "choice": "A store of settings, read with a short cache",
+              "when": "Fits when settings change often or differ by caller; live changes, but every copy depends on that store and sees a change late."
+            },
+            {
+              "choice": "Carried in the data (a lock key column, settings on the record)",
+              "when": "Fits when a rule must stay true for the records it was applied to; consistent across builds, but rows are wider and each use costs a read."
+            }
+          ],
+          "state": "open"
+        },
+        {
+          "key": "shape-changes",
+          "question": "shape-changes",
+          "about": [],
+          "ask": "Who changes the shape of the tables in the databases listed, with what rights, and how do old and new builds work side by side while a change rolls out?",
+          "why": "When each copy changes the tables as it starts two builds race each other, and a change that old code cannot read breaks every copy not yet replaced.",
+          "completeAnswer": "One of the choices, the same for every database listed unless one is named with its own: the part or step that changes the tables, the rights it runs with, and how a change is split so that old and new builds both work.",
+          "choices": [
+            {
+              "choice": "Each copy changes the tables as it starts",
+              "when": "Fits when only one copy of one build ever runs at a time; nothing to run, but copies of two builds race and may undo each other."
+            },
+            {
+              "choice": "A separate step run once for each release, adding first and removing only once old builds are gone",
+              "when": "Fits when copies of two builds overlap; safe and easy to review, but it needs a release pipeline."
+            },
+            {
+              "choice": "Code paths chosen by version or by a flag",
+              "when": "Fits when a change must roll out gradually; rollouts are smooth, but code for both shapes stays until it is removed."
+            }
+          ],
+          "concerns": ["analytics-store", "url-db"],
+          "state": "open"
+        },
+        {
+          "key": "backups",
+          "question": "backups",
+          "about": [],
+          "ask": "Where do the backups of the stores listed go, how is it proven that they can be restored, and can a routine command delete their data?",
+          "why": "Copies follow every change, a deletion too, so without a backup that has been restored at least once a mistake or a bad release can lose the data for good.",
+          "completeAnswer": "One of the choices, the same for every store listed unless one is named with its own: where backups are kept, how far back a restore can reach, how often a restore is tried, and what keeps a routine command from deleting the data.",
+          "choices": [
+            {
+              "choice": "No backups",
+              "when": "Fits when every store listed can be rebuilt from elsewhere; nothing to run, and nothing to restore."
+            },
+            {
+              "choice": "A continuous archive that can be restored to any moment, with restores tried on a schedule",
+              "when": "Fits when the data cannot be rebuilt; it recovers up to just before a mistake, at the cost of storage and of the drills."
+            },
+            {
+              "choice": "Snapshots of named, protected volumes",
+              "when": "Fits when losing what changed since the last snapshot is acceptable; simple, but the points it can return to are far apart."
+            }
+          ],
+          "concerns": ["analytics-store", "url-db"],
+          "state": "open"
+        },
+        {
+          "key": "units-and-facts",
+          "question": "units-and-facts",
+          "about": [],
+          "ask": "Is each number stored in the databases listed kept with its unit, and when a value depends on an outside fact at that moment (a rate, a score), is that fact stored with it?",
+          "why": "A number with an implied unit needs a migration the day a second unit arrives, and a value whose outside fact is looked up again later can be neither reproduced nor explained.",
+          "completeAnswer": "One of the choices, the same for every database listed unless one is named with its own, with the numbers that carry a unit and the outside facts that values depend on, or 'none'.",
+          "choices": [
+            {
+              "choice": "One implied unit, and facts looked up again when needed",
+              "when": "Fits when there will only ever be one unit and nobody must explain an old value; nothing extra is stored, but either change later needs a migration."
+            },
+            {
+              "choice": "The unit beside every number, and the facts stored on the record",
+              "when": "Fits when units may differ or old values must be explained; explicit and reproducible, but rows are wider and every sum is grouped by unit."
+            },
+            {
+              "choice": "A typed value (number and unit) in the code and in the stores, with a reference to a table of facts that never changes",
+              "when": "Fits when mixing up units must be impossible; compact and hard to misuse, but more work everywhere, and the table of facts may only grow."
+            }
+          ],
+          "concerns": ["analytics-store", "url-db"],
           "state": "open"
         }
       ]
@@ -780,10 +934,24 @@
             "key": "own-logic-waits@analytics",
             "question": "own-logic-waits",
             "about": ["analytics"],
-            "ask": "Which steps of the own logic in Analytics worker wait, time out or act later, and for each: how long, in which store is it kept, and which part's clock decides that the time has come?",
-            "why": "A wait that nobody listed ends up as a timer in one copy's memory, and the first restart shows it as work that never finishes or a deadline that never comes.",
-            "completeAnswer": "A list with, for each step, the time and its unit, the store that keeps what is waited for, and the part whose clock decides; or 'none'.",
-            "concerns": ["analytics-aggregation"],
+            "ask": "Which steps of Analytics worker wait, time out or act later, which records it writes change as time passes with nobody calling, and for each: how long, in which store is it kept, which part makes the change, and which part's clock decides that the time has come?",
+            "why": "A wait that nobody listed ends up as a timer in one copy's memory, so the first restart shows it as work that never finishes or a deadline that never comes, and times taken from different clocks put a record on either side of a cut-off.",
+            "completeAnswer": "A list with, for each step or record, the time and its unit, the store that keeps what is waited for, one of the choices, and the part whose clock stamps it and decides when a day or a deadline ends (a caller's clock cannot be trusted, and the clocks of two stores differ); or 'none'.",
+            "choices": [
+              {
+                "choice": "Checked when next touched",
+                "when": "Fits when a record past its time may show its old state until someone reads it; there is no sweep, but whatever it holds stays held until then."
+              },
+              {
+                "choice": "A scheduled sweep that takes the same locks as other writers",
+                "when": "Fits when the change must happen on time; it is one more writer, and each of its runs must be bounded."
+              },
+              {
+                "choice": "A delayed message that comes back when the time is up",
+                "when": "Fits when the time must be kept closely; it needs a queue that keeps delayed messages safely until then."
+              }
+            ],
+            "concerns": ["analytics-aggregation", "analytics-store"],
             "state": "open"
           }
         ]
@@ -920,17 +1088,48 @@
             "key": "way-in-limits@redirect",
             "question": "way-in-limits",
             "about": ["redirect"],
-            "ask": "Which kinds of request come in through Redirect service, how many of each must be carried at the busiest, what is the limit for each, and is the excess refused at Redirect service or further in?",
-            "why": "When kinds of request share one limit a burst of one makes the others late, and excess that is refused only further in has already cost every piece it passed through.",
-            "completeAnswer": "For each kind of request: the load at the busiest (requests a second and the size of a burst), its limit, and the piece that refuses the excess.",
+            "ask": "Which kinds of request come in through Redirect service, how many of each must be carried at the busiest, what is the limit for each and does it count each caller apart, and is the excess refused at Redirect service or further in?",
+            "why": "When kinds of request or callers share one limit a burst from one makes the others late, and excess that is refused only further in has already cost every piece it passed through.",
+            "completeAnswer": "For each kind of request: the load at the busiest (requests a second and the size of a burst), its limit, whether it counts each caller apart and what tells callers apart, and the piece that refuses the excess.",
             "choices": [
               {
-                "choice": "Refused at the way in",
-                "when": "Fits whenever more than one kind of request comes in through Redirect service, or a piece behind it can run out before it does."
+                "choice": "A limit for each kind of request, refused at the way in",
+                "when": "Fits when callers are few or trusted; it protects every piece behind Redirect service, but one caller can use up a limit that all callers share."
+              },
+              {
+                "choice": "A limit for each caller, refused at the way in",
+                "when": "Fits when no caller may starve the others; Redirect service must then know who is calling."
+              },
+              {
+                "choice": "A limit for each caller, kept by the service in a store",
+                "when": "Fits when limits differ from one caller to another; the rules can be richer, but every request costs a read of that store."
               },
               {
                 "choice": "Refused further in, by the service that does the work",
                 "when": "Fits only when a single kind of request comes in and nothing between Redirect service and that service can run out first."
+              }
+            ],
+            "state": "open"
+          },
+          {
+            "key": "caller-identity@redirect",
+            "question": "caller-identity",
+            "about": ["redirect"],
+            "ask": "How does Redirect service or the part behind it learn who is calling, and what keeps each caller to the records it may touch?",
+            "why": "With no identity anyone can act on anything, and a check made only at the door still lets a known caller reach records that are not its own.",
+            "completeAnswer": "One of the choices, what proves who a caller is, and where the owner of each record is checked, or why every caller may touch every record.",
+            "choices": [
+              {
+                "choice": "No identity",
+                "when": "Fits when everything behind Redirect service is public and the same for everyone; nothing to build, but anyone can act on anything."
+              },
+              {
+                "choice": "Keys checked at Redirect service against a store",
+                "when": "Fits when unknown callers should be refused early; it spares every piece behind, but Redirect service needs that store."
+              },
+              {
+                "choice": "Keys checked in the service, with an owner check on each record",
+                "when": "Fits when callers may touch only their own records; precise, but every request costs the check."
               }
             ],
             "state": "open"
@@ -999,17 +1198,48 @@
             "key": "way-in-limits@shorten",
             "question": "way-in-limits",
             "about": ["shorten"],
-            "ask": "Which kinds of request come in through Shorten service, how many of each must be carried at the busiest, what is the limit for each, and is the excess refused at Shorten service or further in?",
-            "why": "When kinds of request share one limit a burst of one makes the others late, and excess that is refused only further in has already cost every piece it passed through.",
-            "completeAnswer": "For each kind of request: the load at the busiest (requests a second and the size of a burst), its limit, and the piece that refuses the excess.",
+            "ask": "Which kinds of request come in through Shorten service, how many of each must be carried at the busiest, what is the limit for each and does it count each caller apart, and is the excess refused at Shorten service or further in?",
+            "why": "When kinds of request or callers share one limit a burst from one makes the others late, and excess that is refused only further in has already cost every piece it passed through.",
+            "completeAnswer": "For each kind of request: the load at the busiest (requests a second and the size of a burst), its limit, whether it counts each caller apart and what tells callers apart, and the piece that refuses the excess.",
             "choices": [
               {
-                "choice": "Refused at the way in",
-                "when": "Fits whenever more than one kind of request comes in through Shorten service, or a piece behind it can run out before it does."
+                "choice": "A limit for each kind of request, refused at the way in",
+                "when": "Fits when callers are few or trusted; it protects every piece behind Shorten service, but one caller can use up a limit that all callers share."
+              },
+              {
+                "choice": "A limit for each caller, refused at the way in",
+                "when": "Fits when no caller may starve the others; Shorten service must then know who is calling."
+              },
+              {
+                "choice": "A limit for each caller, kept by the service in a store",
+                "when": "Fits when limits differ from one caller to another; the rules can be richer, but every request costs a read of that store."
               },
               {
                 "choice": "Refused further in, by the service that does the work",
                 "when": "Fits only when a single kind of request comes in and nothing between Shorten service and that service can run out first."
+              }
+            ],
+            "state": "open"
+          },
+          {
+            "key": "caller-identity@shorten",
+            "question": "caller-identity",
+            "about": ["shorten"],
+            "ask": "How does Shorten service or the part behind it learn who is calling, and what keeps each caller to the records it may touch?",
+            "why": "With no identity anyone can act on anything, and a check made only at the door still lets a known caller reach records that are not its own.",
+            "completeAnswer": "One of the choices, what proves who a caller is, and where the owner of each record is checked, or why every caller may touch every record.",
+            "choices": [
+              {
+                "choice": "No identity",
+                "when": "Fits when everything behind Shorten service is public and the same for everyone; nothing to build, but anyone can act on anything."
+              },
+              {
+                "choice": "Keys checked at Shorten service against a store",
+                "when": "Fits when unknown callers should be refused early; it spares every piece behind, but Shorten service needs that store."
+              },
+              {
+                "choice": "Keys checked in the service, with an owner check on each record",
+                "when": "Fits when callers may touch only their own records; precise, but every request costs the check."
               }
             ],
             "state": "open"
@@ -1028,6 +1258,30 @@
             ],
             "state": "open",
             "confirmSettings": true
+          },
+          {
+            "key": "own-logic-waits@shorten",
+            "question": "own-logic-waits",
+            "about": ["shorten"],
+            "ask": "Which steps of Shorten service wait, time out or act later, which records it writes change as time passes with nobody calling, and for each: how long, in which store is it kept, which part makes the change, and which part's clock decides that the time has come?",
+            "why": "A wait that nobody listed ends up as a timer in one copy's memory, so the first restart shows it as work that never finishes or a deadline that never comes, and times taken from different clocks put a record on either side of a cut-off.",
+            "completeAnswer": "A list with, for each step or record, the time and its unit, the store that keeps what is waited for, one of the choices, and the part whose clock stamps it and decides when a day or a deadline ends (a caller's clock cannot be trusted, and the clocks of two stores differ); or 'none'.",
+            "choices": [
+              {
+                "choice": "Checked when next touched",
+                "when": "Fits when a record past its time may show its old state until someone reads it; there is no sweep, but whatever it holds stays held until then."
+              },
+              {
+                "choice": "A scheduled sweep that takes the same locks as other writers",
+                "when": "Fits when the change must happen on time; it is one more writer, and each of its runs must be bounded."
+              },
+              {
+                "choice": "A delayed message that comes back when the time is up",
+                "when": "Fits when the time must be kept closely; it needs a queue that keeps delayed messages safely until then."
+              }
+            ],
+            "concerns": ["url-db"],
+            "state": "open"
           }
         ]
       },
@@ -1078,17 +1332,48 @@
             "key": "way-in-limits@stats-api",
             "question": "way-in-limits",
             "about": ["stats-api"],
-            "ask": "Which kinds of request come in through Stats API, how many of each must be carried at the busiest, what is the limit for each, and is the excess refused at Stats API or further in?",
-            "why": "When kinds of request share one limit a burst of one makes the others late, and excess that is refused only further in has already cost every piece it passed through.",
-            "completeAnswer": "For each kind of request: the load at the busiest (requests a second and the size of a burst), its limit, and the piece that refuses the excess.",
+            "ask": "Which kinds of request come in through Stats API, how many of each must be carried at the busiest, what is the limit for each and does it count each caller apart, and is the excess refused at Stats API or further in?",
+            "why": "When kinds of request or callers share one limit a burst from one makes the others late, and excess that is refused only further in has already cost every piece it passed through.",
+            "completeAnswer": "For each kind of request: the load at the busiest (requests a second and the size of a burst), its limit, whether it counts each caller apart and what tells callers apart, and the piece that refuses the excess.",
             "choices": [
               {
-                "choice": "Refused at the way in",
-                "when": "Fits whenever more than one kind of request comes in through Stats API, or a piece behind it can run out before it does."
+                "choice": "A limit for each kind of request, refused at the way in",
+                "when": "Fits when callers are few or trusted; it protects every piece behind Stats API, but one caller can use up a limit that all callers share."
+              },
+              {
+                "choice": "A limit for each caller, refused at the way in",
+                "when": "Fits when no caller may starve the others; Stats API must then know who is calling."
+              },
+              {
+                "choice": "A limit for each caller, kept by the service in a store",
+                "when": "Fits when limits differ from one caller to another; the rules can be richer, but every request costs a read of that store."
               },
               {
                 "choice": "Refused further in, by the service that does the work",
                 "when": "Fits only when a single kind of request comes in and nothing between Stats API and that service can run out first."
+              }
+            ],
+            "state": "open"
+          },
+          {
+            "key": "caller-identity@stats-api",
+            "question": "caller-identity",
+            "about": ["stats-api"],
+            "ask": "How does Stats API or the part behind it learn who is calling, and what keeps each caller to the records it may touch?",
+            "why": "With no identity anyone can act on anything, and a check made only at the door still lets a known caller reach records that are not its own.",
+            "completeAnswer": "One of the choices, what proves who a caller is, and where the owner of each record is checked, or why every caller may touch every record.",
+            "choices": [
+              {
+                "choice": "No identity",
+                "when": "Fits when everything behind Stats API is public and the same for everyone; nothing to build, but anyone can act on anything."
+              },
+              {
+                "choice": "Keys checked at Stats API against a store",
+                "when": "Fits when unknown callers should be refused early; it spares every piece behind, but Stats API needs that store."
+              },
+              {
+                "choice": "Keys checked in the service, with an owner check on each record",
+                "when": "Fits when callers may touch only their own records; precise, but every request costs the check."
               }
             ],
             "state": "open"
@@ -1162,6 +1447,57 @@
             "state": "open"
           },
           {
+            "key": "write-growth@analytics-store",
+            "question": "write-growth",
+            "about": ["analytics-store"],
+            "ask": "When more copies of the parts that write to Analytics store run, what carries the extra writes?",
+            "why": "If every write goes through one primary of a fixed size, more copies of the writers add no capacity, and the first peak beyond that primary slows or stops every write at once.",
+            "completeAnswer": "One of the choices; for the first, a reckoning of the writes a second at the busiest against what one primary carries at its allowance; for the others, what is split or grown, and by what.",
+            "choices": [
+              {
+                "choice": "One primary is enough",
+                "when": "Fits when a reckoning shows the stated peak fits one primary at its allowance with room to spare; the answer gives that reckoning."
+              },
+              {
+                "choice": "The data split by a key across several stores",
+                "when": "Fits when writes outgrow one store and most writes touch one key; it costs reads that span stores, and moving data when a store is added."
+              },
+              {
+                "choice": "A store that grows by itself (several nodes, no single primary)",
+                "when": "Fits when writes must grow without a split in the design; it costs latency, a product to depend on and harder operations."
+              }
+            ],
+            "concerns": ["analytics"],
+            "state": "open"
+          },
+          {
+            "key": "primary-stops@analytics-store",
+            "question": "primary-stops",
+            "about": ["analytics-store"],
+            "ask": "How many copies of Analytics store are kept and where, is each copied synchronously or asynchronously, and when the one in charge stops, what happens to writes and reads and which writes may be lost?",
+            "why": "With one copy every write stops when it stops and a lost disk loses the data, and with copies whose promotion nobody planned a failover loses the last writes or lets two copies take writes at once.",
+            "completeAnswer": "One of the choices; how many copies there are and whether any is in another site; what promotes a copy and how soon, and how the old one is kept from taking writes when it returns; how long writes are refused and what callers see meanwhile; and which acknowledged writes may be lost when the one in charge stops, and when a whole site is lost.",
+            "choices": [
+              {
+                "choice": "One copy: writes and reads wait until it is back",
+                "when": "Fits when a short outage is acceptable and the data can be restored from elsewhere; nothing to run, but a lost disk loses the data."
+              },
+              {
+                "choice": "Asynchronous copies, one promoted when the one in charge stops",
+                "when": "Fits when writes must stay fast and losing the last few at a failover is acceptable; it needs something that promotes a copy and fences off the old one."
+              },
+              {
+                "choice": "Synchronous copies, one promoted when the one in charge stops",
+                "when": "Fits when nothing acknowledged may be lost; every write waits for a copy, and with a single copy writes stop when it stops unless any one of several may confirm."
+              },
+              {
+                "choice": "No single one in charge: several nodes agree on each write",
+                "when": "Fits when writes must go on while most nodes are up; it costs latency on every write, a product to depend on and harder operations."
+              }
+            ],
+            "state": "open"
+          },
+          {
             "key": "round-trips@analytics-store",
             "question": "round-trips",
             "about": ["analytics-store"],
@@ -1169,6 +1505,88 @@
             "why": "A step sent one statement at a time costs several times the round trips of the same step sent as one call, and on a small allowance Analytics store then sets the limit of the whole system.",
             "completeAnswer": "A number, for each service listed if they differ; a step that needs more is drawn again or named as an exception.",
             "concerns": ["analytics", "stats-api"],
+            "state": "open"
+          },
+          {
+            "key": "record-history@analytics-store",
+            "question": "record-history",
+            "about": ["analytics-store"],
+            "ask": "Does a record in Analytics store keep what happened to it or only what it is now, and can events attach to it after it has reached a final state?",
+            "why": "A record that is overwritten keeps no history, so nobody can audit or replay it, and a fixed set of final states leaves no place for an event that comes later or happens in parts.",
+            "completeAnswer": "One of the choices, for each kind of record in Analytics store where they differ, and the events that may come after a record has ended, or 'none'.",
+            "choices": [
+              {
+                "choice": "Overwrite the current state, with a fixed set of final states",
+                "when": "Fits when nobody needs to know how a record got where it is and nothing happens to it once it ends; simple and small, but history is lost."
+              },
+              {
+                "choice": "The current state plus a history written in the same transaction",
+                "when": "Fits when the current state is read most and the history now and then; it doubles the writes, and the two can drift apart."
+              },
+              {
+                "choice": "Later events as records of their own, with the parent's state worked out from them",
+                "when": "Fits when events can come after the end, in parts or more than once; flexible, but more joins and more rules to keep true."
+              },
+              {
+                "choice": "Only entries that are added and never changed, with the current state worked out or kept as a copy",
+                "when": "Fits when every change must be audited or replayed; complete, but reads cost more and need snapshots or projections."
+              }
+            ],
+            "concerns": ["analytics"],
+            "state": "open"
+          },
+          {
+            "key": "row-growth@analytics-store",
+            "question": "row-growth",
+            "about": ["analytics-store"],
+            "ask": "How long are rows kept in Analytics store, where do old ones go, and how does the cost of each repeated scan of it grow as it fills?",
+            "why": "Rows that are never moved make every index, scan and backup grow without end, and a repeated scan with no index costs more on every run until it is the busiest thing Analytics store does.",
+            "completeAnswer": "One of the choices, the age at which rows leave for each kind of record, and for each repeated scan (a sweep, a poll) the index it uses, or how changes are sent to it instead.",
+            "choices": [
+              {
+                "choice": "Everything kept in one table",
+                "when": "Fits when the rows that will ever exist stay few; simple until indexes and upkeep start to hurt."
+              },
+              {
+                "choice": "Split by time, the oldest parts dropped or archived",
+                "when": "Fits when old rows are rarely read; pruning is cheap, but queries must know the parts."
+              },
+              {
+                "choice": "Moved to cheaper storage or a warehouse",
+                "when": "Fits when old rows must be kept but are rarely needed; cheap at scale, but old data is slower to reach."
+              }
+            ],
+            "state": "open"
+          },
+          {
+            "key": "data-split@analytics-store",
+            "question": "data-split",
+            "about": ["analytics-store"],
+            "ask": "If the data of Analytics store is split across several stores, what picks a record's store, can stores be added and records moved, does every request carry what picks its store, and which reads need every store?",
+            "why": "A rule that ties records to a fixed count of stores freezes that count, a request that does not carry the key that picks its store must ask every store, and a read that needs every store is only as available as all of them together.",
+            "completeAnswer": "One of the choices; the key that picks a store, and whether it is also the key that makes a request unique; how a request finds its store (the key in its address or its identity, or a lookup); what is kept together because it changes together; and each read that needs every store, or 'none', with where it is answered: by asking every store (all or nothing, or a partial answer marked as such, which every caller must handle), from an owner store fed through an outbox, or from a separate store for reports (both of which lag behind).",
+            "choices": [
+              {
+                "choice": "A hash of the key over a fixed count of stores",
+                "when": "Fits when the count will never change; even spread and no lookup, but the count is frozen and a record can never move."
+              },
+              {
+                "choice": "Many fixed buckets, each mapped to a store",
+                "when": "Fits when stores must be added later; stores are added by moving buckets, at the cost of keeping the map of buckets."
+              },
+              {
+                "choice": "Consistent hashing",
+                "when": "Fits when stores come and go often; adding one moves little data, but the spread is uneven without care."
+              },
+              {
+                "choice": "A directory from key to store",
+                "when": "Fits when single records or groups must move; any record can move, but the directory is a critical store that must be cached and always reachable."
+              },
+              {
+                "choice": "An attribute first (a region, a tenant, a kind of owner), then one of the others within it",
+                "when": "Fits when data must stay in one place or owners must be kept apart; residency and isolation, but uneven sizes, and a change between owners in different stores needs a saga or an outbox."
+              }
+            ],
             "state": "open"
           }
         ]
@@ -1209,17 +1627,53 @@
             "key": "message-order@click-events",
             "question": "message-order",
             "about": ["click-events"],
-            "ask": "Must messages on Click events about the same thing be applied in the order they were sent, and what is that thing?",
+            "ask": "Must messages on Click events about the same thing be applied in the order they were sent, what is that thing, and how is the order kept when several copies take messages?",
             "why": "If order matters and nothing carries it, a late message overwrites a newer one and the two ends disagree until the next change, and if it does not matter, versions and one-at-a-time handling are cost with no gain.",
-            "completeAnswer": "One of the choices, and for the first the field that names the thing and the field that orders its messages.",
+            "completeAnswer": "One of the choices, and where order matters the field that names the thing and the field that orders its messages.",
             "choices": [
               {
-                "choice": "Order matters",
-                "when": "Fits when a message says what something now is, so that the latest one must win."
+                "choice": "Each message stands alone",
+                "when": "Fits when a message reports something that happened and is complete in itself; messages are handled in any order and side by side."
               },
               {
-                "choice": "Each message stands alone",
-                "when": "Fits when a message reports something that happened and is complete in itself."
+                "choice": "Each message carries a version, and an older one is dropped",
+                "when": "Fits when a message says what something now is, so that the latest one must win; any copy may take any message, but the receiver keeps the last version it applied."
+              },
+              {
+                "choice": "A copy takes only the earliest waiting message about a thing",
+                "when": "Fits when every message must be applied in turn; order holds whichever copy takes it, but one stuck message holds up all later ones about that thing."
+              },
+              {
+                "choice": "Each thing belongs to one copy at a time (a partition)",
+                "when": "Fits when order and throughput both matter; work spreads over the copies, but things must be handed over when copies come and go."
+              }
+            ],
+            "known": ["Partitions or shards of Click events: 12"],
+            "state": "open"
+          },
+          {
+            "key": "primary-stops@click-events",
+            "question": "primary-stops",
+            "about": ["click-events"],
+            "ask": "How many copies of Click events are kept and where, is each copied synchronously or asynchronously, and when the one in charge stops, what happens to writes and reads and which writes may be lost?",
+            "why": "With one copy every write stops when it stops and a lost disk loses the data, and with copies whose promotion nobody planned a failover loses the last writes or lets two copies take writes at once.",
+            "completeAnswer": "One of the choices; how many copies there are and whether any is in another site; what promotes a copy and how soon, and how the old one is kept from taking writes when it returns; how long writes are refused and what callers see meanwhile; and which acknowledged writes may be lost when the one in charge stops, and when a whole site is lost.",
+            "choices": [
+              {
+                "choice": "One copy: writes and reads wait until it is back",
+                "when": "Fits when a short outage is acceptable and the data can be restored from elsewhere; nothing to run, but a lost disk loses the data."
+              },
+              {
+                "choice": "Asynchronous copies, one promoted when the one in charge stops",
+                "when": "Fits when writes must stay fast and losing the last few at a failover is acceptable; it needs something that promotes a copy and fences off the old one."
+              },
+              {
+                "choice": "Synchronous copies, one promoted when the one in charge stops",
+                "when": "Fits when nothing acknowledged may be lost; every write waits for a copy, and with a single copy writes stop when it stops unless any one of several may confirm."
+              },
+              {
+                "choice": "No single one in charge: several nodes agree on each write",
+                "when": "Fits when writes must go on while most nodes are up; it costs latency on every write, a product to depend on and harder operations."
               }
             ],
             "state": "open"
@@ -1343,6 +1797,59 @@
             "state": "open"
           },
           {
+            "key": "write-growth@url-db",
+            "question": "write-growth",
+            "about": ["url-db"],
+            "ask": "When more copies of the parts that write to URL database run, what carries the extra writes?",
+            "why": "If every write goes through one primary of a fixed size, more copies of the writers add no capacity, and the first peak beyond that primary slows or stops every write at once.",
+            "completeAnswer": "One of the choices; for the first, a reckoning of the writes a second at the busiest against what one primary carries at its allowance; for the others, what is split or grown, and by what.",
+            "choices": [
+              {
+                "choice": "One primary is enough",
+                "when": "Fits when a reckoning shows the stated peak fits one primary at its allowance with room to spare; the answer gives that reckoning."
+              },
+              {
+                "choice": "The data split by a key across several stores",
+                "when": "Fits when writes outgrow one store and most writes touch one key; it costs reads that span stores, and moving data when a store is added."
+              },
+              {
+                "choice": "A store that grows by itself (several nodes, no single primary)",
+                "when": "Fits when writes must grow without a split in the design; it costs latency, a product to depend on and harder operations."
+              }
+            ],
+            "known": ["Partition key of URL database: short_code"],
+            "concerns": ["shorten"],
+            "state": "open"
+          },
+          {
+            "key": "primary-stops@url-db",
+            "question": "primary-stops",
+            "about": ["url-db"],
+            "ask": "How many copies of URL database are kept and where, is each copied synchronously or asynchronously, and when the one in charge stops, what happens to writes and reads and which writes may be lost?",
+            "why": "With one copy every write stops when it stops and a lost disk loses the data, and with copies whose promotion nobody planned a failover loses the last writes or lets two copies take writes at once.",
+            "completeAnswer": "One of the choices; how many copies there are and whether any is in another site; what promotes a copy and how soon, and how the old one is kept from taking writes when it returns; how long writes are refused and what callers see meanwhile; and which acknowledged writes may be lost when the one in charge stops, and when a whole site is lost.",
+            "choices": [
+              {
+                "choice": "One copy: writes and reads wait until it is back",
+                "when": "Fits when a short outage is acceptable and the data can be restored from elsewhere; nothing to run, but a lost disk loses the data."
+              },
+              {
+                "choice": "Asynchronous copies, one promoted when the one in charge stops",
+                "when": "Fits when writes must stay fast and losing the last few at a failover is acceptable; it needs something that promotes a copy and fences off the old one."
+              },
+              {
+                "choice": "Synchronous copies, one promoted when the one in charge stops",
+                "when": "Fits when nothing acknowledged may be lost; every write waits for a copy, and with a single copy writes stop when it stops unless any one of several may confirm."
+              },
+              {
+                "choice": "No single one in charge: several nodes agree on each write",
+                "when": "Fits when writes must go on while most nodes are up; it costs latency on every write, a product to depend on and harder operations."
+              }
+            ],
+            "known": ["Read replicas of URL database: 2"],
+            "state": "open"
+          },
+          {
             "key": "round-trips@url-db",
             "question": "round-trips",
             "about": ["url-db"],
@@ -1350,6 +1857,89 @@
             "why": "A step sent one statement at a time costs several times the round trips of the same step sent as one call, and on a small allowance URL database then sets the limit of the whole system.",
             "completeAnswer": "A number, for each service listed if they differ; a step that needs more is drawn again or named as an exception.",
             "concerns": ["redirect", "shorten"],
+            "state": "open"
+          },
+          {
+            "key": "record-history@url-db",
+            "question": "record-history",
+            "about": ["url-db"],
+            "ask": "Does a record in URL database keep what happened to it or only what it is now, and can events attach to it after it has reached a final state?",
+            "why": "A record that is overwritten keeps no history, so nobody can audit or replay it, and a fixed set of final states leaves no place for an event that comes later or happens in parts.",
+            "completeAnswer": "One of the choices, for each kind of record in URL database where they differ, and the events that may come after a record has ended, or 'none'.",
+            "choices": [
+              {
+                "choice": "Overwrite the current state, with a fixed set of final states",
+                "when": "Fits when nobody needs to know how a record got where it is and nothing happens to it once it ends; simple and small, but history is lost."
+              },
+              {
+                "choice": "The current state plus a history written in the same transaction",
+                "when": "Fits when the current state is read most and the history now and then; it doubles the writes, and the two can drift apart."
+              },
+              {
+                "choice": "Later events as records of their own, with the parent's state worked out from them",
+                "when": "Fits when events can come after the end, in parts or more than once; flexible, but more joins and more rules to keep true."
+              },
+              {
+                "choice": "Only entries that are added and never changed, with the current state worked out or kept as a copy",
+                "when": "Fits when every change must be audited or replayed; complete, but reads cost more and need snapshots or projections."
+              }
+            ],
+            "concerns": ["shorten"],
+            "state": "open"
+          },
+          {
+            "key": "row-growth@url-db",
+            "question": "row-growth",
+            "about": ["url-db"],
+            "ask": "How long are rows kept in URL database, where do old ones go, and how does the cost of each repeated scan of it grow as it fills?",
+            "why": "Rows that are never moved make every index, scan and backup grow without end, and a repeated scan with no index costs more on every run until it is the busiest thing URL database does.",
+            "completeAnswer": "One of the choices, the age at which rows leave for each kind of record, and for each repeated scan (a sweep, a poll) the index it uses, or how changes are sent to it instead.",
+            "choices": [
+              {
+                "choice": "Everything kept in one table",
+                "when": "Fits when the rows that will ever exist stay few; simple until indexes and upkeep start to hurt."
+              },
+              {
+                "choice": "Split by time, the oldest parts dropped or archived",
+                "when": "Fits when old rows are rarely read; pruning is cheap, but queries must know the parts."
+              },
+              {
+                "choice": "Moved to cheaper storage or a warehouse",
+                "when": "Fits when old rows must be kept but are rarely needed; cheap at scale, but old data is slower to reach."
+              }
+            ],
+            "state": "open"
+          },
+          {
+            "key": "data-split@url-db",
+            "question": "data-split",
+            "about": ["url-db"],
+            "ask": "If the data of URL database is split across several stores, what picks a record's store, can stores be added and records moved, does every request carry what picks its store, and which reads need every store?",
+            "why": "A rule that ties records to a fixed count of stores freezes that count, a request that does not carry the key that picks its store must ask every store, and a read that needs every store is only as available as all of them together.",
+            "completeAnswer": "One of the choices; the key that picks a store, and whether it is also the key that makes a request unique; how a request finds its store (the key in its address or its identity, or a lookup); what is kept together because it changes together; and each read that needs every store, or 'none', with where it is answered: by asking every store (all or nothing, or a partial answer marked as such, which every caller must handle), from an owner store fed through an outbox, or from a separate store for reports (both of which lag behind).",
+            "choices": [
+              {
+                "choice": "A hash of the key over a fixed count of stores",
+                "when": "Fits when the count will never change; even spread and no lookup, but the count is frozen and a record can never move."
+              },
+              {
+                "choice": "Many fixed buckets, each mapped to a store",
+                "when": "Fits when stores must be added later; stores are added by moving buckets, at the cost of keeping the map of buckets."
+              },
+              {
+                "choice": "Consistent hashing",
+                "when": "Fits when stores come and go often; adding one moves little data, but the spread is uneven without care."
+              },
+              {
+                "choice": "A directory from key to store",
+                "when": "Fits when single records or groups must move; any record can move, but the directory is a critical store that must be cached and always reachable."
+              },
+              {
+                "choice": "An attribute first (a region, a tenant, a kind of owner), then one of the others within it",
+                "when": "Fits when data must stay in one place or owners must be kept apart; residency and isolation, but uneven sizes, and a change between owners in different stores needs a saga or an outbox."
+              }
+            ],
+            "known": ["Partition key of URL database: short_code"],
             "state": "open"
           }
         ]
@@ -1396,9 +1986,23 @@
             "key": "consumer-pace@analytics+click-events",
             "question": "consumer-pace",
             "about": ["analytics", "click-events"],
-            "ask": "How many messages from Click events may Analytics worker work on at once, how many does it take in one pass, and what is the most that one group (a tenant, a zone, a key) may have of a pass?",
+            "ask": "How many messages from Click events may Analytics worker work on at once, how many does it take in one pass, is the oldest waiting message served first, and what is the most that one group (a tenant, a zone, a key) may have of a pass?",
             "why": "With no share for each group, one busy group fills every place in a pass and the work of all the others waits for as long as that group stays busy.",
-            "completeAnswer": "A number at once, a number for one pass, what a group is in this design, and the largest share of a pass that one group may take.",
+            "completeAnswer": "A number at once, a number for one pass, one of the choices, what a group is in this design, and the largest share of a pass that one group may take.",
+            "choices": [
+              {
+                "choice": "Any order",
+                "when": "Fits when every message is served soon anyway; the most throughput, but under a backlog some messages wait far longer than others."
+              },
+              {
+                "choice": "Oldest first",
+                "when": "Fits when waiting times must stay fair; every claim reads an order by arrival, which must be indexed and is busy."
+              },
+              {
+                "choice": "A fair share for each group",
+                "when": "Fits when one group's backlog must not starve the others; groups are kept apart, at the cost of more scheduling."
+              }
+            ],
             "known": [
               "Click consumer works on 8 messages at once",
               "Analytics worker is set to 8 at once",
@@ -1410,9 +2014,23 @@
             "key": "failing-message@analytics+click-events",
             "question": "failing-message",
             "about": ["analytics", "click-events"],
-            "ask": "How many times does Analytics worker try a message from Click events, how long may one attempt hold it, and where does it go when every attempt has failed?",
-            "why": "With no end one bad message is tried for ever and holds up the rest, and with no hold time a slow attempt is handed to a second copy while the first is still at work.",
-            "completeAnswer": "A number of attempts, a time in seconds for one attempt, and the name of the place for set-aside messages (a queue in the design, or a store).",
+            "ask": "How many times, and over how long, does Analytics worker try a message from Click events, how long may one attempt hold it and where are attempts counted, and where does a message go that can never succeed?",
+            "why": "With no end one bad message is tried for ever and holds up the rest, attempts counted only in memory start again at every restart, and with no hold time a slow attempt is handed to a second copy while the first is still at work.",
+            "completeAnswer": "A number of attempts and the longest time over which they are made, how the wait between them grows, a time in seconds for one attempt, which failures are not tried again, the place for set-aside messages (a queue in the design, or a store), and how a person sees, retries or drops one of them and whether that is recorded.",
+            "choices": [
+              {
+                "choice": "Attempts counted in memory, with a capped wait",
+                "when": "Fits when every attempt ends within minutes; it costs nothing, but a restart forgets the count and it cannot wait for days."
+              },
+              {
+                "choice": "Attempts and the next try saved with the message, the wait growing each time",
+                "when": "Fits when attempts may go on for hours or days; they survive restarts and can be seen, at the cost of a write for each attempt."
+              },
+              {
+                "choice": "Tiers of queues: soon, then later, then set aside",
+                "when": "Fits when quick and slow retries must not hold each other up; clear to watch, but more queues to run."
+              }
+            ],
             "known": ["Click consumer retries a message 5 times"],
             "state": "open"
           },
@@ -1522,9 +2140,27 @@
             "key": "read-promise@redirect+url-db",
             "question": "read-promise",
             "about": ["redirect", "url-db"],
-            "ask": "How old may what Redirect service reads from URL database be, how long may a read take while writes are at their heaviest, and which reads must show the caller's own latest change?",
-            "why": "Unstated, a reader stalls behind heavy writes or shows a user data that misses the change they have just made, and nobody can say whether a measured delay is a fault.",
-            "completeAnswer": "An age with its unit, a time in milliseconds, and the list of reads that must be up to date, or 'none'.",
+            "ask": "How old may what Redirect service reads from URL database be, does Redirect service keep a copy of its own and how does that copy follow changes, how long may a read take while writes are at their heaviest, and which reads must show the caller's own latest change?",
+            "why": "Unstated, a reader stalls behind heavy writes, shows a user data that misses the change they have just made, or keeps a copy that grows with the data, and nobody can say whether a measured delay is a fault.",
+            "completeAnswer": "An age with its unit, one of the choices, a time in milliseconds, and the list of reads that must be up to date, or 'none'; for a copy that follows changes, where its place in them is kept (in memory, in URL database for each reader, or in a log that others may read too).",
+            "choices": [
+              {
+                "choice": "No copy: every read goes to URL database",
+                "when": "Fits when URL database can carry every read; nothing to keep in step, but every read makes a trip and may wait behind writes."
+              },
+              {
+                "choice": "A copy of what was read lately, filled on a miss",
+                "when": "Fits when the same records are read again and again; memory stays bounded, but misses go to URL database and what they cost must be capped."
+              },
+              {
+                "choice": "A full copy in each copy of Redirect service",
+                "when": "Fits when reads must be fastest and the data stays small; memory and start time grow with the data, and a place in the changes kept only in memory means a rebuild at every restart."
+              },
+              {
+                "choice": "A part of the data in each copy of Redirect service, chosen by key",
+                "when": "Fits when the data outgrows one copy's memory; it scales, but whatever sends requests to Redirect service must route them by key."
+              }
+            ],
             "state": "open"
           }
         ]
@@ -1567,9 +2203,27 @@
             "key": "read-promise@stats-api+analytics-store",
             "question": "read-promise",
             "about": ["stats-api", "analytics-store"],
-            "ask": "How old may what Stats API reads from Analytics store be, how long may a read take while writes are at their heaviest, and which reads must show the caller's own latest change?",
-            "why": "Unstated, a reader stalls behind heavy writes or shows a user data that misses the change they have just made, and nobody can say whether a measured delay is a fault.",
-            "completeAnswer": "An age with its unit, a time in milliseconds, and the list of reads that must be up to date, or 'none'.",
+            "ask": "How old may what Stats API reads from Analytics store be, does Stats API keep a copy of its own and how does that copy follow changes, how long may a read take while writes are at their heaviest, and which reads must show the caller's own latest change?",
+            "why": "Unstated, a reader stalls behind heavy writes, shows a user data that misses the change they have just made, or keeps a copy that grows with the data, and nobody can say whether a measured delay is a fault.",
+            "completeAnswer": "An age with its unit, one of the choices, a time in milliseconds, and the list of reads that must be up to date, or 'none'; for a copy that follows changes, where its place in them is kept (in memory, in Analytics store for each reader, or in a log that others may read too).",
+            "choices": [
+              {
+                "choice": "No copy: every read goes to Analytics store",
+                "when": "Fits when Analytics store can carry every read; nothing to keep in step, but every read makes a trip and may wait behind writes."
+              },
+              {
+                "choice": "A copy of what was read lately, filled on a miss",
+                "when": "Fits when the same records are read again and again; memory stays bounded, but misses go to Analytics store and what they cost must be capped."
+              },
+              {
+                "choice": "A full copy in each copy of Stats API",
+                "when": "Fits when reads must be fastest and the data stays small; memory and start time grow with the data, and a place in the changes kept only in memory means a rebuild at every restart."
+              },
+              {
+                "choice": "A part of the data in each copy of Stats API, chosen by key",
+                "when": "Fits when the data outgrows one copy's memory; it scales, but whatever sends requests to Stats API must route them by key."
+              }
+            ],
             "state": "open"
           }
         ]
@@ -1704,7 +2358,7 @@
           "kind": "system",
           "id": "system"
         },
-        "ask": "How long may a copy of a service take to finish what it has in hand after it is told to stop?"
+        "ask": "How long may a copy of a service take to finish what it has in hand after it is told to stop, and does it stop being sent new work before it stops?"
       },
       {
         "key": "dead-copy",
@@ -1720,7 +2374,47 @@
           "kind": "system",
           "id": "system"
         },
-        "ask": "For how long does a service remember the identity of a request that changed something, so that a repeat gets the first answer instead of making the change again?"
+        "ask": "What gives a request or a message that changes something its identity, and for how long does a service remember it, so that a repeat gets the first answer instead of making the change again?"
+      },
+      {
+        "key": "watching",
+        "on": {
+          "kind": "system",
+          "id": "system"
+        },
+        "ask": "What does each part count and expose, how is one request followed across parts, and which conditions page a person rather than only fail a health check?"
+      },
+      {
+        "key": "shared-rules",
+        "on": {
+          "kind": "system",
+          "id": "system"
+        },
+        "ask": "Which rules and settings must every copy of every part read alike (a lock key, how data is placed, a limit, a setting for one caller), where do they live, and how do they change while old and new builds run at once?"
+      },
+      {
+        "key": "shape-changes",
+        "on": {
+          "kind": "system",
+          "id": "system"
+        },
+        "ask": "Who changes the shape of the tables in the databases listed, with what rights, and how do old and new builds work side by side while a change rolls out?"
+      },
+      {
+        "key": "backups",
+        "on": {
+          "kind": "system",
+          "id": "system"
+        },
+        "ask": "Where do the backups of the stores listed go, how is it proven that they can be restored, and can a routine command delete their data?"
+      },
+      {
+        "key": "units-and-facts",
+        "on": {
+          "kind": "system",
+          "id": "system"
+        },
+        "ask": "Is each number stored in the databases listed kept with its unit, and when a value depends on an outside fact at that moment (a rate, a score), is that fact stored with it?"
       },
       {
         "key": "ready-made-part@analytics-store",
@@ -1760,7 +2454,7 @@
           "kind": "service",
           "id": "redirect"
         },
-        "ask": "Which kinds of request come in through Redirect service, how many of each must be carried at the busiest, what is the limit for each, and is the excess refused at Redirect service or further in?"
+        "ask": "Which kinds of request come in through Redirect service, how many of each must be carried at the busiest, what is the limit for each and does it count each caller apart, and is the excess refused at Redirect service or further in?"
       },
       {
         "key": "way-in-limits@stats-api",
@@ -1768,7 +2462,7 @@
           "kind": "service",
           "id": "stats-api"
         },
-        "ask": "Which kinds of request come in through Stats API, how many of each must be carried at the busiest, what is the limit for each, and is the excess refused at Stats API or further in?"
+        "ask": "Which kinds of request come in through Stats API, how many of each must be carried at the busiest, what is the limit for each and does it count each caller apart, and is the excess refused at Stats API or further in?"
       },
       {
         "key": "way-in-limits@shorten",
@@ -1776,7 +2470,31 @@
           "kind": "service",
           "id": "shorten"
         },
-        "ask": "Which kinds of request come in through Shorten service, how many of each must be carried at the busiest, what is the limit for each, and is the excess refused at Shorten service or further in?"
+        "ask": "Which kinds of request come in through Shorten service, how many of each must be carried at the busiest, what is the limit for each and does it count each caller apart, and is the excess refused at Shorten service or further in?"
+      },
+      {
+        "key": "caller-identity@redirect",
+        "on": {
+          "kind": "service",
+          "id": "redirect"
+        },
+        "ask": "How does Redirect service or the part behind it learn who is calling, and what keeps each caller to the records it may touch?"
+      },
+      {
+        "key": "caller-identity@stats-api",
+        "on": {
+          "kind": "service",
+          "id": "stats-api"
+        },
+        "ask": "How does Stats API or the part behind it learn who is calling, and what keeps each caller to the records it may touch?"
+      },
+      {
+        "key": "caller-identity@shorten",
+        "on": {
+          "kind": "service",
+          "id": "shorten"
+        },
+        "ask": "How does Shorten service or the part behind it learn who is calling, and what keeps each caller to the records it may touch?"
       },
       {
         "key": "service-limits@redirect",
@@ -1816,7 +2534,7 @@
           "kind": "connection",
           "id": "click-events-analytics"
         },
-        "ask": "How many messages from Click events may Analytics worker work on at once, how many does it take in one pass, and what is the most that one group (a tenant, a zone, a key) may have of a pass?"
+        "ask": "How many messages from Click events may Analytics worker work on at once, how many does it take in one pass, is the oldest waiting message served first, and what is the most that one group (a tenant, a zone, a key) may have of a pass?"
       },
       {
         "key": "failing-message@analytics+click-events",
@@ -1824,7 +2542,7 @@
           "kind": "connection",
           "id": "click-events-analytics"
         },
-        "ask": "How many times does Analytics worker try a message from Click events, how long may one attempt hold it, and where does it go when every attempt has failed?"
+        "ask": "How many times, and over how long, does Analytics worker try a message from Click events, how long may one attempt hold it and where are attempts counted, and where does a message go that can never succeed?"
       },
       {
         "key": "message-age@analytics+click-events",
@@ -1840,7 +2558,7 @@
           "kind": "resource",
           "id": "click-events"
         },
-        "ask": "Must messages on Click events about the same thing be applied in the order they were sent, and what is that thing?"
+        "ask": "Must messages on Click events about the same thing be applied in the order they were sent, what is that thing, and how is the order kept when several copies take messages?"
       },
       {
         "key": "batch-hold@redirect-click-publisher",
@@ -1867,6 +2585,46 @@
         "ask": "For each service that uses URL database, how many connections may one copy hold, how long may a query run, and how long may a request wait for a connection?"
       },
       {
+        "key": "write-growth@analytics-store",
+        "on": {
+          "kind": "resource",
+          "id": "analytics-store"
+        },
+        "ask": "When more copies of the parts that write to Analytics store run, what carries the extra writes?"
+      },
+      {
+        "key": "write-growth@url-db",
+        "on": {
+          "kind": "resource",
+          "id": "url-db"
+        },
+        "ask": "When more copies of the parts that write to URL database run, what carries the extra writes?"
+      },
+      {
+        "key": "primary-stops@analytics-store",
+        "on": {
+          "kind": "resource",
+          "id": "analytics-store"
+        },
+        "ask": "How many copies of Analytics store are kept and where, is each copied synchronously or asynchronously, and when the one in charge stops, what happens to writes and reads and which writes may be lost?"
+      },
+      {
+        "key": "primary-stops@click-events",
+        "on": {
+          "kind": "resource",
+          "id": "click-events"
+        },
+        "ask": "How many copies of Click events are kept and where, is each copied synchronously or asynchronously, and when the one in charge stops, what happens to writes and reads and which writes may be lost?"
+      },
+      {
+        "key": "primary-stops@url-db",
+        "on": {
+          "kind": "resource",
+          "id": "url-db"
+        },
+        "ask": "How many copies of URL database are kept and where, is each copied synchronously or asynchronously, and when the one in charge stops, what happens to writes and reads and which writes may be lost?"
+      },
+      {
         "key": "round-trips@analytics-store",
         "on": {
           "kind": "resource",
@@ -1883,12 +2641,60 @@
         "ask": "How many round trips to URL database may one step of a request take?"
       },
       {
+        "key": "record-history@analytics-store",
+        "on": {
+          "kind": "resource",
+          "id": "analytics-store"
+        },
+        "ask": "Does a record in Analytics store keep what happened to it or only what it is now, and can events attach to it after it has reached a final state?"
+      },
+      {
+        "key": "record-history@url-db",
+        "on": {
+          "kind": "resource",
+          "id": "url-db"
+        },
+        "ask": "Does a record in URL database keep what happened to it or only what it is now, and can events attach to it after it has reached a final state?"
+      },
+      {
+        "key": "row-growth@analytics-store",
+        "on": {
+          "kind": "resource",
+          "id": "analytics-store"
+        },
+        "ask": "How long are rows kept in Analytics store, where do old ones go, and how does the cost of each repeated scan of it grow as it fills?"
+      },
+      {
+        "key": "row-growth@url-db",
+        "on": {
+          "kind": "resource",
+          "id": "url-db"
+        },
+        "ask": "How long are rows kept in URL database, where do old ones go, and how does the cost of each repeated scan of it grow as it fills?"
+      },
+      {
+        "key": "data-split@analytics-store",
+        "on": {
+          "kind": "resource",
+          "id": "analytics-store"
+        },
+        "ask": "If the data of Analytics store is split across several stores, what picks a record's store, can stores be added and records moved, does every request carry what picks its store, and which reads need every store?"
+      },
+      {
+        "key": "data-split@url-db",
+        "on": {
+          "kind": "resource",
+          "id": "url-db"
+        },
+        "ask": "If the data of URL database is split across several stores, what picks a record's store, can stores be added and records moved, does every request carry what picks its store, and which reads need every store?"
+      },
+      {
         "key": "read-promise@redirect+url-db",
         "on": {
           "kind": "connection",
           "id": "redirect-db"
         },
-        "ask": "How old may what Redirect service reads from URL database be, how long may a read take while writes are at their heaviest, and which reads must show the caller's own latest change?"
+        "ask": "How old may what Redirect service reads from URL database be, does Redirect service keep a copy of its own and how does that copy follow changes, how long may a read take while writes are at their heaviest, and which reads must show the caller's own latest change?"
       },
       {
         "key": "read-promise@stats-api+analytics-store",
@@ -1896,7 +2702,7 @@
           "kind": "connection",
           "id": "stats-read"
         },
-        "ask": "How old may what Stats API reads from Analytics store be, how long may a read take while writes are at their heaviest, and which reads must show the caller's own latest change?"
+        "ask": "How old may what Stats API reads from Analytics store be, does Stats API keep a copy of its own and how does that copy follow changes, how long may a read take while writes are at their heaviest, and which reads must show the caller's own latest change?"
       },
       {
         "key": "cache-contract@url-cache",
@@ -1920,7 +2726,15 @@
           "kind": "service",
           "id": "analytics"
         },
-        "ask": "Which steps of the own logic in Analytics worker wait, time out or act later, and for each: how long, in which store is it kept, and which part's clock decides that the time has come?"
+        "ask": "Which steps of Analytics worker wait, time out or act later, which records it writes change as time passes with nobody calling, and for each: how long, in which store is it kept, which part makes the change, and which part's clock decides that the time has come?"
+      },
+      {
+        "key": "own-logic-waits@shorten",
+        "on": {
+          "kind": "service",
+          "id": "shorten"
+        },
+        "ask": "Which steps of Shorten service wait, time out or act later, which records it writes change as time passes with nobody calling, and for each: how long, in which store is it kept, which part makes the change, and which part's clock decides that the time has come?"
       }
     ],
     "omitted": [],

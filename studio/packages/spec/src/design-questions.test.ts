@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   type QuestionMatchStep,
+  questionAttachments,
   questionBook,
   questionCollections,
   questionVariables,
@@ -52,8 +53,9 @@ function bound(steps: readonly QuestionMatchStep[], where: string): Set<string> 
 describe("the question book", () => {
   const ids = questionBook.questions.map((question) => question.id);
 
-  it("has the 39 questions and 58 situations it was written with, each id once", () => {
-    expect(ids).toHaveLength(39);
+  it("has its 52 questions and 58 situations, each id once", () => {
+    // 39 from the guardrails, and 13 from the owner and the review of growth (Munkee 2.0).
+    expect(ids).toHaveLength(52);
     expect(new Set(ids).size).toBe(ids.length);
     expect(questionBook.situations).toHaveLength(58);
     const situations = questionBook.situations.map((item) => item.id);
@@ -75,6 +77,9 @@ describe("the question book", () => {
         // Read the same wherever it is raised: only the pieces it is about.
         for (const name of roots(text)) expect(question.about, question.id).toContain(name);
       }
+      // A choice gives when it fits and what it costs; none is called right in general.
+      for (const item of question.choices ?? [])
+        expect(item.when, `${question.id}: ${item.choice}`).toMatch(/^(Fits|Then) /);
       for (const path of question.settledBy ?? []) {
         expect(question.about, question.id).toContain(path.split(".")[0]);
         expect(
@@ -83,6 +88,17 @@ describe("the question book", () => {
         ).toContain(path);
       }
     }
+  });
+
+  it("says everything of any record, store or outside party, never of one line of business", () => {
+    const business =
+      /\b(money|refund\w*|captur\w*|disput\w*|currenc\w*|payments?|today|cards?|customers?|shop\w*)\b/i;
+    for (const question of questionBook.questions)
+      for (const text of [
+        ...questionWords(question),
+        ...(question.known ?? []).map((fact) => fact.says),
+      ])
+        expect(text, question.id).not.toMatch(business);
   });
 
   it("raises every question from a situation or a match of its own", () => {
@@ -116,8 +132,8 @@ describe("the question book", () => {
       }
     }
     for (const question of questionBook.questions)
-      if (question.attachesTo) {
-        const names = bound(question.attachesTo.match, question.id);
+      for (const attachment of questionAttachments(question)) {
+        const names = bound(attachment.match, question.id);
         for (const name of question.about) expect(names.has(name), question.id).toBe(true);
       }
   });
@@ -202,6 +218,169 @@ describe("matching", () => {
       ),
     );
     expect(partly.find((item) => item.key === "service-limits@a")?.settled).toBe(false);
+  });
+
+  // ---- Growth, losing a store, and running the system (Munkee 2.0) ----
+  const raised = (parts: Record<string, unknown[]>) =>
+    raiseQuestions(questionCollections(blueprint(parts) as never, studioQuestionCatalogue));
+  const find = (parts: Record<string, unknown[]>, key: string) =>
+    raised(parts).find((item) => item.key === key);
+  const names = (pieces: readonly { name?: unknown }[] | undefined) =>
+    (pieces ?? []).map((piece) => String(piece.name)).sort();
+  const link = (from: string, to: string, extra: Record<string, unknown> = {}) => ({
+    id: `${from}-${to}`,
+    source: "design",
+    from: { kind: "element", id: from },
+    to: { kind: "element", id: to },
+    ...extra,
+  });
+  const external = (id: string) => ({ source: "element", id, name: id.toUpperCase() });
+  /** Orders and a worker write the database; Catalog only reads it. */
+  const store = {
+    services: [service("orders"), service("catalog"), service("jobs", { kind: "worker" })],
+    resources: [resource("db", "database")],
+    connections: [
+      link("orders", "db", { access: "write" }),
+      link("jobs", "db", { access: "write" }),
+      link("catalog", "db", { access: "read" }),
+    ],
+  };
+
+  it("asks every database what carries more writes and what a stopped primary does", () => {
+    const keys = raised(store).map((item) => item.key);
+    for (const id of [
+      "write-growth",
+      "primary-stops",
+      "record-history",
+      "row-growth",
+      "data-split",
+    ])
+      expect(keys, id).toContain(`${id}@db`);
+    // Asked once for the store, naming the parts that write to it, never its readers.
+    expect(keys.filter((key) => key.startsWith("write-growth@"))).toEqual(["write-growth@db"]);
+    expect(names(find(store, "write-growth@db")?.concerns)).toEqual(["JOBS", "ORDERS"]);
+    expect(names(find(store, "record-history@db")?.concerns)).toEqual(["JOBS", "ORDERS"]);
+    expect(find(store, "write-growth@db")?.ask).toBe(
+      "When more copies of the parts that write to DB run, what carries the extra writes?",
+    );
+    // A database with nothing drawn to it is still asked, about no writer.
+    const alone = { resources: [resource("db", "database")] };
+    expect(find(alone, "write-growth@db")?.concerns).toEqual([]);
+    expect(find(alone, "primary-stops@db")).toBeDefined();
+    // Conventions for every database are asked once for the design, listing them.
+    const two = { resources: [resource("db", "database"), resource("db2", "database")] };
+    for (const id of ["shape-changes", "units-and-facts", "backups"]) {
+      expect(find(two, id)?.question.scope, id).toBe("design");
+      expect(names(find(two, id)?.concerns), id).toEqual(["DB", "DB2"]);
+    }
+  });
+
+  it("asks about the copies of a queue and object storage, and the backups of stores of record", () => {
+    const parts = {
+      resources: [
+        resource("jobs", "queue"),
+        resource("files", "object-store"),
+        resource("hot", "cache"),
+        resource("index", "search"),
+      ],
+    };
+    const keys = raised(parts).map((item) => item.key);
+    expect(keys.filter((key) => key.startsWith("primary-stops@"))).toEqual([
+      "primary-stops@jobs",
+      "primary-stops@files",
+    ]);
+    expect(names(find(parts, "backups")?.concerns)).toEqual(["FILES"]);
+    // No database, no question about tables or the growth of one.
+    for (const id of ["shape-changes", "units-and-facts", "write-growth", "data-split"])
+      expect(
+        keys.some((key) => key.startsWith(id)),
+        id,
+      ).toBe(false);
+  });
+
+  it("offers the usual reason a question does not apply, in the piece's own name", () => {
+    expect(find(store, "data-split@db")?.notHere).toBe("DB is one store: its data is not split.");
+    expect(find(store, "units-and-facts")?.notHere).toMatch(
+      /^Every stored number has a single unit/,
+    );
+    expect(find(store, "write-growth@db")?.notHere).toBeUndefined();
+  });
+
+  it("quotes the settings that bear on copies, splits and partitions", () => {
+    const parts = {
+      services: [
+        service("door", { kind: "gateway", settings: { kind: "gateway", minReplicas: 2 } }),
+      ],
+      resources: [
+        resource("db", "database", { readReplicas: 1, partitionKey: "tenant_id" }),
+        resource("jobs", "queue", { partitions: 8 }),
+      ],
+    };
+    // In the inspector's own labels, so that a count of one reads as well as any other.
+    expect(find(parts, "primary-stops@db")?.known).toEqual(["Read replicas of DB: 1"]);
+    expect(find(parts, "write-growth@db")?.known).toEqual(["Partition key of DB: tenant_id"]);
+    expect(find(parts, "data-split@db")?.known).toEqual(["Partition key of DB: tenant_id"]);
+    expect(find(parts, "front-door-copies@door")?.known).toEqual(["Minimum replicas of DOOR: 2"]);
+    expect(find(parts, "message-order@jobs")?.known).toEqual(["Partitions or shards of JOBS: 8"]);
+  });
+
+  it("asks a gateway how many copies run, and every way in who is calling", () => {
+    const parts = {
+      services: [
+        service("door", { kind: "gateway", settings: { kind: "gateway" } }),
+        service("api"),
+        service("inner"),
+      ],
+      entries: [{ id: "upload-api", element: "api" }],
+    };
+    const keys = raised(parts).map((item) => item.key);
+    expect(keys).toContain("front-door-copies@door");
+    // A gateway, entered or not, and a tile an action enters directly; not a tile further in.
+    expect(keys.filter((key) => key.startsWith("caller-identity@")).sort()).toEqual([
+      "caller-identity@api",
+      "caller-identity@door",
+    ]);
+    expect(keys.filter((key) => key.startsWith("front-door-copies@"))).toEqual([
+      "front-door-copies@door",
+    ]);
+  });
+
+  it("asks a tile that calls two outside parties where it records the route, once", () => {
+    const one = {
+      services: [service("a")],
+      externals: [external("pay")],
+      connections: [link("a", "pay")],
+    };
+    expect(raised(one).some((item) => item.key.startsWith("outside-route@"))).toBe(false);
+    const two = {
+      services: [service("a")],
+      externals: [external("pay"), external("bank")],
+      connections: [link("a", "pay"), link("a", "bank")],
+    };
+    const route = raised(two).filter((item) => item.key.startsWith("outside-route@"));
+    expect(route.map((item) => item.key)).toEqual(["outside-route@a"]);
+    expect(names(route[0]?.concerns)).toEqual(["BANK", "PAY"]);
+    expect(route[0]?.notHere).toBe("A never sends the same work to two outside parties.");
+  });
+
+  it("asks what changes with time of each tile that writes a database, not of one that reads", () => {
+    const keys = raised(store).map((item) => item.key);
+    expect(keys).toContain("own-logic-waits@orders");
+    expect(keys).toContain("own-logic-waits@jobs");
+    expect(keys).not.toContain("own-logic-waits@catalog");
+    expect(names(find(store, "own-logic-waits@orders")?.concerns)).toEqual(["DB"]);
+  });
+
+  it("lists workers among the copies that stop with work in hand, and asks the design once", () => {
+    const stop = raised(store).filter((item) => item.key === "stop-time");
+    expect(stop).toHaveLength(1);
+    expect(names(stop[0]?.concerns)).toEqual(["CATALOG", "JOBS", "ORDERS"]);
+    for (const id of ["watching", "shared-rules"])
+      expect(
+        raised(store).filter((item) => item.key === id),
+        id,
+      ).toHaveLength(1);
+    expect(raised({}).map((item) => item.key)).toEqual([]);
   });
 
   it("fills placeholders with names, values and fallbacks", () => {

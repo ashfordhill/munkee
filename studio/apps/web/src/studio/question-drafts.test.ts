@@ -78,6 +78,7 @@ describe("a question's draft", () => {
       "answered",
     ]);
     expect(openCounts(design).get("link:orders-payments")).toBe(1);
-    expect(openCounts(design).get("design")).toBe(2);
+    // stop-time, dead-copy, watching and shared-rules.
+    expect(openCounts(design).get("design")).toBe(4);
   });
 });

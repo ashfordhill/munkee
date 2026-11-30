@@ -689,8 +689,11 @@ function check() {
     for (const path of question.settledBy ?? [])
       if (!(question.known ?? []).some((fact) => fact.path === path)) report(id, `"settledBy" names "${path}" but no note says what it holds`);
     if (question.attachesTo) {
-      const names = new Set((question.attachesTo.match ?? []).map((step) => step.bind));
-      for (const name of question.about) if (!names.has(name)) report(id, `its own match does not bind "${name}"`);
+      // One match of its own, or a list of them (design-questions.ts, questionAttachments).
+      for (const attachment of [question.attachesTo].flat()) {
+        const names = new Set((attachment.match ?? []).map((step) => step.bind));
+        for (const name of question.about) if (!names.has(name)) report(id, `its own match does not bind "${name}"`);
+      }
     } else if (!asked.has(question.id)) report(id, "no rule asks it and it has no match of its own");
   }
 

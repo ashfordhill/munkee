@@ -5,8 +5,12 @@
  *
  * - `questions`: each question, with a stable `id`, the words to ask (`ask`), why it matters
  *   (`why`), what a complete answer says (`answer`), the sensible `choices` where there are few,
- *   the settings that bear on it (`known`) or answer it outright (`settledBy`), and the pieces it is
- *   about (`about`: none for the whole design, one for a piece, two or more for a link).
+ *   the settings that bear on it (`known`) or answer it outright (`settledBy`), the pieces it is
+ *   about (`about`: none for the whole design, one for a piece, two or more for a link), and where
+ *   a design often lacks what it asks about, the usual reason it does not apply (`notHere`), which
+ *   the inspector offers as one click. A question may also have matches of its own (`attachesTo`:
+ *   one, or a list), which raise it as a situation does; the questions written for Munkee itself
+ *   rather than taken from a guardrail are raised that way.
  * - `situations`: the patterns of pieces that raise questions. Each has the id of the guardrail it
  *   comes from (`pilots/guardrails/rules.json` reads its places from here), a `summary` in words, a
  *   `match` and the questions it `asks`, with `as` naming which of its variables stands for a
@@ -49,6 +53,8 @@ export type QuestionMatchStep =
     }
   | { none: readonly QuestionMatchStep[] };
 export type QuestionChoice = { choice: string; when: string };
+/** A match of a question's own, with what it matches in words. */
+export type QuestionAttachment = { summary: string; match: readonly QuestionMatchStep[] };
 export type QuestionDefinition = {
   id: string;
   scope: "design" | "piece" | "link";
@@ -61,7 +67,9 @@ export type QuestionDefinition = {
   known?: readonly { path: string; says: string }[];
   settledBy?: readonly string[];
   concerns?: readonly string[];
-  attachesTo?: { summary: string; match: readonly QuestionMatchStep[] };
+  /** The usual reason it does not apply, for designs that lack what it asks about. */
+  notHere?: string;
+  attachesTo?: QuestionAttachment | readonly QuestionAttachment[];
 };
 export type QuestionAsk = string | { id: string; as: Readonly<Record<string, string>> };
 export type QuestionSituation = {
@@ -79,6 +87,14 @@ export type QuestionBook = {
 };
 
 export const questionBook = data as unknown as QuestionBook;
+
+/** A question's own matches (`attachesTo`), as a list. */
+export const questionAttachments = (question: QuestionDefinition): readonly QuestionAttachment[] =>
+  question.attachesTo === undefined
+    ? []
+    : "match" in question.attachesTo
+      ? [question.attachesTo as QuestionAttachment]
+      : (question.attachesTo as readonly QuestionAttachment[]);
 
 /** What a module link's slot is worked out from: each module kind's slots, in catalogue order. */
 export type QuestionCatalogue = {
@@ -366,6 +382,7 @@ export const questionWords = (question: QuestionDefinition) => [
   question.why,
   question.answer,
   ...(question.choices ?? []).flatMap((item) => [item.choice, item.when]),
+  ...(question.notHere ? [question.notHere] : []),
 ];
 /** Every variable a question reads: the pieces it is about, and whatever its notes quote. */
 export const questionVariables = (question: QuestionDefinition) =>
@@ -403,6 +420,8 @@ export type RaisedQuestion = {
   /** What a complete answer says. */
   completeAnswer: string;
   choices: QuestionChoice[];
+  /** The usual reason it does not apply, where a design often lacks what it asks about. */
+  notHere?: string;
 };
 
 /** The questions the collections raise, in the order of `design-questions.json`. */
@@ -444,6 +463,7 @@ export function raiseQuestions(collections: QuestionCollections): RaisedQuestion
           choice: renderQuestionText(choice.choice, own),
           when: renderQuestionText(choice.when, own),
         })),
+        ...(question.notHere && { notHere: renderQuestionText(question.notHere, own) }),
       };
       found.set(key, item);
     }
@@ -467,8 +487,8 @@ export function raiseQuestions(collections: QuestionCollections): RaisedQuestion
         raise(question, env, typeof ask === "string" ? undefined : ask.as, situation.id);
       }
   for (const question of questionBook.questions)
-    if (question.attachesTo)
-      for (const env of solveQuestionMatch(question.attachesTo.match, {}, collections))
+    for (const attachment of questionAttachments(question))
+      for (const env of solveQuestionMatch(attachment.match, {}, collections))
         raise(question, env, undefined, undefined);
   const rank = new Map(questionBook.questions.map((question, position) => [question.id, position]));
   return [...found.values()].sort(

@@ -19,7 +19,8 @@ drawn, so that builders get the answer with the design and do not have to guess.
 | `test/` | `run.mjs` checks the rules and the script against blueprints that Munkee's own code produced. |
 | `tools/` | The two scripts that read the Munkee repository. |
 
-The 39 questions the guardrails raise, the named sets of kinds the matches use, and the 58
+The questions (the 39 the guardrails raise, and 13 that Munkee 2.0 added on growth, losing a store
+and running the system), the named sets of kinds the matches use, and the 58
 situations that raise questions now live in Munkee itself, in
 `studio/packages/spec/src/design-questions.json`, matched by `design-questions.ts` beside it, so
 that the Studio asks them while a design is drawn. `apply.mjs` reads them from there (Node 24
@@ -172,8 +173,12 @@ a guardrail as the place where an answer should have been for twelve of the thin
 decide for themselves. A question puts that choice to the designer. The guardrails stay as they
 are, as rules for builders. The questions come on top.
 
-There are 39 questions, under `questions` in Munkee's
+There are 52 questions, under `questions` in Munkee's
 `studio/packages/spec/src/design-questions.json`. 58 of the 92 guardrails ask at least one. A guardrail that leaves nothing open asks none.
+Thirteen come from no guardrail: Munkee 2.0 added them (how the writes of a database grow, what
+happens when its primary stops, the history and age of its rows, a split across stores, backups,
+the copies of a front door, who is calling, and watching a running system), and they are raised by
+matches of their own.
 
 ### What a question holds
 
@@ -182,13 +187,14 @@ There are 39 questions, under `questions` in Munkee's
   "id": "outside-call",
   "scope": "link",
   "about": ["service", "external"],
-  "ask": "How long does {service} wait for {external}, how many calls to it may be waiting at once, and what becomes of the work in hand when {external} does not answer in time?",
-  "why": "With no limit, calls pile up behind a slow outside party until {service} answers nothing at all, and with no decided answer each code path fails in its own way.",
-  "answer": "A time in milliseconds, a number of calls at once, and one of the choices.",
+  "ask": "How long does {service} wait for {external}, how many calls to it may be waiting at once and how many a second may all copies of {service} make together, and what becomes of the work in hand when {external} does not answer in time?",
+  "why": "With no limit calls pile up behind a slow outside party until {service} answers nothing at all, a limit counted in each copy grows with the number of copies, and with no decided answer each code path fails in its own way.",
+  "answer": "A time in milliseconds, a number of calls at once, a rate for all copies together (and for each destination where they differ), whether the call is made before, inside or after the step that saves the change it belongs to, and one of the choices.",
   "choices": [
-    { "choice": "It fails in a way that can be tried again", "when": "Fits when the work cannot be done without {external}." },
-    { "choice": "It goes on without that part", "when": "Fits when {external} only adds to a result that is still of use without it." },
-    { "choice": "It is accepted, and the call is made later", "when": "Fits when nobody needs the result at once and the call can safely be made afterwards." }
+    { "choice": "It fails in a way that can be tried again", "when": "Fits when the work cannot be done without {external}; nothing is decided blind, but slowness at {external} becomes refusals." },
+    { "choice": "It goes on without that part", "when": "Fits when {external} only adds to a result that is still of use without it; nothing waits, but the result is decided with less to go on." },
+    { "choice": "It is accepted, and the call is made later", "when": "Fits when nobody needs the result at once and the call can safely be made afterwards; the answer is quick, but the work needs a pending state and a way back if the call fails." },
+    { "choice": "It is held for a person to decide", "when": "Fits when neither refusing nor going on without {external} is acceptable; it needs a pending state and someone who looks." }
   ],
   "known": [{ "path": "link.timeoutMs", "says": "{service} waits {link.timeoutMs} ms for {external}" }]
 }
@@ -206,7 +212,8 @@ There are 39 questions, under `questions` in Munkee's
 | `known` | Settings that bear on the answer. Where the design has one, `says` is printed beside the question. |
 | `settledBy` | Settings that answer it outright. Where the design has all of them, the question is not asked. |
 | `concerns` | Variables whose pieces are listed under the question, for one that is asked once about several pieces. |
-| `attachesTo` | A match of its own, for a question that no rule raises. Left out for the rest. |
+| `notHere` | Where many designs lack what it asks about (a store split across several): the usual reason it does not apply, which the Studio offers as one click. |
+| `attachesTo` | A match of its own (`summary` and `match`), or a list of them, for a question that no rule raises or that is also raised where no rule matches. Left out for the rest. |
 
 The words of a question may use only the variables it is `about`, so that it reads the same
 whichever rule raises it. Like a guardrail, it states no number of its own: `--check` refuses a
@@ -237,8 +244,10 @@ caller of a call is the service whose limits are asked for). It may be a path:
   short list at the end, with the values, to be confirmed. `unspecified` is not a value. This
   matters because Munkee fills some settings in by itself (point 6 below): the sample's version 3
   says one copy of Service B handles 1000 requests at once, and nobody typed that.
-- **A match of its own.** One question, `message-order`, is also raised by every queue, because a
-  publisher needs the answer even when no consumer is drawn.
+- **A match of its own.** `message-order` is also raised by every queue, because a publisher
+  needs the answer even when no consumer is drawn; `stop-time` also lists workers, and
+  `own-logic-waits` is also asked of every tile that writes a database. The 13 questions Munkee
+  2.0 added are raised only by matches of their own.
 
 `--questions` prints the open questions grouped by piece, in the same order as the guardrails:
 first those for the whole design, then each tile and its modules. A question about a link is
@@ -257,11 +266,15 @@ the age, the removal and the wait of a cache.
 
 | Design | Tiles | Open questions |
 | --- | --- | --- |
-| The sample | 9 | 29 |
-| The sample without its second database | 8 | 25 |
-| The sample without its outside party and its identity provider | 7 | 24 |
-| The sample without all three | 6 | 20 |
-| The wide test design | 24 | 75 |
+| The sample | 9 | 48 (29 before Munkee 2.0) |
+| The sample without its second database | 8 | 38 (25) |
+| The sample without its outside party and its identity provider | 7 | 43 (24) |
+| The sample without all three | 6 | 33 (20) |
+| The wide test design | 24 | 103 (76) |
+
+Most of Munkee 2.0's questions are asked once for each database (five) or once for the design
+(five), so a design with two databases pays for them twice; `test/run.mjs` now allows 50 open
+questions for the sample, where it allowed 40.
 
 ### The lessons of the measured build
 
@@ -471,16 +484,17 @@ installed templates. There are no structural errors and no design warnings.
 | `sample/blueprint-v2.json` | The same drawing made with the older component commands, as version 2. |
 | `sample/guardrails.md` | `node apply.mjs sample/blueprint.json`: 48 guardrails at 74 places. |
 | `sample/unmatched.md` | `node apply.mjs sample/blueprint.json --unmatched`: nothing is unmatched. |
-| `sample/questions.md` | `node apply.mjs sample/blueprint.json --questions`: 29 open questions, and one answered by settings. |
+| `sample/questions.md` | `node apply.mjs sample/blueprint.json --questions`: 48 open questions, and one answered by settings. |
 
-Both versions get the same guardrails at the same places and the same 29 questions. Three
+Both versions get the same guardrails at the same places and the same 48 questions. Three
 sentences of the guardrails and a few notes on what "the design already says" differ, where
 version 3 carries an initial value that Munkee wrote and version 2 carries none (point 6 above).
 
 `test/wide-blueprint.json` is a second Munkee-built design that exists only so that every
 guardrail has somewhere to apply. It is not meant to make sense as a system. Between it and the
-sample, all 92 guardrails match and all 39 questions are raised at least once, and `test/run.mjs`
-checks that.
+sample, all 92 guardrails match and all 52 questions are raised at least once (`outside-route` in
+a copy of the wide design whose Worker B calls a second outside party), and `test/run.mjs` checks
+that.
 
 ## Keeping it right
 

@@ -68,9 +68,13 @@ test("asks a design's questions on its pieces and takes their answers by mouse",
     await add(page, "Consume", "Add linked tile", "Worker service");
 
     // Counts on the canvas: the design's own on the user, each tile's on it, a link's on its line.
-    await expect(count(page, "User")).toHaveText("3");
-    await expect(count(page, "Gateway")).toHaveText("2");
-    await expect(count(page, "Orders")).toHaveText("1");
+    // The design's 8 include running and watching it (backups, shared rules, changes to tables);
+    // the gateway's 4 how many copies of it run and who is calling; Orders, which writes the
+    // database, is also asked what changes as time passes.
+    await expect(count(page, "User")).toHaveText("8");
+    await expect(count(page, "Gateway")).toHaveText("4");
+    await expect(count(page, "Orders")).toHaveText("2");
+    await expect(count(page, "Database")).toHaveText("7");
     await expect(page.locator(".board .board-line-mark .lane-question-mark")).not.toHaveCount(0);
 
     // The panel: every open question, with a count; a click selects its piece.
@@ -96,7 +100,7 @@ test("asks a design's questions on its pieces and takes their answers by mouse",
     await expect
       .poll(async () => (await answers(page, id)).map((item) => item.key))
       .toEqual(["service-limits@microservice"]);
-    await expect(count(page, "Orders")).toHaveCount(0);
+    await expect(count(page, "Orders")).toHaveText("1");
     await expect(limits.locator(".studio-question-state")).toHaveText("Answered");
 
     // A link's questions in its inspector; a choice fills the answer, which stays editable.
