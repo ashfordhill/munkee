@@ -1589,6 +1589,25 @@
             ],
             "state": "open"
           }
+        ],
+        "marks": [
+          {
+            "mark": "growth-ceiling",
+            "work": "reads and writes",
+            "requests": ["Open link"],
+            "via": ["analytics", "stats-api"],
+            "copies": ["analytics", "redirect", "stats-api"],
+            "question": "write-growth@analytics-store",
+            "says": "Analytics store is one store with a single primary, so every read and write to it goes to one copy. Reads and writes come from Analytics worker and Stats API, for Open link. More copies of Analytics worker (1 to 6 copies), Redirect service (3 to 30 copies) and Stats API (2 to 6 copies) add nothing to them."
+          },
+          {
+            "mark": "single-holder",
+            "work": "data",
+            "requests": ["Open link"],
+            "via": ["analytics", "stats-api"],
+            "question": "primary-stops@analytics-store",
+            "says": "Analytics store keeps one copy of its data and nothing takes over when it stops, so while it is stopped what it holds is unreachable to Analytics worker and Stats API, for Open link."
+          }
         ]
       },
       {
@@ -1941,6 +1960,17 @@
             ],
             "known": ["Split key of URL database: short_code"],
             "state": "open"
+          }
+        ],
+        "marks": [
+          {
+            "mark": "growth-ceiling",
+            "work": "writes",
+            "requests": ["Shorten"],
+            "via": ["shorten"],
+            "copies": ["shorten"],
+            "question": "write-growth@url-db",
+            "says": "URL database is one store with a single primary, so every write to it goes to one copy. Writes come from Shorten service, for Shorten. More copies of Shorten service (2 to 6 copies) add nothing to them."
           }
         ]
       }

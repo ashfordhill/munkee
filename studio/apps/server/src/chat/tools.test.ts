@@ -1249,6 +1249,19 @@ describe("studio chat tools", () => {
       ),
     ).toMatchObject({ supported: { text: { max: 80 } } });
     expect(description("listQuestions")).toContain("settingsAnswer");
+    // getDesign carries the tile's growth marks: one store with one copy and nothing promoted.
+    expect(apply([set("copies", null)])).toMatchObject({ ok: true });
+    const tile = run(workspace, "getDesign").tiles.find(
+      (item: { id: string }) => item.id === "stock-db",
+    );
+    expect(tile.marks).toEqual([
+      {
+        mark: "single-holder",
+        says: "Stock DB keeps one copy of its data and nothing takes over when it stops, so while it is stopped what it holds is unreachable to Orders, for Produce.",
+        question: "primary-stops@stock-db",
+      },
+    ]);
+    expect(description("getDesign")).toContain("never claim to clear one");
   });
 
   it("refuses a new tile of a legacy kind in plain words, as the link fan never offers one", () => {

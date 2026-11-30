@@ -1,13 +1,15 @@
 /**
  * The page builders read instead of the Studio: one Markdown page for a blueprint (version 2 or 3,
- * as `GET /projects/:id/blueprint` serves it). At the top, the questions still open; then the
- * design as a whole, each tile with its modules, and each link or lane entry that has something to
- * say: its note (`note.ts`) and its questions (`studio-questions.ts`) with their answers.
+ * as `GET /projects/:id/blueprint` serves it). At the top, the growth marks (`growth-marks.ts`) and
+ * the questions still open; then the design as a whole, each tile with its modules, and each link
+ * or lane entry that has something to say: a database's settings, a tile's marks, its note
+ * (`note.ts`) and its questions (`studio-questions.ts`) with their answers.
  *
  * It reads only what the blueprint serves and imports no code, so plain Node runs it:
  * `pnpm design-notes <blueprint.json>` (`design-notes-cli.ts`).
  */
 import type {
+  BlueprintGrowthMark,
   BlueprintQuestion,
   DesignBlueprint as BlueprintV2,
   DesignBlueprintV3,
@@ -20,9 +22,14 @@ export type DesignNotesBlueprint = BlueprintV2 | DesignBlueprintV3;
 type Piece = {
   note?: string;
   questions?: BlueprintQuestion[];
+  /** A tile's growth marks (`growth-marks.ts`). */
+  marks?: BlueprintGrowthMark[];
   /** A database's settings in words (`databaseSettingsWords`). */
   settingsWords?: string;
 };
+
+/** A growth mark's name (`growthMarkNames`, which this page can't import). */
+const markWords = { "growth-ceiling": "Growth ceiling", "single-holder": "Single holder" } as const;
 
 const stateWords = {
   open: "Open",
@@ -166,6 +173,27 @@ export function designNotesMarkdown(blueprint: DesignNotesBlueprint | DesignBlue
     "",
   );
 
+  // The growth marks: facts about the graph that hold however the questions are answered.
+  const marked = [...blueprint.services, ...blueprint.resources].flatMap((tile) =>
+    (tile.marks ?? []).map((mark) => ({ tile, mark })),
+  );
+  out.push("## Growth ceilings and single holders", "");
+  if (marked.length) {
+    out.push(
+      "Facts about the design as drawn: where more copies add nothing, and where one store holds data alone. " +
+        "They go only when the design changes; an answer to the question named may say why one is acceptable.",
+      "",
+    );
+    for (const { tile, mark } of marked)
+      out.push(
+        `- **${tile.name}**: ${markWords[mark.mark]}. ${mark.says}${mark.question ? ` (\`${mark.question}\`${mark.explained ? ", answered" : ", open"})` : ""}`,
+      );
+  } else
+    out.push(
+      "None: no part whose count cannot grow caps parts with more copies, and no database holds its data alone.",
+    );
+  out.push("");
+
   out.push("## Open questions", "");
   if (blueprint.openQuestions.length) {
     for (const item of blueprint.openQuestions)
@@ -236,9 +264,14 @@ export function designNotesMarkdown(blueprint: DesignNotesBlueprint | DesignBlue
         if (id !== own) askedElsewhere.set(id, (askedElsewhere.get(id) ?? new Set()).add(where));
 
   const section = (heading: string, piece: Piece, always: boolean, level = "##", id?: string) => {
-    if (!always && !piece.note && !piece.questions?.length) return;
+    if (!always && !piece.note && !piece.questions?.length && !piece.marks?.length) return;
     out.push(`${level} ${heading}`, "");
     if (piece.settingsWords) out.push(`Settings: ${piece.settingsWords}`, "");
+    for (const mark of piece.marks ?? []) {
+      out.push(`**${markWords[mark.mark]}.** ${mark.says}`, "");
+      if (mark.explained)
+        out.push(`Answered in its question (\`${mark.question}\`):`, "", quote(mark.explained), "");
+    }
     if (piece.note) out.push(quote(piece.note), "");
     const lines = questions(piece);
     if (lines.length) out.push(...lines, "");

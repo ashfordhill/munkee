@@ -156,6 +156,47 @@ describe("design notes", () => {
     );
   });
 
+  it("list the growth marks at the top and under their tile, with the answer that explains one", () => {
+    const plain = designNotesMarkdown(designBlueprintV3(shop()));
+    expect(plain).toContain(
+      "## Growth ceilings and single holders\n\nNone: no part whose count cannot grow caps parts with more copies, and no database holds its data alone.\n",
+    );
+    let design = run(shop(), {
+      type: "addTile",
+      from: { tile: "orders" },
+      side: "after",
+      tile: { id: "orders-db", name: "Orders DB", kind: "database" },
+      linkId: "orders-orders-db",
+    });
+    const settings = design.architecture?.studio?.elements.find(
+      (row) => row.element === "orders",
+    )?.settings;
+    design = run(design, {
+      type: "edit",
+      element: "orders",
+      settings: { ...settings, maxReplicas: 4 },
+    } as StudioCommand);
+    design = run(design, {
+      type: "answerQuestion",
+      key: "write-growth@orders-db",
+      answer: "One primary is enough:\n300 writes a second at the peak.",
+    });
+    const page = designNotesMarkdown(designBlueprintV3(design));
+    const [top = "", rest = ""] = page.split("\n## Open questions\n");
+    expect(top).toContain(
+      "- **Orders DB**: Growth ceiling. Orders DB is one store with a single primary, so every read and write to it goes to one copy. Reads and writes come from Orders, for Produce. More copies of Orders (up to 4 copies) add nothing to them. (`write-growth@orders-db`, answered)",
+    );
+    expect(top).toContain(
+      "- **Orders DB**: Single holder. Orders DB keeps one copy of its data and nothing takes over when it stops, so while it is stopped what it holds is unreachable to Orders, for Produce. (`primary-stops@orders-db`, open)",
+    );
+    expect(rest).toContain(
+      "## Orders DB (database)\n\n**Growth ceiling.** Orders DB is one store with a single primary",
+    );
+    expect(rest).toContain(
+      "Answered in its question (`write-growth@orders-db`):\n\n> One primary is enough:\n> 300 writes a second at the peak.\n",
+    );
+  });
+
   it("refuse what isn't a blueprint with questions, in plain words", () => {
     expect(designNotesProblem({ code: "UNSUPPORTED_BLUEPRINT_CONTENT" })).toMatch(/\?version=3/);
     expect(designNotesProblem({ blueprint: 1 })).toMatch(/expected 2 or 3/);

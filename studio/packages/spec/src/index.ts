@@ -16,6 +16,7 @@ export * from "./generation.ts";
 export * from "./generation-catalog.ts";
 export * from "./generation-resolver.ts";
 export * from "./generation-support.ts";
+export * from "./growth-marks.ts";
 export * from "./ids.ts";
 export * from "./installed-support.ts";
 export * from "./layout.ts";

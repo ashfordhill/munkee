@@ -16,6 +16,7 @@ import {
 } from "./design-scope.ts";
 import { findingSchema } from "./findings.ts";
 import { generationFindings, generationSchema } from "./generation.ts";
+import { type GrowthMark, growthMarkKinds, growthMarksOfBlueprint } from "./growth-marks.ts";
 import { idSchema } from "./ids.ts";
 import {
   contractRecords,
@@ -96,6 +97,32 @@ export const blueprintQuestionSchema = z.strictObject({
   confirmSettings: z.literal(true).optional(),
 });
 export type BlueprintQuestion = z.output<typeof blueprintQuestionSchema>;
+/**
+ * A growth mark on a tile (`growth-marks.ts`): a fact about the design's graph, never advice. A
+ * `growth-ceiling` is a part whose count cannot grow that some kinds of request pass through while
+ * parts on their paths run more copies; a `single-holder` is a database with one copy of its data
+ * and nothing that takes over when it stops.
+ */
+export const blueprintGrowthMarkSchema = z.strictObject({
+  mark: z.enum(growthMarkKinds),
+  /** What it caps or holds. */
+  work: z.enum(["writes", "reads and writes", "requests", "data"]),
+  /** The user's actions whose requests pass through it, by name. */
+  requests: z.array(text),
+  /** The tiles whose links bring it that work, by ID. */
+  via: z.array(idSchema),
+  /** For a ceiling: the parts on those paths that run more copies than it does, by ID. */
+  copies: z.array(idSchema).optional(),
+  /** The question whose answer may say why it is acceptable. */
+  question: questionKeySchema.optional(),
+  /** That question's answer, as written. */
+  explained: text.optional(),
+  /** The mark in words: what is capped or held, and why. */
+  says: text,
+});
+export type BlueprintGrowthMark = z.output<typeof blueprintGrowthMarkSchema>;
+/** A tile's growth marks; absent when it has none. */
+const growthMarks = z.array(blueprintGrowthMarkSchema).optional();
 /** A piece's questions; absent when it has none. */
 const questions = z.array(blueprintQuestionSchema).optional();
 const definition = z.strictObject({
@@ -150,12 +177,16 @@ export const blueprintServiceSchema = z.strictObject({
   /** The group frame (studio package) this deployable belongs to, if any. */
   group: idSchema.optional(),
   components: z.array(blueprintComponentSchema),
+  /** Its growth marks. */
+  marks: growthMarks,
 });
 export const blueprintResourceSchema = z.strictObject({
   ...elementBase,
   kind: z.enum(["database", "cache", "queue", "object-store", "search", "cdn"]),
   settings: studioSettingsSchema,
   owner: studioOwnerSchema.optional(),
+  /** Its growth marks. */
+  marks: growthMarks,
 });
 /** A studio External API element, or a C1 external system without a C2 element. */
 export const blueprintExternalSchema = z.discriminatedUnion("source", [
@@ -488,6 +519,18 @@ export function designQuestions(design: DesignDocument): DesignQuestion[] {
   );
 }
 
+/**
+ * The design's growth marks (`growth-marks.ts`), each with the answer of its question when it has
+ * one. Pure: worked out from the design's blueprint every time. `questions` saves working them out
+ * again where they are already known.
+ */
+export function designGrowthMarks(
+  design: DesignDocument,
+  questions: readonly DesignQuestion[] = designQuestions(design),
+): GrowthMark[] {
+  return growthMarksOfBlueprint(projectBlueprintBase(design, ""), questions);
+}
+
 function projectLegacyBlueprint(design: DesignDocument, projectName: string): DesignBlueprint {
   const blueprint = projectBlueprintBase(design, projectName);
   const raised = questionsOfBlueprint(blueprint, design.architecture?.studio?.answers);
@@ -520,6 +563,21 @@ function projectLegacyBlueprint(design: DesignDocument, projectName: string): De
     for (const component of service.components) at(component, { module: component.id });
   }
   for (const tile of [...blueprint.resources, ...blueprint.externals]) at(tile, { tile: tile.id });
+  const marks = growthMarksOfBlueprint(blueprint, raised);
+  for (const tile of [...blueprint.services, ...blueprint.resources]) {
+    const here = marks.filter((item) => item.tile === tile.id);
+    if (here.length)
+      tile.marks = here.map((item) => ({
+        mark: item.mark,
+        work: item.work,
+        requests: [...item.requests],
+        via: item.via.map((piece) => piece.id),
+        ...(item.copies.length && { copies: item.copies.map((piece) => piece.id) }),
+        ...(item.question && { question: item.question }),
+        ...(item.explained && { explained: item.explained }),
+        says: item.says,
+      }));
+  }
   for (const connection of blueprint.connections)
     if (connection.source === "design") at(connection, { link: connection.id });
   const kindOf = new Map<string, "service" | "resource" | "external">([
