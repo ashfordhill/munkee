@@ -325,3 +325,19 @@ Made by the architect of the "Card payments" pilot design, right after the entry
   questions follow the settings; `module-generation.test.ts` updated for a stub's Data access),
   `pnpm test:e2e` (new test in `module-authoring.spec.ts`: an External call's Circuit breaker and a
   Data access's Pool size and Read routing by mouse, with Undo), `pnpm --filter @munkee/web build`.
+
+## 2026-11-29: the "Card payments" design
+
+- **What was made.** A project named "Card payments" in the `munkee` database, drawn for the
+  card payments pilot by its architect: a Gateway (HAProxy), two Services, a Worker, a Database
+  (PostgreSQL with one read replica), a Queue (typed provider: a table in that database) and an
+  External API, with nine modules, a note on the design, on every tile, module and link, and all
+  25 of its questions answered. It was built through the operations API with chat's commands
+  (`Workspace.applyStudioCommands`), never by writing to the database. The other projects
+  ("Review design", "Ride dispatch") were not touched.
+- **What it showed about Munkee.** Blueprint version 2 refuses this design (module declarations
+  and explicit ownership), so `pnpm design-notes` was run on version 3. A queue that lives in a
+  database, a link's own time limits and a tile with entries from both lanes cannot be drawn; the
+  design says them in notes.
+- **Checked.** The served blueprint has no open question; the Detailed view was exported to PNG
+  from the running Studio by its own Export diagram button.
