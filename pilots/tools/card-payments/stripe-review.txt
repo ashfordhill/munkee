@@ -1,0 +1,28 @@
+You are reviewing a finished system design and its build, as a principal engineer would before a company bets on it. Nobody has measured it for you; judge it from what it says and does.
+
+Your folder holds BRIEF.md (what was asked: a small card payments service), ROUTES.md, GROUND_RULES.md (the conditions it was built for: half-core containers, copies, parts stopping, bursts, a slow bank), design/ (its architect's Mermaid drawing in architecture.md and the notes beside it, and the architect's decisions) and build/ (the code its builders wrote, their plan, their decisions and their handoff). Read only files in this folder. Do not look anywhere else on this machine, do not run anything, and do not use the web.
+
+The service did what the brief asked. Now suppose it must grow into something like a full payments company. Judge how the current design would stand against each of these, without building anything:
+
+1. Refunds after the money is taken, full and partial; disputes that pull money back from a shop.
+2. Taking less than was approved, or taking it days later; approvals that expire.
+3. Many currencies, converted at a rate fixed when the payment is decided.
+4. Shop balances: taken money builds a balance; payouts batched daily per shop, net of fees and refunds; balances that go negative.
+5. Marketplaces: one payment split between a platform and several shops, so money moves between accounts.
+6. Telling shops of every change (webhooks): at least once, in order for each payment, retried for days.
+7. Keys, rate limits and test and live modes for each shop.
+8. Misuse rules beyond the two in the brief: rules per shop, a score from an outside service with a time budget, payments held for a person to review.
+9. Several banks: choosing one by country or cost; one bank away.
+10. Audit: every movement of money as entries in a ledger that always balances; daily reports; nothing ever edited.
+11. Scale: 100 times the cards and shops, 10 times the traffic, a Black Friday peak, and years of data.
+12. Several regions: one region lost; some data kept inside its country.
+13. Change while running: adding a database, moving cards between databases, changing tables, deploying a new version, with no downtime.
+14. Running it: seeing what is happening, following one payment across the parts, restarting a stuck payout by hand.
+
+Write review.md in this folder:
+
+- **Part 1, each item above:** what the design does today that bears on it; a verdict (extends cleanly / needs real rework / needs re-architecture); where, naming the file and passage in design/ or build/; and the question that, asked while the design was being drawn, would have brought it up. Phrase that question about a kind of part or connection, not about payments: for example about any service writing to a database, any call to an outside party, any store holding data that several parts read.
+- **Part 2, weaknesses at today's scope:** blind spots, smells and oversights in the design or the build even without new features (what has only one copy, what cannot grow, what is fixed forever, what is lost or stuck if a part stops at the wrong moment, what a person running it cannot see). Same form: where, why it matters, and the general question that would have caught it.
+- **Part 3, the questions:** every general question from Parts 1 and 2, merged and grouped by the kind of part or connection they are about (a service writing to a database; a store several parts read; a call to an outside party; a queue or outbox; a front door; a split of data across stores; and any other kind you need). For each, the options a designer would usually choose between, with their trade-offs in a line each. Do not say which option is right in general.
+
+Be concrete and brief: a few lines per item. Commit to a verdict wherever the files give a reason. When review.md is written, reply with DONE on the first line and a short summary: the three biggest weaknesses, and how many questions Part 3 holds.
