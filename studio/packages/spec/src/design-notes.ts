@@ -17,7 +17,12 @@ import type {
 type DesignBlueprint = Omit<BlueprintV2, "blueprint"> & { blueprint: 2 | 3 };
 export type DesignNotesBlueprint = BlueprintV2 | DesignBlueprintV3;
 
-type Piece = { note?: string; questions?: BlueprintQuestion[] };
+type Piece = {
+  note?: string;
+  questions?: BlueprintQuestion[];
+  /** A database's settings in words (`databaseSettingsWords`). */
+  settingsWords?: string;
+};
 
 const stateWords = {
   open: "Open",
@@ -41,6 +46,55 @@ const indented = (text: string, by = "    ") =>
     .join("\n");
 const plural = (count: number, one: string, many = `${one}s`) =>
   `${count} ${count === 1 ? one : many}`;
+
+/**
+ * A database's Split, Copies, When the primary stops and Backups in the inspector's words
+ * (`studioPerformanceFields`; `design-notes.test.ts` checks they agree), or nothing when none is
+ * chosen: "Split: Split by a key (customer_id, 4 stores). Copies: Synchronous, 1 must confirm."
+ */
+export function databaseSettingsWords(settings: Readonly<Record<string, unknown>>): string {
+  const words: Record<string, Record<string, string>> = {
+    split: { "one-store": "One store", "by-key": "Split by a key" },
+    copies: { none: "None", asynchronous: "Asynchronous", synchronous: "Synchronous" },
+    primaryStops: {
+      "writes-refused": "Writes refused until it is back",
+      "copy-promoted": "A copy is promoted",
+      "no-single-primary": "No single primary",
+    },
+    backups: {
+      none: "None",
+      "point-in-time": "Continuous, restore to a point in time",
+      snapshots: "Snapshots",
+    },
+  };
+  const said = (key: string) => {
+    const value = settings[key];
+    return typeof value === "string" ? (words[key]?.[value] ?? value) : undefined;
+  };
+  const parts: string[] = [];
+  const split = said("split");
+  if (split) {
+    const details = [
+      settings.partitionKey !== undefined && `by ${settings.partitionKey}`,
+      settings.splitStores !== undefined && `${settings.splitStores} stores`,
+    ].filter(Boolean);
+    parts.push(`Split: ${split}${details.length ? ` (${details.join(", ")})` : ""}.`);
+  }
+  if (settings.readReplicas !== undefined) parts.push(`Read replicas: ${settings.readReplicas}.`);
+  const copies = said("copies");
+  if (copies)
+    parts.push(
+      `Copies: ${copies}${settings.confirmingCopies !== undefined ? `, ${settings.confirmingCopies} must confirm each write` : ""}.`,
+    );
+  const stops = said("primaryStops");
+  if (stops)
+    parts.push(
+      `When the primary stops: ${stops}${settings.promotedBy !== undefined ? `, by ${settings.promotedBy}` : ""}.`,
+    );
+  const backups = said("backups");
+  if (backups) parts.push(`Backups: ${backups}.`);
+  return parts.join(" ");
+}
 
 /** Why a file can't be read as a blueprint, in plain words, or undefined when it can. */
 export function designNotesProblem(value: unknown): string | undefined {
@@ -129,6 +183,10 @@ export function designNotesMarkdown(blueprint: DesignNotesBlueprint | DesignBlue
       if (item.state === "does-not-apply" && item.doesNotApply)
         lines.push(`  - Does not apply here: ${indented(item.doesNotApply)}`);
       if (item.answer) lines.push(`  - Answer: ${indented(item.answer)}`);
+      if (item.settingsAnswer)
+        lines.push(
+          `  - ${item.answer ? "The settings also answer" : "The settings answer"}: ${item.settingsAnswer}`,
+        );
       if (item.known?.length)
         lines.push(
           `  - The design's settings say: ${item.known.join("; ")}.` +
@@ -180,6 +238,7 @@ export function designNotesMarkdown(blueprint: DesignNotesBlueprint | DesignBlue
   const section = (heading: string, piece: Piece, always: boolean, level = "##", id?: string) => {
     if (!always && !piece.note && !piece.questions?.length) return;
     out.push(`${level} ${heading}`, "");
+    if (piece.settingsWords) out.push(`Settings: ${piece.settingsWords}`, "");
     if (piece.note) out.push(quote(piece.note), "");
     const lines = questions(piece);
     if (lines.length) out.push(...lines, "");
@@ -214,7 +273,15 @@ export function designNotesMarkdown(blueprint: DesignNotesBlueprint | DesignBlue
       );
   }
   for (const resource of blueprint.resources)
-    section(`${resource.name} (${resource.kind})`, resource, true, "##", resource.id);
+    section(
+      `${resource.name} (${resource.kind})`,
+      resource.kind === "database"
+        ? { ...resource, settingsWords: databaseSettingsWords(resource.settings) }
+        : resource,
+      true,
+      "##",
+      resource.id,
+    );
   for (const external of blueprint.externals)
     section(
       `${external.name} (${tiles.get(external.id)?.kind})`,

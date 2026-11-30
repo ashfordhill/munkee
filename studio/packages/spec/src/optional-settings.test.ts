@@ -63,7 +63,19 @@ describe("a tile's optional numbers and choices (copies, read replicas, limits)"
       "autoscaleOn",
     ]);
     expect(optional(design, "records")).toEqual([
+      ["split", undefined, { values: ["one-store", "by-key"] }],
+      ["partitionKey", undefined, { text: { max: 63 } }],
+      ["splitStores", undefined, { integer: { min: 2, max: 1024 } }],
       ["readReplicas", undefined, { integer: { min: 0, max: 15 } }],
+      ["copies", undefined, { values: ["none", "asynchronous", "synchronous"] }],
+      ["confirmingCopies", undefined, { integer: { min: 1, max: 15 } }],
+      [
+        "primaryStops",
+        undefined,
+        { values: ["writes-refused", "copy-promoted", "no-single-primary"] },
+      ],
+      ["promotedBy", undefined, { text: { max: 80 } }],
+      ["backups", undefined, { values: ["none", "point-in-time", "snapshots"] }],
     ]);
     expect(optional(design, "copies").map(([key]) => key)).toEqual([
       "ttlSeconds",
@@ -91,8 +103,10 @@ describe("a tile's optional numbers and choices (copies, read replicas, limits)"
     expect(settingsOf(design, "orders")).toMatchObject({ maxReplicas: 4, requestTimeoutMs: 250 });
     expect(settingsOf(design, "mailer")).toMatchObject({ concurrency: 32 });
     expect(settingsOf(design, "copies")).toMatchObject({ topology: "cluster" });
-    expect(optional(design, "records")).toEqual([
-      ["readReplicas", 1, { integer: { min: 0, max: 15 } }],
+    expect(optional(design, "records").find(([key]) => key === "readReplicas")).toEqual([
+      "readReplicas",
+      1,
+      { integer: { min: 0, max: 15 } },
     ]);
     // Cleared, the setting is gone, not zero.
     const { readReplicas: _cleared, ...rest } = settingsOf(design, "records") ?? {};
@@ -110,13 +124,15 @@ describe("a tile's optional numbers and choices (copies, read replicas, limits)"
 
   it("refuse a value outside the range or the list, and a setting the kind doesn't list", () => {
     const design = shop();
-    const refusal = "has no installed, useful editable consumer";
     expect(() => edit(design, "records", { readReplicas: 16 })).toThrow("Too big");
     expect(() => edit(design, "records", { readReplicas: 1.5 })).toThrow();
     expect(() => edit(design, "copies", { topology: "ring" })).toThrow("Invalid option");
     expect(() => edit(design, "orders", { readReplicas: 1 })).toThrow();
-    // A text setting (the partition key) is not one of them.
-    expect(() => edit(design, "records", { partitionKey: "card_id" })).toThrow(refusal);
+    // A setting that goes with another's value waits for it (database-settings.test.ts).
+    expect(() => edit(design, "records", { partitionKey: "card_id" })).toThrow(
+      "Split key goes with Split: Split by a key: choose that first.",
+    );
+    expect(() => edit(design, "orders", { split: "by-key" })).toThrow("Unrecognized key");
     // The settings schema still checks what goes together.
     expect(() => edit(design, "orders", { minReplicas: 4, maxReplicas: 2 })).toThrow(
       "Maximum replicas must be at least the minimum",

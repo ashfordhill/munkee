@@ -5,8 +5,10 @@
 // stays editable) and the answer box; or it can be marked as not applying here, with a reason.
 // A question about something many designs lack (a store split across several) offers its usual
 // reason as one click (`notHere`), which leaves the reason in its box to edit.
-// Settings never answer a question by themselves: where they hold every value it asks for, one
-// click confirms them as its answer (`confirmedSettings`).
+// Settings only the designer sets (a database's Split, Copies, When the primary stops and Backups)
+// answer a question outright (`settingsAnswer`), shown as "Settings answer"; an answer written in
+// the box comes first. Other settings never answer a question by themselves: where they hold every
+// value it asks for, one click confirms them as its answer (`confirmedSettings`).
 // Answers autosave like a note (`answerSpec`), as one edit that Undo takes back. The system
 // inspector also lists every open question of the design (`OpenQuestions`), each a button that
 // selects its piece.
@@ -124,6 +126,15 @@ function QuestionItem({
                 {question.confirmSettings
                   ? " Munkee may have filled these in itself: confirm them, or answer below."
                   : ""}
+              </dd>
+            </>
+          ) : null}
+          {question.settingsAnswer ? (
+            <>
+              <dt>Settings answer</dt>
+              <dd>
+                {question.settingsAnswer}
+                {question.answer ? " The answer below comes first." : ""}
               </dd>
             </>
           ) : null}

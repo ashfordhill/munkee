@@ -16,8 +16,10 @@ import {
   studioComponentVisuals,
   studioDefinitions,
   studioFieldGroups,
+  studioPerformanceFieldApplies,
   studioPerformanceFields,
   studioProviderChoices,
+  studioSettingsClearedBy,
   validateStudio,
 } from "@munkee/spec";
 import {
@@ -571,7 +573,12 @@ function TargetForm({
   const description = fields.find((field) => field.path === "element.description");
   // Options: the kind's installed, useful settings (today only its Options group has any), then
   // its installed performance controls.
-  const performance = definition ? studioPerformanceFields[settings.kind].filter(editable) : [];
+  // A field that goes with another's value (a database's Split key) shows only while it holds.
+  const performance = definition
+    ? studioPerformanceFields[settings.kind].filter(
+        (field) => editable(field) && studioPerformanceFieldApplies(settings, field),
+      )
+    : [];
   const options = [
     ...fields.filter((field) => field !== name && field !== description),
     ...performance,
@@ -634,7 +641,18 @@ function TargetForm({
               entry.key,
               field.control === "select" && !("optional" in field && field.optional)
                 ? selectChange(definition?.fields ?? [], entry.values, field.path, value)
-                : { [field.path]: value || undefined },
+                : {
+                    [field.path]: value || undefined,
+                    // Choosing another value clears the settings that went with the old one.
+                    ...(definition &&
+                      Object.fromEntries(
+                        studioSettingsClearedBy(
+                          settings.kind,
+                          field.path.slice("settings.".length),
+                          value || undefined,
+                        ).map((key) => [`settings.${key}`, undefined]),
+                      )),
+                  },
               true,
             )
       }

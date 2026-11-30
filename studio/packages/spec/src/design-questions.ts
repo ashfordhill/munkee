@@ -5,7 +5,9 @@
  *
  * - `questions`: each question, with a stable `id`, the words to ask (`ask`), why it matters
  *   (`why`), what a complete answer says (`answer`), the sensible `choices` where there are few,
- *   the settings that bear on it (`known`) or answer it outright (`settledBy`), the pieces it is
+ *   the settings that bear on it (`known`), that hold every value it asks for but may be Munkee's
+ *   own (`settledBy`: the question stays open until someone confirms them), or that answer it
+ *   outright because only the designer ever sets them (`answeredBy`), the pieces it is
  *   about (`about`: none for the whole design, one for a piece, two or more for a link), and where
  *   a design often lacks what it asks about, the usual reason it does not apply (`notHere`), which
  *   the inspector offers as one click. A question may also have matches of its own (`attachesTo`:
@@ -20,7 +22,9 @@
  * A match runs over a blueprint (`studio-blueprint.ts`, version 2 or 3) read into eight
  * collections; fields starting with `$` are worked out here. A question is raised once for its id
  * and the pieces it is about, whatever raises it, and is not raised where a piece it is about is
- * not drawn. If every `settledBy` setting has a value, the design's settings answer it.
+ * not drawn. If every `settledBy` setting has a value, the settings may answer it once confirmed.
+ * If an `answeredBy` entry holds for every match that raises it, the settings answer it in that
+ * entry's words; an answer written in words comes first.
  *
  * This file imports nothing but its data, so plain Node can load it (`pilots/guardrails/apply.mjs`
  * does). The studio layer is `studio-questions.ts`.
@@ -66,6 +70,13 @@ export type QuestionDefinition = {
   choices?: readonly QuestionChoice[];
   known?: readonly { path: string; says: string }[];
   settledBy?: readonly string[];
+  /**
+   * Settings that answer it outright, because only the designer sets them (a database's Split or
+   * Copies, never written by Munkee): the first entry whose `where` holds (paths from the
+   * question's variables, such as "database.settings.split") gives the answer in its words
+   * (`says`).
+   */
+  answeredBy?: readonly { where: QuestionWhere; says: string }[];
   concerns?: readonly string[];
   /** The usual reason it does not apply, for designs that lack what it asks about. */
   notHere?: string;
@@ -394,6 +405,10 @@ export const questionVariables = (question: QuestionDefinition) =>
       fact.path.split(".")[0] ?? "",
       ...rootsIn(fact.says),
     ]),
+    ...(question.answeredBy ?? []).flatMap((entry) => [
+      ...Object.keys(entry.where).map((path) => path.split(".")[0] ?? ""),
+      ...rootsIn(entry.says),
+    ]),
     ...questionWords(question).flatMap(rootsIn),
   ]);
 
@@ -415,6 +430,11 @@ export type RaisedQuestion = {
   concerns: QuestionRow[];
   /** Every `settledBy` setting has a value: the design's settings answer it. */
   settled: boolean;
+  /**
+   * The designer's settings answer it (`answeredBy`), in these words: one entry held for every
+   * match that raises it.
+   */
+  settingsAnswer?: string;
   ask: string;
   why: string;
   /** What a complete answer says. */
@@ -428,6 +448,8 @@ export type RaisedQuestion = {
 export function raiseQuestions(collections: QuestionCollections): RaisedQuestion[] {
   const byId = new Map(questionBook.questions.map((question) => [question.id, question]));
   const found = new Map<string, RaisedQuestion>();
+  // `answeredBy`: what each raised question's matches said, and whether one said nothing.
+  const settingsAnswers = new Map<string, { says: string[]; missing: boolean }>();
   const raise = (
     question: QuestionDefinition,
     env: Env,
@@ -477,6 +499,16 @@ export function raiseQuestions(collections: QuestionCollections): RaisedQuestion
       const piece = own[name];
       if (isQuestionPiece(piece) && !item.concerns.includes(piece)) item.concerns.push(piece);
     }
+    if (question.answeredBy?.length) {
+      const entry = question.answeredBy.find((option) => passes(own, option.where, own));
+      const record = settingsAnswers.get(key) ?? { says: [], missing: false };
+      if (!entry) record.missing = true;
+      else {
+        const says = renderQuestionText(entry.says, own);
+        if (!record.says.includes(says)) record.says.push(says);
+      }
+      settingsAnswers.set(key, record);
+    }
   };
   for (const situation of questionBook.situations)
     for (const env of solveQuestionMatch(situation.match, {}, collections))
@@ -490,6 +522,10 @@ export function raiseQuestions(collections: QuestionCollections): RaisedQuestion
     for (const attachment of questionAttachments(question))
       for (const env of solveQuestionMatch(attachment.match, {}, collections))
         raise(question, env, undefined, undefined);
+  for (const [key, record] of settingsAnswers) {
+    const item = found.get(key);
+    if (item && !record.missing && record.says.length) item.settingsAnswer = record.says.join(" ");
+  }
   const rank = new Map(questionBook.questions.map((question, position) => [question.id, position]));
   return [...found.values()].sort(
     (a, b) => (rank.get(a.question.id) ?? 0) - (rank.get(b.question.id) ?? 0),

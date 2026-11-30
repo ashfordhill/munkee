@@ -42,6 +42,8 @@ designs (from `studio/packages/spec/src/fixtures/`) and delete the projects they
 - TypeScript (strict) and ESM everywhere. Workspace packages export their source directly; there
   is no build step for internal packages. Relative imports include the `.ts`/`.tsx` extension.
 - `studio/packages/board` imports no other Munkee code.
+- Settings are a finite allowlist: add each with its schema, form, validation and blueprint output
+  together, and describe it in [docs/studio-settings.md](docs/studio-settings.md).
 - Pin dependency versions exactly.
 - Every action in the Studio works by mouse alone; keyboard shortcuts are extras.
 - The server binds to 127.0.0.1 only. Never put API keys in the repository.

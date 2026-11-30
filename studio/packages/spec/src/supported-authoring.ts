@@ -17,6 +17,7 @@ import { moduleGeneration, moduleStatuses } from "./module-status.ts";
 import { studioComponentDefinitions } from "./studio-components.ts";
 import {
   studioDefinitions,
+  studioPerformanceFieldApplies,
   studioPerformanceFields,
   studioProductSettings,
   studioProductValue,
@@ -42,10 +43,20 @@ export const supportedAuthoringCommandSchema = studioCommandSchema;
 export type SupportedAuthoringCommand = z.infer<typeof supportedAuthoringCommandSchema>;
 
 /**
+ * What a normal control takes: a listed value, an integer in a range, or a line of text (a
+ * database's Split key or Promoted by), which the settings' own schema checks further.
+ */
+export type NormalSettingSupported =
+  | GenerationSettingDecision["supported"]
+  | { text: { max: number } };
+/**
  * A normal control. `named`: besides its listed values (suggestions), it takes any product name
  * the designer types (`studioProductNameSchema`), kept as typed.
  */
-export type NormalSettingControl = GenerationSettingDecision & { named?: true };
+export type NormalSettingControl = Omit<GenerationSettingDecision, "supported"> & {
+  supported: NormalSettingSupported;
+  named?: true;
+};
 
 const designNeeds = {
   routing: "Choose how the gateway tells requests apart.",
@@ -119,11 +130,13 @@ function tileDesignControls(
           supported:
             field.control === "integer"
               ? { integer: { min: field.min, max: field.max } }
-              : { values: field.choices.map((choice) => choice.value) },
+              : field.control === "text"
+                ? { text: { max: field.max } }
+                : { values: field.choices.map((choice) => choice.value) },
           consumer: `design.${key}`,
           outputPaths: [],
           status: "supported",
-          userNeed: `Optional: ${field.label.toLowerCase()}. Leave it unset when the design doesn't say.`,
+          userNeed: `Optional: ${field.label.toLowerCase()}. Leave it unset when the design doesn't say.${dependsOn(settings.kind, field)}`,
           canClear: true,
           normalControl: true,
         },
@@ -203,16 +216,36 @@ function moduleDesignControls(
     );
   });
 }
-type OptionalField = { path: string; label: string } & (
+/** The other setting and value a field goes with ("Split: Split by a key"), if it has one. */
+function goesWith(kind: StudioSettings["kind"], field: OptionalField): string | undefined {
+  const when = "when" in field ? field.when : undefined;
+  if (!when) return undefined;
+  const other = studioPerformanceFields[kind].find((item) => item.path === when.path);
+  const words =
+    other?.control === "select"
+      ? other.choices.find((choice) => choice.value === when.equals)?.label
+      : undefined;
+  return other ? `${other.label}: ${words ?? when.equals}` : undefined;
+}
+/** For a field that goes with another's value: " Goes with Split: Split by a key." */
+const dependsOn = (kind: StudioSettings["kind"], field: OptionalField) => {
+  const other = goesWith(kind, field);
+  return other ? ` Goes with ${other}.` : "";
+};
+type OptionalField = { path: string; label: string; when?: { path: string; equals: string } } & (
   | { control: "integer"; min: number; max: number }
   | { control: "select"; choices: readonly { value: string }[] }
+  | { control: "text"; max: number }
 );
 /**
- * A kind's optional numbers and choices, as design controls: its own optional number fields (a
- * worker's Concurrency, a cache's Time to live, a queue's Retention) and its performance fields
- * (`studioPerformanceFields`: replicas, autoscaling, request timeout, concurrency limit, read
- * replicas, topology, eviction, partitions, cached redirects). A text field (a database's
- * Partition key) is not one: controls take a number or a listed value.
+ * A kind's optional numbers, choices and lines of text, as design controls: its own optional
+ * number fields (a worker's Concurrency, a cache's Time to live, a queue's Retention) and its
+ * performance fields (`studioPerformanceFields`: replicas, autoscaling, request timeout,
+ * concurrency limit, a database's Split, Split key, Number of stores, Read replicas, Copies,
+ * Copies that must confirm, When the primary stops, Promoted by and Backups, a cache's topology
+ * and eviction, partitions, cached redirects). A field that depends on another (the Split key on
+ * Split) is a control whatever that other holds, so chat can set both in turn; the settings'
+ * schema refuses a value that contradicts the other's.
  */
 function optionalFields(kind: StudioSettings["kind"]): OptionalField[] {
   const own = studioDefinitions[kind].fields.filter(
@@ -221,7 +254,7 @@ function optionalFields(kind: StudioSettings["kind"]): OptionalField[] {
   return [...own, ...studioPerformanceFields[kind]].filter(
     (field): field is typeof field & OptionalField =>
       field.path.startsWith("settings.") &&
-      (field.control === "integer" || field.control === "select"),
+      (field.control === "integer" || field.control === "select" || field.control === "text"),
   );
 }
 /** A product setting's listed values: a provider's narrowed to its engine's row. */
@@ -427,6 +460,24 @@ export function buildSupportedAuthoringCommand(
   for (const key of changed) {
     const control = controls.find((control) => control.sourcePaths[0]?.at(-1) === key);
     const value = next[key];
+    // A setting that goes with another's value (a database's Split key with Split "by-key") is
+    // set only once that value is chosen, as the inspector shows it only then.
+    const field =
+      command.type === "edit" && command.settings
+        ? studioPerformanceFields[command.settings.kind].find(
+            (item) => item.path === `settings.${key}`,
+          )
+        : undefined;
+    if (
+      field?.when &&
+      value !== undefined &&
+      command.type === "edit" &&
+      command.settings &&
+      !studioPerformanceFieldApplies(next as unknown as StudioSettings, field)
+    )
+      throw new Error(
+        `${field.label} goes with ${goesWith(command.settings.kind, field as OptionalField)}: choose that first.`,
+      );
     // Clearing an optional setting restores the template or process default.
     if ((control?.process || control?.canClear) && value === undefined) continue;
     // A Host comes and goes with managed execution; the settings schema checks its value.
@@ -440,10 +491,12 @@ export function buildSupportedAuthoringCommand(
       !control ||
       !("values" in control.supported
         ? control.supported.values.includes(value as string | number) || named(control, value)
-        : typeof value === "number" &&
-          Number.isInteger(value) &&
-          value >= control.supported.integer.min &&
-          value <= control.supported.integer.max)
+        : "text" in control.supported
+          ? typeof value === "string" && value.length <= control.supported.text.max
+          : typeof value === "number" &&
+            Number.isInteger(value) &&
+            value >= control.supported.integer.min &&
+            value <= control.supported.integer.max)
     )
       throw new Error(
         `${key} has no installed, useful editable consumer for this target/value. Existing intent is preserved; explicitly requested custom behavior must be recorded as a generation gap.`,

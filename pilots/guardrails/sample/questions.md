@@ -102,6 +102,7 @@ The design at revision 52 (blueprint version 3) leaves 48 questions open that a 
     - A copy of what was read lately, filled on a miss. Fits when the same records are read again and again; memory stays bounded, but misses go to Database A and what they cost must be capped.
     - A full copy in each copy of Service B. Fits when reads must be fastest and the data stays small; memory and start time grow with the data, and a place in the changes kept only in memory means a rebuild at every restart.
     - A part of the data in each copy of Service B, chosen by key. Fits when the data outgrows one copy's memory; it scales, but whatever sends requests to Service B must route them by key.
+  - The design already says: Read replicas of Database A: 1.
   - Needed by: `read-own-change-on-replica`, `reader-not-held-up-by-writer`.
 - **`read-promise`** (with Database B) How old may what Service B reads from Database B be, does Service B keep a copy of its own and how does that copy follow changes, how long may a read take while writes are at their heaviest, and which reads must show the caller's own latest change?
   - Why it matters: Unstated, a reader stalls behind heavy writes, shows a user data that misses the change they have just made, or keeps a copy that grows with the data, and nobody can say whether a measured delay is a fault.

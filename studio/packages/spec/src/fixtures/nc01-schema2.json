@@ -1817,7 +1817,7 @@
                 "when": "Fits when writes must grow without a split in the design; it costs latency, a product to depend on and harder operations."
               }
             ],
-            "known": ["Partition key of URL database: short_code"],
+            "known": ["Split key of URL database: short_code"],
             "concerns": ["shorten"],
             "state": "open"
           },
@@ -1939,7 +1939,7 @@
                 "when": "Fits when data must stay in one place or owners must be kept apart; residency and isolation, but uneven sizes, and a change between owners in different stores needs a saga or an outbox."
               }
             ],
-            "known": ["Partition key of URL database: short_code"],
+            "known": ["Split key of URL database: short_code"],
             "state": "open"
           }
         ]
@@ -2161,6 +2161,7 @@
                 "when": "Fits when the data outgrows one copy's memory; it scales, but whatever sends requests to Redirect service must route them by key."
               }
             ],
+            "known": ["Read replicas of URL database: 2"],
             "state": "open"
           }
         ]

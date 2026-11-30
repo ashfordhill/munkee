@@ -245,7 +245,23 @@
             }
           }
         ]
-      }
+      },
+      "known": [
+        {
+          "path": "store.settings.backups",
+          "says": "Backups of {store}: {store.settings.backups}"
+        }
+      ],
+      "answeredBy": [
+        {
+          "where": {
+            "store.settings.backups": {
+              "exists": true
+            }
+          },
+          "says": "Backups of {store}: {store.settings.backups} (its settings)."
+        }
+      ]
     },
     {
       "id": "units-and-facts",
@@ -902,8 +918,34 @@
       ],
       "known": [
         {
+          "path": "database.settings.split",
+          "says": "Split of {database}: {database.settings.split}"
+        },
+        {
           "path": "database.settings.partitionKey",
-          "says": "Partition key of {database}: {database.settings.partitionKey}"
+          "says": "Split key of {database}: {database.settings.partitionKey}"
+        },
+        {
+          "path": "database.settings.splitStores",
+          "says": "Number of stores of {database}: {database.settings.splitStores}"
+        },
+        {
+          "path": "database.settings.primaryStops",
+          "says": "When the primary of {database} stops: {database.settings.primaryStops}"
+        }
+      ],
+      "answeredBy": [
+        {
+          "where": {
+            "database.settings.split": "by-key"
+          },
+          "says": "The data split by a key across several stores: {database} is split by {database.settings.partitionKey|[a key not named yet]} into {database.settings.splitStores[ stores]|[a number of stores not given yet]} (its settings)."
+        },
+        {
+          "where": {
+            "database.settings.primaryStops": "no-single-primary"
+          },
+          "says": "A store that grows by itself: {database} has no single primary (its settings)."
         }
       ],
       "attachesTo": {
@@ -967,6 +1009,66 @@
         {
           "path": "store.settings.readReplicas",
           "says": "Read replicas of {store}: {store.settings.readReplicas}"
+        },
+        {
+          "path": "store.settings.copies",
+          "says": "Copies of {store}: {store.settings.copies}"
+        },
+        {
+          "path": "store.settings.confirmingCopies",
+          "says": "Copies of {store} that must confirm a write: {store.settings.confirmingCopies}"
+        },
+        {
+          "path": "store.settings.primaryStops",
+          "says": "When the primary of {store} stops: {store.settings.primaryStops}"
+        },
+        {
+          "path": "store.settings.promotedBy",
+          "says": "Promoted by: {store.settings.promotedBy}"
+        }
+      ],
+      "answeredBy": [
+        {
+          "where": {
+            "store.settings.primaryStops": "no-single-primary"
+          },
+          "says": "No single one in charge: several nodes of {store} agree on each write (its settings)."
+        },
+        {
+          "where": {
+            "store.settings.primaryStops": "writes-refused",
+            "store.settings.copies": "none"
+          },
+          "says": "One copy: writes and reads wait until {store} is back (its settings)."
+        },
+        {
+          "where": {
+            "store.settings.primaryStops": "writes-refused",
+            "store.settings.copies": {
+              "in": ["asynchronous", "synchronous"]
+            }
+          },
+          "says": "{store.settings.copies} copies, none promoted: writes wait until the primary of {store} is back (its settings)."
+        },
+        {
+          "where": {
+            "store.settings.primaryStops": "copy-promoted",
+            "store.settings.copies": "asynchronous",
+            "store.settings.promotedBy": {
+              "exists": true
+            }
+          },
+          "says": "Asynchronous copies, one promoted by {store.settings.promotedBy} when the primary of {store} stops (its settings)."
+        },
+        {
+          "where": {
+            "store.settings.primaryStops": "copy-promoted",
+            "store.settings.copies": "synchronous",
+            "store.settings.promotedBy": {
+              "exists": true
+            }
+          },
+          "says": "Synchronous copies, one promoted by {store.settings.promotedBy} when the primary of {store} stops; copies that must confirm a write: {store.settings.confirmingCopies|[not given]} (its settings)."
         }
       ],
       "attachesTo": {
@@ -1116,19 +1218,37 @@
       ],
       "known": [
         {
+          "path": "database.settings.split",
+          "says": "Split of {database}: {database.settings.split}"
+        },
+        {
           "path": "database.settings.partitionKey",
-          "says": "Partition key of {database}: {database.settings.partitionKey}"
+          "says": "Split key of {database}: {database.settings.partitionKey}"
+        },
+        {
+          "path": "database.settings.splitStores",
+          "says": "Number of stores of {database}: {database.settings.splitStores}"
         }
       ],
       "notHere": "{database} is one store: its data is not split.",
       "attachesTo": {
-        "summary": "every database, until the design can say that its data is split: a single store answers that it does not apply",
+        "summary": "every database whose Split is not One store: until its Split is chosen, a single store answers that it does not apply",
         "match": [
           {
             "bind": "database",
             "from": "resources",
             "where": {
-              "kind": "database"
+              "kind": "database",
+              "$or": [
+                {
+                  "settings.split": {
+                    "exists": false
+                  }
+                },
+                {
+                  "settings.split": "by-key"
+                }
+              ]
             }
           }
         ]
@@ -1157,6 +1277,16 @@
         {
           "choice": "A part of the data in each copy of {reader}, chosen by key",
           "when": "Fits when the data outgrows one copy's memory; it scales, but whatever sends requests to {reader} must route them by key."
+        }
+      ],
+      "known": [
+        {
+          "path": "store.settings.readReplicas",
+          "says": "Read replicas of {store}: {store.settings.readReplicas}"
+        },
+        {
+          "path": "store.settings.copies",
+          "says": "Copies of {store}: {store.settings.copies}"
         }
       ]
     },

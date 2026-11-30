@@ -8,10 +8,12 @@
  *   is that link's. Any other is its first tile's. Each question has one place, and the canvas
  *   counts it there.
  * - **State.** `does-not-apply` when it is marked so with a reason; `answered` when it has an
- *   answer; else `open`. Settings never answer a question by themselves: Munkee writes some of
- *   them itself (a new Rate limiter's limit and window), and some are not shown in the inspector,
- *   so a question whose settings hold every value it asks for (`confirmSettings`) stays open until
- *   someone confirms them or answers.
+ *   answer, or when settings only the designer sets answer it (`settingsAnswer`: a database's
+ *   Split, Copies, When the primary stops and Backups, which Munkee never writes); else `open`.
+ *   Other settings never answer a question by themselves: Munkee writes some of them itself (a new
+ *   Rate limiter's limit and window), and some are not shown in the inspector, so a question whose
+ *   settings hold every value it asks for (`confirmSettings`) stays open until someone confirms
+ *   them or answers. An answer written in words comes before the settings' answer.
  * - An answer whose question no longer arises is kept in the design and not shown or served.
  */
 import {
@@ -28,7 +30,7 @@ import {
   studioComponentDefinitions,
   studioComponentValueLabel,
 } from "./studio-components.ts";
-import { studioDefinitions } from "./studio-definitions.ts";
+import { studioDefinitions, studioPerformanceFields } from "./studio-definitions.ts";
 import type { StudioKind } from "./studio-model.ts";
 
 /**
@@ -40,7 +42,11 @@ function settingLabel(piece: QuestionRow, path: string, value: unknown): string 
   if (piece.$type === "module") return studioComponentValueLabel(value);
   const kind = (piece.settings as { kind?: string } | undefined)?.kind;
   const definition = kind ? studioDefinitions[kind as StudioKind] : undefined;
-  const field = definition?.fields.find((item) => item.path === path);
+  const field =
+    definition?.fields.find((item) => item.path === path) ??
+    (kind
+      ? studioPerformanceFields[kind as StudioKind]?.find((item) => item.path === path)
+      : undefined);
   return field?.control === "select"
     ? field.choices.find((choice) => choice.value === value)?.label
     : undefined;
@@ -92,6 +98,11 @@ export type DesignQuestion = {
    * until someone confirms them or answers: Munkee may have written them itself.
    */
   confirmSettings: boolean;
+  /**
+   * Settings only the designer sets answer it, in these words (a database's Copies and When the
+   * primary stops). It counts as answered; an answer written in words comes first.
+   */
+  settingsAnswer?: string;
   state: QuestionState;
   answer?: string;
   /** Why it does not apply here. */
@@ -148,7 +159,7 @@ export function questionsOfBlueprint(
     const saved = stored.get(item.key);
     const state: QuestionState = saved?.doesNotApply
       ? "does-not-apply"
-      : saved?.answer
+      : saved?.answer || item.settingsAnswer
         ? "answered"
         : "open";
     return {
@@ -164,6 +175,7 @@ export function questionsOfBlueprint(
       choices: item.choices,
       known: item.known,
       confirmSettings: item.settled,
+      ...(item.settingsAnswer && { settingsAnswer: item.settingsAnswer }),
       state,
       ...(saved?.answer && { answer: saved.answer }),
       ...(saved?.doesNotApply && { doesNotApply: saved.doesNotApply }),

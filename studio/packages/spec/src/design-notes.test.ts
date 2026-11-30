@@ -5,9 +5,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { applyOperations } from "./apply.ts";
 import { type DesignDocument, emptyDesign } from "./design.ts";
-import { designNotesMarkdown, designNotesProblem } from "./design-notes.ts";
+import { databaseSettingsWords, designNotesMarkdown, designNotesProblem } from "./design-notes.ts";
 import { installedSupport } from "./installed-support.ts";
 import { designBlueprint, designBlueprintV3 } from "./studio-blueprint.ts";
+import { studioPerformanceFields } from "./studio-definitions.ts";
 import type { StudioCommand } from "./studio-operations.ts";
 import { buildSupportedAuthoringCommand } from "./supported-authoring.ts";
 
@@ -106,6 +107,52 @@ describe("design notes", () => {
     expect(page).toContain("Open. `limit-and-key@limiter`");
     expect(page).toContain(
       "  - The design's settings say: Rate limiter allows 100 requests in a window; the window of Rate limiter is 60 s; Rate limiter tells callers apart by: Signed-in account. Nobody has confirmed them, and Munkee may have filled them in itself.",
+    );
+  });
+
+  it("say a database's settings in the inspector's words, and the answers they give", () => {
+    // The page carries no code of the spec's, so its words are its own: they must agree.
+    for (const key of ["split", "copies", "primaryStops", "backups"]) {
+      const field = studioPerformanceFields.database.find(
+        (item) => item.path === `settings.${key}`,
+      );
+      if (field?.control !== "select") throw new Error(`${key} is not a choice`);
+      for (const choice of field.choices)
+        expect(databaseSettingsWords({ [key]: choice.value })).toBe(
+          `${field.label}: ${choice.label}.`,
+        );
+    }
+    let design = run(shop(), {
+      type: "addTile",
+      from: { tile: "orders" },
+      side: "after",
+      tile: { id: "orders-db", name: "Orders DB", kind: "database" },
+      linkId: "orders-orders-db",
+    });
+    const settings = design.architecture?.studio?.elements.find(
+      (row) => row.element === "orders-db",
+    )?.settings;
+    design = run(design, {
+      type: "edit",
+      element: "orders-db",
+      settings: {
+        ...settings,
+        split: "by-key",
+        partitionKey: "customer_id",
+        splitStores: 4,
+        copies: "synchronous",
+        confirmingCopies: 1,
+        primaryStops: "copy-promoted",
+        promotedBy: "Patroni",
+      },
+    } as StudioCommand);
+    const page = designNotesMarkdown(designBlueprintV3(design));
+    expect(page).toContain(
+      "## Orders DB (database)\n\nSettings: Split: Split by a key (by customer_id, 4 stores). " +
+        "Copies: Synchronous, 1 must confirm each write. When the primary stops: A copy is promoted, by Patroni.\n",
+    );
+    expect(page).toContain(
+      "  - The settings answer: Synchronous copies, one promoted by Patroni when the primary of Orders DB stops; copies that must confirm a write: 1 (its settings).",
     );
   });
 

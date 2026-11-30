@@ -32,6 +32,12 @@ export const studioLimits = {
   readReplicas: { min: 0, max: 15 },
   partitionKey: 63,
   partitions: { min: 1, max: 1024 },
+  /** How many stores a database split by a key spreads its data across. */
+  splitStores: { min: 2, max: 1024 },
+  /** How many copies of a database with synchronous copies confirm a write. */
+  confirmingCopies: { min: 1, max: 15 },
+  /** What promotes a database's copy when its primary stops, in words. */
+  promotedBy: 80,
 } as const;
 const boundedInteger = ({ min, max }: { min: number; max: number }) => z.int().min(min).max(max);
 
@@ -424,13 +430,45 @@ export const studioPartitionKeySchema = z
   .max(studioLimits.partitionKey)
   .regex(/^[A-Za-z_][A-Za-z0-9_]*$/, "Use one column name: letters, digits and underscores");
 
+/**
+ * How a database keeps its data, each unset until the designer chooses (Munkee never writes them),
+ * so a value is always the designer's: Split (one store, or split by a key, `partitionKey`, across
+ * `splitStores` stores), Copies (none, asynchronous, or synchronous with `confirmingCopies`
+ * confirming each write), When the primary stops (writes refused until it is back, a copy
+ * promoted by `promotedBy`, or no single primary) and Backups. The growth marks
+ * (`growth-marks.ts`) and the questions about writes, losing the primary and backups read them.
+ */
+export const studioDatabaseSplitSchema = z.enum(["one-store", "by-key"]);
+export const studioDatabaseCopiesSchema = z.enum(["none", "asynchronous", "synchronous"]);
+export const studioDatabasePrimaryStopsSchema = z.enum([
+  "writes-refused",
+  "copy-promoted",
+  "no-single-primary",
+]);
+export const studioDatabaseBackupsSchema = z.enum(["none", "point-in-time", "snapshots"]);
+/** What promotes a copy ("Patroni", "the provider's failover"): one line of plain text. */
+export const studioPromotedBySchema = z
+  .string()
+  .trim()
+  .min(1, "Say what promotes a copy.")
+  .max(studioLimits.promotedBy, `Use ${studioLimits.promotedBy} characters or fewer.`)
+  .refine((text) => !productNameControls.test(text), "Say it in one line.");
+
 export const studioDatabaseSettingsSchema = z
   .strictObject({
     kind: z.literal("database"),
     engine: studioProductSchema(studioDatabaseEngineSchema),
     provider: studioProductSchema(studioDatabaseProviderSchema),
     readReplicas: boundedInteger(studioLimits.readReplicas).optional(),
+    /** The key that picks a record's store when the data is split (older designs may hold one alone). */
     partitionKey: studioPartitionKeySchema.optional(),
+    split: studioDatabaseSplitSchema.optional(),
+    splitStores: boundedInteger(studioLimits.splitStores).optional(),
+    copies: studioDatabaseCopiesSchema.optional(),
+    confirmingCopies: boundedInteger(studioLimits.confirmingCopies).optional(),
+    primaryStops: studioDatabasePrimaryStopsSchema.optional(),
+    promotedBy: studioPromotedBySchema.optional(),
+    backups: studioDatabaseBackupsSchema.optional(),
   })
   .superRefine((value, ctx) => {
     if (!listedPairFits(studioDatabaseProviders, value.engine, value.provider))
@@ -439,6 +477,24 @@ export const studioDatabaseSettingsSchema = z
         path: ["provider"],
         message: `Provider ${value.provider} is incompatible with database engine ${value.engine}.`,
       });
+    const refuse = (path: string, message: string) =>
+      ctx.addIssue({ code: "custom", path: [path], message });
+    // A value that belongs to another choice than the one made contradicts it.
+    if (value.partitionKey !== undefined && value.split === "one-store")
+      refuse("partitionKey", "A split key goes with Split: Split by a key.");
+    if (value.splitStores !== undefined && value.split !== "by-key")
+      refuse("splitStores", "A number of stores goes with Split: Split by a key.");
+    if (value.confirmingCopies !== undefined && value.copies !== "synchronous")
+      refuse("confirmingCopies", "Copies that must confirm goes with Copies: Synchronous.");
+    if (value.promotedBy !== undefined && value.primaryStops !== "copy-promoted")
+      refuse("promotedBy", "Promoted by goes with When the primary stops: A copy is promoted.");
+    if (value.copies === "none" && (value.readReplicas ?? 0) > 0)
+      refuse(
+        "copies",
+        `Read replicas are copies: with ${value.readReplicas} read replica${value.readReplicas === 1 ? "" : "s"}, Copies can't be None.`,
+      );
+    if (value.copies === "none" && value.primaryStops === "copy-promoted")
+      refuse("primaryStops", "A copy can be promoted only when there are copies: Copies is None.");
   });
 export const studioCacheSettingsSchema = z
   .strictObject({

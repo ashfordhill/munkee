@@ -41,6 +41,7 @@ import {
   studioOwnerSchema,
   studioProductNameSchema,
   studioProductValue,
+  studioSettingsClearedBy,
 } from "@munkee/spec";
 import { z } from "zod";
 
@@ -467,7 +468,9 @@ function supportedText(control: Pick<NormalSettingControl, "supported" | "named"
   const { supported } = control;
   return "values" in supported
     ? `one of ${supported.values.join(", ")}${control.named ? ", or any other product's name" : ""}`
-    : `an integer ${supported.integer.min}–${supported.integer.max}`;
+    : "text" in supported
+      ? `a line of text, at most ${supported.text.max} characters`
+      : `an integer ${supported.integer.min}–${supported.integer.max}`;
 }
 
 /**
@@ -515,10 +518,19 @@ function mergeSettings(
       if (!control.process && !control.canClear)
         throw new Error(`${key} can't be cleared on ${name}; give it ${supportedText(control)}.`);
       delete next[key];
+      if ("element" in target)
+        for (const dependent of studioSettingsClearedBy(next.kind as StudioKind, key, undefined))
+          if (!(dependent in patch)) delete next[dependent];
       continue;
     }
     let value: string | number | boolean = raw;
-    if ("integer" in control.supported) {
+    if ("text" in control.supported) {
+      if (typeof value !== "string" || !value.trim() || value.length > control.supported.text.max)
+        throw new Error(
+          `${key} on ${name} takes ${supportedText(control)}, not ${JSON.stringify(raw)}.`,
+        );
+      value = value.trim();
+    } else if ("integer" in control.supported) {
       if (typeof value === "string" && /^-?\d+$/.test(value.trim())) value = Number(value.trim());
       const { min, max } = control.supported.integer;
       if (typeof value !== "number" || !Number.isInteger(value) || value < min || value > max)
@@ -542,6 +554,11 @@ function mergeSettings(
       value = match;
     }
     next[key] = value;
+    // A setting that goes with another's value (a database's Split key with Split "by-key") is
+    // cleared when that value changes, as the inspector clears it.
+    if ("element" in target)
+      for (const dependent of studioSettingsClearedBy(next.kind as StudioKind, key, value))
+        if (!(dependent in patch)) delete next[dependent];
     // Managed execution has a Host (unspecified until named); containers have none.
     if (key === "execution" && value === "managed" && next.host === undefined)
       next.host = "unspecified";

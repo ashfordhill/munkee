@@ -82,6 +82,11 @@ export const blueprintQuestionSchema = z.strictObject({
   state: z.enum(questionStates),
   /** The designer's answer: plain text, as written. */
   answer: text.optional(),
+  /**
+   * The answer the design's settings give, in words: settings only the designer sets (a
+   * database's Split, Copies, When the primary stops, Backups). With `answer`, `answer` comes first.
+   */
+  settingsAnswer: text.optional(),
   /** Why the question does not apply to this design. */
   doesNotApply: text.optional(),
   /**
@@ -498,6 +503,7 @@ function projectLegacyBlueprint(design: DesignDocument, projectName: string): De
     ...(item.concerns.length && { concerns: item.concerns.map((piece) => piece.id) }),
     state: item.state,
     ...(item.answer && { answer: item.answer }),
+    ...(item.settingsAnswer && { settingsAnswer: item.settingsAnswer }),
     ...(item.doesNotApply && { doesNotApply: item.doesNotApply }),
     ...(item.confirmSettings && { confirmSettings: true as const }),
   });

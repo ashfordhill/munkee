@@ -318,8 +318,8 @@ describe("matching", () => {
     };
     // In the inspector's own labels, so that a count of one reads as well as any other.
     expect(find(parts, "primary-stops@db")?.known).toEqual(["Read replicas of DB: 1"]);
-    expect(find(parts, "write-growth@db")?.known).toEqual(["Partition key of DB: tenant_id"]);
-    expect(find(parts, "data-split@db")?.known).toEqual(["Partition key of DB: tenant_id"]);
+    expect(find(parts, "write-growth@db")?.known).toEqual(["Split key of DB: tenant_id"]);
+    expect(find(parts, "data-split@db")?.known).toEqual(["Split key of DB: tenant_id"]);
     expect(find(parts, "front-door-copies@door")?.known).toEqual(["Minimum replicas of DOOR: 2"]);
     expect(find(parts, "message-order@jobs")?.known).toEqual(["Partitions or shards of JOBS: 8"]);
   });

@@ -1172,6 +1172,85 @@ describe("studio chat tools", () => {
     expect(description("listQuestions")).toContain("usualReasonItDoesNotApply");
   });
 
+  it("sets a database's split, copies and failover with setSetting, as the Options form does", () => {
+    const workspace = new Workspace({ ...emptyDesign(), revision: 2 });
+    const apply = (commands: unknown[]) => run(workspace, "applyStudioCommands", { commands });
+    expect(
+      apply([
+        {
+          type: "addTile",
+          from: { lane: "upload" },
+          tile: { id: "orders", name: "Orders", kind: "service" },
+          system: { name: "Shop" },
+        },
+        {
+          type: "addTile",
+          from: { tile: "orders" },
+          tile: { id: "stock-db", name: "Stock DB", kind: "database" },
+          linkId: "orders-stock-db",
+        },
+      ]),
+    ).toMatchObject({ ok: true });
+    const settings = () =>
+      workspace.working.architecture?.studio?.elements.find((row) => row.element === "stock-db")
+        ?.settings;
+    const set = (setting: string, value: unknown) => ({
+      type: "setSetting",
+      tile: "stock-db",
+      setting,
+      value,
+    });
+    // A key waits for the split it goes with, and says so.
+    expect(apply([set("partitionKey", "sku")])).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("Split key goes with Split: Split by a key"),
+    });
+    expect(
+      apply([set("split", "by-key"), set("partitionKey", " sku "), set("splitStores", "4")]),
+    ).toMatchObject({ ok: true });
+    expect(settings()).toMatchObject({ split: "by-key", partitionKey: "sku", splitStores: 4 });
+    // Back to one store: what went with the split is cleared, as the inspector clears it.
+    expect(apply([set("split", "one-store")])).toMatchObject({ ok: true });
+    expect(settings()).toEqual({
+      kind: "database",
+      engine: "unspecified",
+      provider: "unspecified",
+      split: "one-store",
+    });
+    expect(
+      apply([
+        set("copies", "Asynchronous"),
+        set("primaryStops", "copy-promoted"),
+        set("promotedBy", "Patroni"),
+      ]),
+    ).toMatchObject({ ok: true });
+    expect(settings()).toMatchObject({
+      copies: "asynchronous",
+      primaryStops: "copy-promoted",
+      promotedBy: "Patroni",
+    });
+    // The question these settings answer is answered, in their words.
+    const stops = run(workspace, "listQuestions", { on: "tile:stock-db" }).questions.find(
+      (item: { key: string }) => item.key === "primary-stops@stock-db",
+    );
+    expect(stops).toMatchObject({
+      state: "answered",
+      settingsAnswer:
+        "Asynchronous copies, one promoted by Patroni when the primary of Stock DB stops (its settings).",
+    });
+    // Clearing what promotes is a null; a line break is refused.
+    expect(apply([set("promotedBy", "two\nlines")])).toMatchObject({ ok: false });
+    expect(apply([set("primaryStops", null)])).toMatchObject({ ok: true });
+    expect(settings()).not.toHaveProperty("promotedBy");
+    expect(
+      run(workspace, "getDesign").editableSettings.find(
+        (row: { tile?: string; setting: string }) =>
+          row.tile === "stock-db" && row.setting === "promotedBy",
+      ),
+    ).toMatchObject({ supported: { text: { max: 80 } } });
+    expect(description("listQuestions")).toContain("settingsAnswer");
+  });
+
   it("refuses a new tile of a legacy kind in plain words, as the link fan never offers one", () => {
     const workspace = new Workspace(tinyurl());
     const add = (kind: string) =>

@@ -24,8 +24,12 @@ import {
   studioCdnProviderSchema,
   studioCdnRedirectCachingSchema,
   studioChannelUseSchema,
+  studioDatabaseBackupsSchema,
+  studioDatabaseCopiesSchema,
   studioDatabaseEngineSchema,
+  studioDatabasePrimaryStopsSchema,
   studioDatabaseProviders,
+  studioDatabaseSplitSchema,
   studioDefinitionRef,
   studioDeliverySchema,
   studioExecutionSchema,
@@ -953,6 +957,11 @@ export type StudioPerformanceField = FieldBase & {
   path: `settings.${string}`;
   group: "Options";
   optional: true;
+  /**
+   * Shown and kept only while another setting has this value (a database's Split key while its
+   * Split is "by-key"); changing that setting clears it (`studioInapplicableSettings`).
+   */
+  when?: { path: `settings.${string}`; equals: string };
 } & (
     | { control: "integer"; min: number; max: number; unit?: string }
     | { control: "select"; choices: readonly StudioChoice[] }
@@ -1018,17 +1027,79 @@ export const studioPerformanceFields: Readonly<
   uploads: servicePerformance,
   gateway: servicePerformance,
   database: [
-    perfInteger("readReplicas", "Read replicas", studioLimits.readReplicas),
+    perfSelect(
+      "split",
+      "Split",
+      studioDatabaseSplitSchema.options,
+      { "one-store": "One store", "by-key": "Split by a key" },
+      "One store, or the data split by a key across several stores.",
+    ),
     {
       path: "settings.partitionKey",
-      label: "Partition key",
+      label: "Split key",
       group: "Options",
       optional: true,
       control: "text",
       min: 1,
       max: studioLimits.partitionKey,
-      help: "One column name; no table or schema editor.",
+      help: "The key that picks a record's store: one column name.",
+      when: { path: "settings.split", equals: "by-key" },
     },
+    {
+      ...perfInteger(
+        "splitStores",
+        "Number of stores",
+        studioLimits.splitStores,
+        undefined,
+        "How many stores the data is split across.",
+      ),
+      when: { path: "settings.split", equals: "by-key" },
+    },
+    perfInteger("readReplicas", "Read replicas", studioLimits.readReplicas),
+    perfSelect(
+      "copies",
+      "Copies",
+      studioDatabaseCopiesSchema.options,
+      { none: "None", asynchronous: "Asynchronous", synchronous: "Synchronous" },
+      "Copies of the data the database keeps, and whether a write waits for them.",
+    ),
+    {
+      ...perfInteger(
+        "confirmingCopies",
+        "Copies that must confirm",
+        studioLimits.confirmingCopies,
+        undefined,
+        "How many copies confirm a write before it is acknowledged.",
+      ),
+      when: { path: "settings.copies", equals: "synchronous" },
+    },
+    perfSelect(
+      "primaryStops",
+      "When the primary stops",
+      studioDatabasePrimaryStopsSchema.options,
+      {
+        "writes-refused": "Writes refused until it is back",
+        "copy-promoted": "A copy is promoted",
+        "no-single-primary": "No single primary",
+      },
+      "What happens to writes when the copy that takes them stops.",
+    ),
+    {
+      path: "settings.promotedBy",
+      label: "Promoted by",
+      group: "Options",
+      optional: true,
+      control: "text",
+      min: 1,
+      max: studioLimits.promotedBy,
+      help: "What promotes a copy, in a few words.",
+      when: { path: "settings.primaryStops", equals: "copy-promoted" },
+    },
+    perfSelect("backups", "Backups", studioDatabaseBackupsSchema.options, {
+      none: "None",
+      "point-in-time": "Continuous, restore to a point in time",
+      snapshots: "Snapshots",
+    }),
   ],
   cache: [
     perfSelect("topology", "Topology", studioCacheTopologySchema.options, {
@@ -1101,6 +1172,34 @@ export function studioFieldGroups(settings: StudioSettings) {
       );
     return visible.length ? [{ group, fields: visible }] : [];
   });
+}
+
+/** Whether a performance field applies: it has no condition, or the other setting holds its value. */
+export function studioPerformanceFieldApplies(
+  settings: StudioSettings,
+  field: StudioPerformanceField,
+): boolean {
+  return !field.when || settingValue(settings, field.when.path) === field.when.equals;
+}
+/** A kind's performance fields that apply to these settings, in the inspector's order. */
+export function studioApplicablePerformanceFields(
+  settings: StudioSettings,
+): readonly StudioPerformanceField[] {
+  return studioPerformanceFields[settings.kind].filter((field) =>
+    studioPerformanceFieldApplies(settings, field),
+  );
+}
+/**
+ * The settings a change leaves without their condition (the Split key and Number of stores when
+ * Split becomes anything but "Split by a key"): changing a setting clears the fields that depend on
+ * it, by mouse and through chat alike. Fields whose condition already failed are left as they are.
+ */
+export function studioSettingsClearedBy(kind: StudioKind, key: string, value: unknown): string[] {
+  return studioPerformanceFields[kind].flatMap((field) =>
+    field.when?.path === `settings.${key}` && field.when.equals !== value
+      ? [field.path.slice("settings.".length)]
+      : [],
+  );
 }
 
 type StudioConnectionValues = {
