@@ -79,6 +79,29 @@ Munkee generates nothing.
   which is better: the owner wants nothing in Munkee that metrics have not backed.
 - **Not during a pilot.** Change the lists between pilots, never while an architect is drawing one.
 
+## Checks a picture can't do (card payments pilot, 2026-11-30)
+
+The owner's aim: Munkee must do better than a Mermaid drawing and a prompt, by taking verification
+off people. Munkee knows the graph, which tiles have copies and which are ready-made software with a
+fixed count; a drawing doesn't. Both ideas below come from the card payments pilot. Like the product
+lists, change Munkee between pilots, never while an architect is drawing one.
+
+- **Growth ceilings.** A tile with a fixed count that every request of some kind passes through caps
+  that work: more copies of the services in front of it do no more. Munkee can find each such tile
+  from the graph and ask the designer what carries more work when copies grow: nothing, with the
+  reckoning that the stated load fits; the data split by key across several stores; or a store that
+  grows by itself. It could also mark the ceiling on the canvas. In the pilot the Munkee design put
+  every decision through one PostgreSQL primary. In the first of three measured runs it held 400
+  payments a second at 1, 2 and 4 copies alike, while the Mermaid design, which split cards across
+  three databases, held 1,600. The ground rules say more copies should mean more work done. Nothing
+  in Munkee asked about it: its 92 guardrails and 39 questions concern correctness, and a database
+  tile offers Read replicas, which only spread reads.
+- **Losing the primary.** For a database with a read replica, ask what happens to writes when the
+  primary stops (refused until it is back, or a replica promoted, and by what) and whether
+  replication is synchronous or asynchronous (what a promotion may lose). Neither design in the
+  pilot fails over. A pilot can only tell failover apart if a container stays down longer than
+  failover takes; the current stop test keeps it down 30 s, about as long as failover takes to act.
+
 ## Left as they were
 
 - **Test designs.** Tests bring their own designs: the old studies and the small field-project
