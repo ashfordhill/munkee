@@ -341,3 +341,70 @@ Made by the architect of the "Card payments" pilot design, right after the entry
   design says them in notes.
 - **Checked.** The served blueprint has no open question; the Detailed view was exported to PNG
   from the running Studio by its own Export diagram button.
+
+## 2026-11-30: questions on growth, losing a store and running the system
+
+Munkee 2.0, unit 1 of 4 (unit 2 adds database settings and growth-ceiling marks, unit 3 product
+lists and three things that cannot be drawn, unit 4 reviews them). The 46 questions of
+`pilots/tools/munkee-2/questions-source.md` (S1 to S3 from the owner, A1 to H4 from a review) are
+now Munkee's, in `studio/packages/spec/src/design-questions.json`: 52 questions where there were
+39, all generic, each choice with when it fits and what it costs.
+
+- **Where each source question went.** New: S1 `write-growth`; S2, S3, G1 and G3 `primary-stops`
+  (every database, queue and object storage); G2 `backups` (the design, for its databases and
+  object storage); A1 and A5 `record-history`; A8 and B4 `row-growth`; A2, F1 to F5, B2 and half
+  of A6 `data-split`; A7 `shape-changes` (the design, for its databases); A9 and H4
+  `shared-rules`; A10 and A11 `units-and-facts` (the design); H1, H2 and H3 `watching`; E1 and E2
+  `front-door-copies` (each gateway); E3 `caller-identity` (each gateway and each tile an action
+  enters); C2 `outside-route` (a tile that calls two or more outside parties). Extended, ids kept:
+  E5 `stop-time` (and it now lists workers); A6 and D5 `request-identity-memory`; E4
+  `way-in-limits`; C3, C4 and A12 `outside-call`; C1 and C5 `outside-repeat` and `provider-repeat`
+  (both now offer "Both"); D1 `message-order`; C1, D2 and D4 `failing-message`; D3
+  `consumer-pace`; B1 and B3 `read-promise`; A3 and A4 `own-logic-waits`, now also asked of every
+  tile that writes a database. Every database is asked S1 and S2/S3 whatever is drawn to it;
+  `write-growth` and `record-history` list the tiles that write to it.
+- **The machinery.** A question may have a list of matches of its own (`attachesTo`), and a usual
+  reason it does not apply (`notHere`, for `data-split`, `units-and-facts`, `shared-rules` and
+  `outside-route`). The inspector offers that reason as one click ("Doesn't apply: Database is one
+  store: its data is not split."), which leaves it editable and Undo takes back; chat's
+  `listQuestions` gives it as `usualReasonItDoesNotApply` while the question is open. Nothing else
+  changed in how questions are shown, counted, served or printed: the inspector, the open
+  questions panel, the counts on the canvas, chat, the blueprint (v2 and v3) and `pnpm
+  design-notes` all carry the new ones. `pilots/guardrails/apply.mjs --check` reads the list of
+  own matches; its sample output, tests and README follow the new questions.
+- **The count.** A design of seven tiles (a gateway in front of two services, a database written
+  by one and read by the other, a queue between the first and a worker, and an outside API the
+  worker calls) raised 20 questions before and 34 after: the design 3 → 8, the gateway 2 → 4, the
+  database 2 → 7, the queue 2 → 3, the writing service 1 → 2, the links unchanged at 9 (their
+  questions grew instead). Merged to keep it down: S2, S3, G1 and G3; the two split questions; A1
+  and A5; A8 and B4; A9 and H4; H1 to H3; E1 and E2. Of the 14 added, three take one click in a
+  design with one store (`data-split`, `units-and-facts`, often `shared-rules`). The guardrails'
+  nine-tile sample, with two databases, went from 29 to 48 open questions; its test now allows 50
+  where it allowed 40.
+- **Decided without asking** (also in `docs/follow-ups.md`): one choice list per question, so a
+  merged question names its second source's choices in its complete answer; `data-split` is asked
+  of every database until unit 2's split setting exists; `primary-stops` covers queues and object
+  storage too; the conventions (`shape-changes`, `units-and-facts`, `backups`) are asked once for
+  the design, "the same for every store listed unless one is named"; `watching` and
+  `shared-rules` arise in any design with a tile. Nobody answered any question in this run.
+- **Checked.** `pnpm check` (734 tests; `design-questions.test.ts` checks where each new
+  question arises and what it lists, the wording rules (no line of business, every choice says
+  when it fits) and the usual reason; `questions.test.ts`, a chat test for
+  `usualReasonItDoesNotApply`, and the frozen `nc01-schema2.json` fixture, whose served
+  questions were regenerated and nothing else changed). `pnpm test:e2e`: one full run, 88 passed
+  and 1 failed (`edit-history.spec.ts:108`: the page never finished loading, the WSL fault in the
+  follow-ups), which passed when run again; `questions.spec.ts` now marks a split as not
+  applying by its one click, with Undo and Redo, and the page outlines in `inspector.spec.ts` and
+  `edit-history.spec.ts` include the new questions. After that run the settings quoted beside
+  the new questions were reworded to the inspector's labels ("Read replicas of Database: 1"), and
+  `pnpm check` and the three question specs were run again and passed. `pnpm --filter @munkee/web
+  build`. `node pilots/guardrails/apply.mjs --check` and `node pilots/guardrails/test/run.mjs`
+  (17 checks). By mouse, in a Studio run on the `munkee_e2e` database and driven through
+  Playwright: the small design drawn with the link fan and Connect mode raised 34 (the user 8,
+  Gateway 4, Orders 2, Catalog 1, Database 7, Message channel 3, the links 9), in Simple and
+  Detailed; the database's seven questions in its inspector; a choice and an answer on `write-growth`, the one
+  click on `data-split` with Undo and Redo, a choice on `front-door-copies`; the open questions
+  panel (31) selected the queue from its question; the served blueprint listed 31 open, and `pnpm
+  design-notes` printed the answer, the reason and the open ones. Chat was not tried in the
+  browser (only a scripted model runs here); its tests cover it. The check's project was deleted,
+  and none is left in `munkee_e2e`; the `munkee` database was not touched.

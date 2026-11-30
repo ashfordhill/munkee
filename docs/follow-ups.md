@@ -58,10 +58,9 @@ Munkee generates nothing.
 - **Answers about removed links are kept for good.** Answers about a removed tile or module are
   dropped with it (unit 3), but an answer about a link that is removed stays stored (so it comes
   back when the link is drawn again), up to 2,000 answers.
-- **Questions that leave a piece out.** `stop-time` and `dead-copy` concern only tiles that answer
-  requests, so a worker's copies are not listed although they also stop with work in hand.
-  `outside-repeat` offers "It recognises a repeat", "It can be asked" or "Neither", but an outside
-  party can do both. Both are the guardrails author's wording; unit 3 left them.
+- **Questions that leave a piece out.** `dead-copy` concerns only tiles that answer requests, so a
+  worker's copies are not listed. (`stop-time` lists workers, and `outside-repeat` and
+  `provider-repeat` offer "Both", since Munkee 2.0 unit 1.)
 - **Two matchers for one language.** `pilots/guardrails/apply.mjs` matches the guardrails with its
   own code, and the spec matches the questions with `design-questions.ts`. They read the same match
   language; `apply.mjs` could import the spec's matcher for the rules too.
@@ -79,6 +78,37 @@ Munkee generates nothing.
   which is better: the owner wants nothing in Munkee that metrics have not backed.
 - **Not during a pilot.** Change the lists between pilots, never while an architect is drawing one.
 
+## Questions on growth and running (Munkee 2.0, unit 1)
+
+Decided without asking, in the unit that added the 46 questions of
+`pilots/tools/munkee-2/questions-source.md` (52 questions now; see the handoff for where each
+went).
+
+- **One choice list per question.** The inspector puts one choice in the answer box, so a merged
+  question keeps the choices of its main decision, and the other source's choices and their costs
+  are named in its complete answer or its why: the clocks of A3 (in `own-logic-waits`), the
+  retry and record-keeping choices of C1 and C5 (`outside-repeat`), the cursor choices of B3
+  (`read-promise`), the scan choices of B4 (`row-growth`), the operator tools of D4
+  (`failing-message`) and the cross-store reads of F5 and B2 (`data-split`). Making each a choice
+  of its own needs a second list in the inspector, or more questions.
+- **The split is asked of every database.** `data-split` (F1 to F5, A2, B2 and half of A6) is
+  raised for each database, with "is one store: its data is not split" as one click, until unit 2
+  adds a setting that says a database is split; then it should be raised only there.
+- **Where the new questions sit.** Once for each database: `write-growth`, `primary-stops`,
+  `record-history`, `row-growth`, `data-split`. Once for the design, as conventions for every store
+  listed: `shape-changes`, `units-and-facts`, `backups` (databases and object storage). Also
+  `primary-stops` for each queue and object storage, since losing one loses work or data (G1
+  says "each store"). `watching` and `shared-rules` arise for any design with a tile.
+  `caller-identity` is asked of every gateway and every tile an action enters directly.
+- **The count.** A design of seven tiles (a gateway, two services, a database, a queue, a worker
+  and an outside API) raised 20 questions before and 34 after. A database now carries seven
+  questions of its own, so a design with two pays for them twice: the guardrails' nine-tile sample
+  went from 29 to 48 open questions, and `pilots/guardrails/test/run.mjs` now allows 50 where it
+  allowed 40. Fewer would mean folding more into fewer, longer questions.
+- **The usual reason it does not apply** (`notHere`) is offered for `data-split`,
+  `units-and-facts`, `shared-rules` and `outside-route`. The blueprint doesn't serve it; builders
+  see the reason only once someone has chosen it.
+
 ## Checks a picture can't do (card payments pilot, 2026-11-30)
 
 The owner's aim: Munkee must do better than a Mermaid drawing and a prompt, by taking verification
@@ -86,7 +116,8 @@ off people. Munkee knows the graph, which tiles have copies and which are ready-
 fixed count; a drawing doesn't. Both ideas below come from the card payments pilot. Like the product
 lists, change Munkee between pilots, never while an architect is drawing one.
 
-- **Growth ceilings.** A tile with a fixed count that every request of some kind passes through caps
+- **Growth ceilings.** (Asked since Munkee 2.0 unit 1: `write-growth` on every database. The mark
+  on the canvas and a database's settings are unit 2.) A tile with a fixed count that every request of some kind passes through caps
   that work: more copies of the services in front of it do no more. Munkee can find each such tile
   from the graph and ask the designer what carries more work when copies grow: nothing, with the
   reckoning that the stated load fits; the data split by key across several stores; or a store that
@@ -96,7 +127,8 @@ lists, change Munkee between pilots, never while an architect is drawing one.
   three databases, held 1,600. The ground rules say more copies should mean more work done. Nothing
   in Munkee asked about it: its 92 guardrails and 39 questions concern correctness, and a database
   tile offers Read replicas, which only spread reads.
-- **Losing the primary.** For a database with a read replica, ask what happens to writes when the
+- **Losing the primary.** (Asked since Munkee 2.0 unit 1: `primary-stops` on every database,
+  queue and object storage.) For a database with a read replica, ask what happens to writes when the
   primary stops (refused until it is back, or a replica promoted, and by what) and whether
   replication is synchronous or asynchronous (what a promotion may lose). Neither design in the
   pilot fails over. A pilot can only tell failover apart if a container stays down longer than
