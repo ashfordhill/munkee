@@ -1123,6 +1123,55 @@ describe("studio chat tools", () => {
     expect(description("applyStudioCommands")).toContain("answerQuestion {key");
   });
 
+  it("gives the usual reason a question does not apply, while it is open", () => {
+    const workspace = new Workspace({ ...emptyDesign(), revision: 2 });
+    expect(
+      run(workspace, "applyStudioCommands", {
+        commands: [
+          {
+            type: "addTile",
+            from: { lane: "upload" },
+            tile: { id: "orders", name: "Orders", kind: "service" },
+            system: { name: "Shop" },
+          },
+          {
+            type: "addTile",
+            from: { tile: "orders" },
+            tile: { id: "stock-db", name: "Stock DB", kind: "database" },
+            linkId: "orders-stock-db",
+          },
+        ],
+      }),
+    ).toMatchObject({ ok: true });
+    const split = () =>
+      run(workspace, "listQuestions", { on: "tile:stock-db" }).questions.find(
+        (item: { key: string }) => item.key === "data-split@stock-db",
+      );
+    expect(split()).toMatchObject({
+      state: "open",
+      usualReasonItDoesNotApply: "Stock DB is one store: its data is not split.",
+    });
+    const growth = run(workspace, "listQuestions", { on: "tile:stock-db" }).questions.find(
+      (item: { key: string }) => item.key === "write-growth@stock-db",
+    );
+    expect(growth).toMatchObject({ concerns: ["Orders"] });
+    expect(growth).not.toHaveProperty("usualReasonItDoesNotApply");
+    expect(
+      run(workspace, "applyStudioCommands", {
+        commands: [
+          {
+            type: "answerQuestion",
+            key: "data-split@stock-db",
+            doesNotApply: "Stock DB is one store: its data is not split.",
+          },
+        ],
+      }),
+    ).toMatchObject({ ok: true });
+    expect(split()).toMatchObject({ state: "does-not-apply" });
+    expect(split()).not.toHaveProperty("usualReasonItDoesNotApply");
+    expect(description("listQuestions")).toContain("usualReasonItDoesNotApply");
+  });
+
   it("refuses a new tile of a legacy kind in plain words, as the link fan never offers one", () => {
     const workspace = new Workspace(tinyurl());
     const add = (kind: string) =>

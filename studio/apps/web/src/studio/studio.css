@@ -473,6 +473,14 @@
   font-size: 12px;
   cursor: pointer;
 }
+/* The usual reason as one click, then "Doesn't apply here…": one under the other, left-aligned. */
+.studio-question-skip {
+  display: grid;
+  justify-items: start;
+}
+.studio-question-skip .studio-question-applies {
+  text-align: left;
+}
 
 /* Every open question of the design (`OpenQuestions`), in the system inspector: grouped by piece,
    each a button that selects it. */

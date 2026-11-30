@@ -3,6 +3,8 @@
 // come first and start unfolded. Each shows why it matters, what a complete answer says, what the
 // settings already say, its suggested choices (a click puts the choice in the answer box, where it
 // stays editable) and the answer box; or it can be marked as not applying here, with a reason.
+// A question about something many designs lack (a store split across several) offers its usual
+// reason as one click (`notHere`), which leaves the reason in its box to edit.
 // Settings never answer a question by themselves: where they hold every value it asks for, one
 // click confirms them as its answer (`confirmedSettings`).
 // Answers autosave like a note (`answerSpec`), as one edit that Undo takes back. The system
@@ -199,13 +201,27 @@ function QuestionItem({
             </button>
           </div>
         ) : (
-          <button
-            type="button"
-            className="studio-question-applies"
-            onClick={() => setReasoning(true)}
-          >
-            Doesn't apply here…
-          </button>
+          <div className="studio-question-skip">
+            {question.notHere ? (
+              <button
+                type="button"
+                className="studio-question-applies"
+                onClick={() => {
+                  setReasoning(true);
+                  formDrafts.change(entry.key, { doesNotApply: question.notHere }, true);
+                }}
+              >
+                Doesn't apply: {question.notHere}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="studio-question-applies"
+              onClick={() => setReasoning(true)}
+            >
+              Doesn't apply here…
+            </button>
+          </div>
         )}
       </details>
     </li>

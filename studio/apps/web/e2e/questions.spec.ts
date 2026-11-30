@@ -143,6 +143,36 @@ test("asks a design's questions on its pieces and takes their answers by mouse",
       .poll(async () => (await answers(page, id)).some((item) => item.doesNotApply))
       .toBe(true);
 
+    // A question about something a design often lacks offers its usual reason as one click,
+    // which stays editable; Undo takes it back.
+    await stillBoard(page);
+    await tile(page, "Database").click();
+    const split = inspector.locator('[data-question="data-split@database"]');
+    await expect(split).toContainText("If the data of Database is split across several stores");
+    await split
+      .getByRole("button", { name: "Doesn't apply: Database is one store: its data is not split." })
+      .click();
+    await expect(split.getByLabel("Why it doesn't apply here", { exact: true })).toHaveValue(
+      "Database is one store: its data is not split.",
+    );
+    await expect(split.locator(".studio-question-state")).toHaveText("Doesn't apply");
+    await expect(count(page, "Database")).toHaveText("6");
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await expect
+      .poll(async () =>
+        (await answers(page, id)).some((item) => item.key === "data-split@database"),
+      )
+      .toBe(false);
+    await expect(count(page, "Database")).toHaveText("7");
+    await page.getByRole("button", { name: "Redo", exact: true }).click();
+    await expect
+      .poll(
+        async () =>
+          (await answers(page, id)).find((item) => item.key === "data-split@database")
+            ?.doesNotApply,
+      )
+      .toBe("Database is one store: its data is not split.");
+
     // The blueprint serves both, and lists the open ones.
     const blueprint = await (
       await page.request.get(`/api/projects/${id}/blueprint?version=3`)
@@ -152,7 +182,7 @@ test("asks a design's questions on its pieces and takes their answers by mouse",
       "answered",
       "does-not-apply",
     ]);
-    expect(blueprint.openQuestions).toHaveLength(total - 3);
+    expect(blueprint.openQuestions).toHaveLength(total - 4);
 
     // A new Rate limiter's limit and window are settings Munkee wrote: its question stays open
     // until they are confirmed, which one click does.
