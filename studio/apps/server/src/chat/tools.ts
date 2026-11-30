@@ -265,7 +265,7 @@ function languagesOf(kind: StudioKind) {
 const canvasNotes = [
   "One actor, the user (a mobile and desktop user), is always there. It is not a tile; never add, edit or remove it. It starts two lanes: download (receive, view, consume) and upload (create, post).",
   `An action is what the user does in a lane, a tile with one short word for a name (such as View or Send): at most one per lane, named ${actionWords} unless you name it (at most ${studioLimits.actionName} characters). The user links only to its actions, and each action's lane entries link it to the services that handle it.`,
-  "A tile has at most one entry, in one lane. Every tile hangs off a lane: the design is one graph rooted at the user, with no islands and no cycles. Add a tile only after a tile or a lane, never on its own.",
+  "A tile has at most one entry in each lane: a tile both actions reach directly (a front door for reading and writing alike) has one from each, the second added with linkTiles from the other lane. Every tile hangs off a lane: the design is one graph rooted at the user, with no islands and no cycles. Add a tile only after a tile or a lane, never on its own.",
   "Whatever follows an async link happens later, so slow side work forks off through a queue or topic. Resources (database, cache, object storage, search index) are end tiles: fork at the service instead.",
   "A message channel is a Queue (each message to one consumer) or a Topic (a copy to every subscriber); templates derive the mode.",
 ];

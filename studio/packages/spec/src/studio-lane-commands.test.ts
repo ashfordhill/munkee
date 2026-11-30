@@ -397,7 +397,7 @@ describe("linkTiles", () => {
         link: "sync",
         linkId: "download-redirect-2",
       }),
-    ).toBe("Redirect service already starts the download lane; a tile has one entry.");
+    ).toBe("Redirect service already starts the download lane.");
     // A lane's action reaches tiles; with no action there, there is nothing to link from.
     const noUpload = run(withGeo(), {
       type: "linkTiles",
@@ -936,11 +936,17 @@ describe("connect options", () => {
   });
 
   it("link from an action as an entry; the user links to nothing here", () => {
-    // In TinyURL every tile that could start a lane already does.
-    for (const lane of ["download", "upload"] as const)
+    // In TinyURL every tile that could start a lane already does, so each action can reach only
+    // the tiles the other action enters: a tile may have one entry in each lane.
+    for (const [lane, other] of [
+      ["download", ["shorten"]],
+      ["upload", ["stats-api", "redirect"]],
+    ] as const)
       expect(
-        connectOptions(tinyurl(), laneActionNode(lane)).some((option) => "link" in option),
-      ).toBe(false);
+        connectOptions(tinyurl(), laneActionNode(lane))
+          .filter((option) => "link" in option)
+          .map((option) => option.tile),
+      ).toEqual(other);
     const design = withGeo();
     const user = connectOptions(design, LANE_ACTOR);
     expect(user).toHaveLength(11);
@@ -950,11 +956,12 @@ describe("connect options", () => {
     const download = connectOptions(design, laneActionNode("download"));
     expect(download).toHaveLength(11);
     expect(download.filter((option) => "link" in option)).toEqual([
+      { tile: "shorten", link: { from: { lane: "download" }, to: "shorten", mode: "sync" } },
       { tile: "geo", link: { from: { lane: "download" }, to: "geo", mode: "sync" } },
     ]);
-    expect(download.find((option) => option.tile === "shorten")).toEqual({
-      tile: "shorten",
-      refusal: "Shorten service already starts the upload lane; a tile has one entry.",
+    expect(download.find((option) => option.tile === "redirect")).toEqual({
+      tile: "redirect",
+      refusal: "Redirect service already starts the download lane.",
     });
     expect(
       connectOptions(design, laneActionNode("upload")).find((option) => option.tile === "url-db"),
@@ -975,12 +982,12 @@ describe("canvas helpers", () => {
     };
     // A merge the canvas offers: Shorten service publishes to Click events.
     expect(refusal("shorten", "click-events")).toBe(undefined);
-    // A tile has one entry: a drag from a lane's action onto the other lane's entry is refused.
-    expect(refusal(laneActionNode("download"), "shorten")).toBe(
-      "Shorten service already starts the upload lane; a tile has one entry.",
-    );
-    expect(refusal(laneActionNode("upload"), "redirect")).toBe(
-      "Redirect service already starts the download lane; a tile has one entry.",
+    // A tile has one entry in each lane: a drag from a lane's action onto the other lane's entry
+    // gives that tile a second entry; onto its own lane's entry it is refused.
+    expect(refusal(laneActionNode("download"), "shorten")).toBe(undefined);
+    expect(refusal(laneActionNode("upload"), "redirect")).toBe(undefined);
+    expect(refusal(laneActionNode("upload"), "shorten")).toBe(
+      "Shorten service already starts the upload lane.",
     );
     expect(refusal("analytics", "redirect")).toMatch(/loop/);
     // The user links only to its actions, and nothing links back to it or into an action.

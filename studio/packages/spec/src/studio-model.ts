@@ -912,9 +912,10 @@ export const studioLaneSchema = z.enum(studioLanes);
 export type StudioLane = z.infer<typeof studioLaneSchema>;
 /**
  * A link from the actor (the user, always present and never stored) to a tile, carrying one lane.
- * A tile has at most one entry. Which kinds may be entries and how many each lane holds are lane
- * rules (`studio-lanes.ts`). Designs stored while an entry could start both lanes read that entry
- * as `download`.
+ * A tile has at most one entry in each lane: a tile both actions reach directly has two, one from
+ * each. Which kinds may be entries and how many each lane holds are lane rules
+ * (`studio-lanes.ts`). Designs stored while an entry could start both lanes (`lane: "both"`) read
+ * that entry as `download`, as they always have.
  */
 export const studioEntrySchema = z.strictObject({
   id: idSchema,

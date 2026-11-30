@@ -187,7 +187,7 @@ export function laneActionName(design: DesignDocument, lane: StudioLane): string
 /**
  * `LANE_INVALID` findings: a tile the actor cannot reach, a cycle, a link or entry the link table
  * refuses (an entry stored before actions into storage or an external API reads this way), a pair
- * linked twice, a tile with two entries, or a broken cap (`laneLimits`). Missing references,
+ * linked twice, a tile with two entries in one lane, or a broken cap (`laneLimits`). Missing references,
  * duplicate IDs, self-links and elements without studio settings are reported by the existing
  * validation. A design without a studio model has no lanes and no findings. `validateStudio`
  * includes these, so a batch that breaks a lane rule is rejected.
@@ -230,16 +230,16 @@ export function laneFindings(design: DesignDocument): Finding[] {
   const report = (message: string, target: Finding["target"]) =>
     out.push(finding("LANE_INVALID", message, target));
 
-  // A tile has one entry, in one lane.
-  const entered = new Map<string, StudioLane>();
+  // A tile has at most one entry in each lane (both actions may reach it directly).
+  const entered = new Set<string>();
   for (const entry of studio.entries ?? []) {
-    const lane = entered.get(entry.element);
-    if (lane)
+    const key = `${entry.lane} ${entry.element}`;
+    if (entered.has(key))
       report(
-        `${name(entry.element)} already starts the ${lane} lane; a tile has one entry.`,
+        `${name(entry.element)} already starts the ${entry.lane} lane; a tile has one entry in each lane.`,
         about(entry.id),
       );
-    else entered.set(entry.element, entry.lane);
+    else entered.add(key);
   }
 
   const violations = checkGraph(graph, rules);

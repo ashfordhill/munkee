@@ -687,12 +687,20 @@ describe("laneFindings", () => {
       { connection: "store-shorten" },
     ]);
 
-    // A tile has one entry, in one lane.
-    const twice = edit(design, (draft) => {
+    // A tile has at most one entry in each lane: an entry from the other action is allowed.
+    const both = edit(design, (draft) => {
       studioOf(draft).entries?.push({ id: "upload-redirect", lane: "upload", element: "redirect" });
     });
+    expect(messages(both)).toEqual([]);
+    const twice = edit(design, (draft) => {
+      studioOf(draft).entries?.push({
+        id: "download-redirect-2",
+        lane: "download",
+        element: "redirect",
+      });
+    });
     expect(messages(twice)).toEqual([
-      "Redirect service already starts the download lane; a tile has one entry.",
+      "Redirect service already starts the download lane; a tile has one entry in each lane.",
     ]);
 
     // Two more services, after the Shorten service, give the download lane a fifth entry.

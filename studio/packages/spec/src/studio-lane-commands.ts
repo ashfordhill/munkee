@@ -264,7 +264,8 @@ const refusalOf = <T>(view: Lanes, result: Result<T>) =>
 
 /**
  * Why a new `source → target` link is refused, or `undefined`. From a lane's action the link is
- * an entry: a tile has one, and an action holds at most `entriesPerLane`.
+ * an entry: a tile has at most one in each lane (one from each action), and an action holds at
+ * most `entriesPerLane`.
  */
 function linkRefusal(
   view: Lanes,
@@ -276,10 +277,9 @@ function linkRefusal(
   if (source === target) return `${sentence(name(source))} can't link to itself.`;
   const lane = laneActionOf(source);
   if (lane) {
-    // A tile has one entry, so an entry in the other lane counts as a duplicate too.
-    const entry = view.entries.find((item) => item.element === target);
-    if (entry)
-      return `${sentence(name(target))} already starts the ${entry.lane} lane; a tile has one entry.`;
+    // A tile has at most one entry in each lane: both actions may reach it directly.
+    if (view.entries.some((item) => item.element === target && item.lane === lane))
+      return `${sentence(name(target))} already starts the ${lane} lane.`;
   } else if (view.graph.edges.some((edge) => edge.source === source && edge.target === target))
     return `${sentence(name(source))} already links to ${name(target)}.`;
   // The link table first: its reason holds whatever else is on the board.
@@ -334,7 +334,11 @@ function linkTilesRefusal(
 function entryLaneRefusal(view: Lanes, id: string, lane: StudioLane): string | undefined {
   const entry = view.entries.find((item) => item.id === id);
   if (!entry) return `There is no lane entry "${id}".`;
-  if (entry.lane === lane)
+  // The tile may already have an entry of its own in that lane.
+  if (
+    entry.lane === lane ||
+    view.entries.some((item) => item.element === entry.element && item.lane === lane)
+  )
     return `${sentence(view.name(entry.element))} already starts the ${lane} lane.`;
   return noAction(view, lane) ?? actionFull(view, lane, entry.id);
 }
