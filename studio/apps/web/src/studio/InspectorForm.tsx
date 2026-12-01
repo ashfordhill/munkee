@@ -620,12 +620,18 @@ function TargetForm({
         label: `${design.elements.find((element) => element.id === item.to.element)?.name} · ${item.planned.label} (${item.planned.protocol})`,
       }));
   };
-  // A tile setting only its process consumes shows, while unsaved, what the process runs.
+  // A tile setting only its process consumes shows, while unsaved, what the process runs; a
+  // setting its template reads with a default (an Identity's provider: Keycloak) shows that
+  // default, not whichever choice the list puts first.
   const runs = (field: InspectorField) => {
     const control = controls.find(
-      (item) => item.process && `settings.${item.sourcePaths[0]?.at(-1)}` === field.path,
+      (item) =>
+        (item.process || (field.control === "select" && item.origin === "descriptor-default")) &&
+        `settings.${item.sourcePaths[0]?.at(-1)}` === field.path,
     );
-    return control && control.origin !== "source" ? String(control.value) : undefined;
+    return control && control.origin !== "source" && control.value !== undefined
+      ? String(control.value)
+      : undefined;
   };
   const draftField = (field: InspectorField, className?: string) => (
     <DraftField

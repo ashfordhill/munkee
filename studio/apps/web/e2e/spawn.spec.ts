@@ -75,14 +75,20 @@ test("greys the kinds the rules refuse there, with the reason", async ({ page, t
   await tile(page, "URL database").click();
   await expect(tile(page, "URL database").locator(".board-tab")).toHaveCount(0);
 
-  // After a queue only applications fit: a Service and a Worker both consume. A Gateway is an
-  // application in the link table, so it is the one kind of the edge row that fits.
+  // After a queue applications fit: a Service and a Worker both consume. A Gateway is an
+  // application in the link table, so it is the one kind of the edge row that fits. A Database is
+  // the one store that fits: the database the queue is kept in.
   await tile(page, "Click events").click();
   await openFan(page, "Click events", LINK_TAB);
   await expect(fan(page)).toHaveCount(12);
-  for (const name of [...(FAN[0] ?? []), "Gateway"])
+  for (const name of [...(FAN[0] ?? []), "Database", "Gateway"])
     await expect(fanItem(page, name)).not.toHaveAttribute("aria-disabled");
-  for (const name of [...(FAN[1] ?? []), ...(FAN[2] ?? []), "CDN", "External API"])
+  for (const name of [
+    ...(FAN[1] ?? []).filter((name) => name !== "Database"),
+    ...(FAN[2] ?? []),
+    "CDN",
+    "External API",
+  ])
     await expect(fanItem(page, name)).toHaveAttribute("aria-disabled", "true");
   await moveOnto(page, fanItem(page, "Search index"));
   // Its tip gives the name and the reason; a click there changes nothing, and the fan stays open
@@ -90,7 +96,7 @@ test("greys the kinds the rules refuse there, with the reason", async ({ page, t
   const tip = page.locator(".board-fan-tip");
   await expect(tip).toContainText("Search index");
   await expect(tip.locator(".board-fan-reason")).toHaveText(
-    "Click events can't link to a search index. A queue feeds only an application, not a search index.",
+    "Click events can't link to a search index. A queue feeds only an application, or is kept in a database; not a search index.",
   );
   await page.mouse.down();
   await page.mouse.up();
@@ -188,13 +194,15 @@ test("an action's link tab adds an entry; a drag in Connect mode adds one too", 
   await tile(page, "Shorten").click();
   await expect(tabs("Shorten")).toHaveCount(1);
   await page.getByRole("button", { name: "Connect", exact: true }).click();
-  await dragOnto(page, tile(page, "Shorten"), tile(page, "Redirect service"));
-  // A tile has one entry: Redirect service starts the download lane, so it stays dimmed.
+  await dragOnto(page, tile(page, "Shorten"), tile(page, "Shorten service"));
+  // A tile has one entry in each lane: Shorten service already starts the upload lane, so it
+  // stays dimmed; Redirect service, which starts the download lane, may take one from Shorten.
   await expect(tile(page, "Microservice")).toHaveClass(/is-drop-target/);
-  await expect(tile(page, "Redirect service")).not.toHaveClass(/is-drop-target/);
+  await expect(tile(page, "Redirect service")).toHaveClass(/is-drop-target/);
+  await expect(tile(page, "Shorten service")).not.toHaveClass(/is-drop-target/);
   await page.mouse.up();
   await expect(page.locator(".studio-notice")).toHaveText(
-    "Redirect service already starts the download lane; a tile has one entry.",
+    "Shorten service already starts the upload lane.",
   );
   await expect(lines(page)).toHaveCount(13);
   await page.getByRole("button", { name: "Dismiss notice" }).click();
