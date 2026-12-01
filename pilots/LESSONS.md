@@ -1,0 +1,100 @@
+# Lessons, by class
+
+Every lesson from a pilot or a review is filed under a class of failure. The point is the tally
+at the end: if new lessons keep landing in classes that already exist, Munkee's questions are
+converging on a finite set. If each pilot needs a new class, we are playing whack-a-mole.
+
+This page lives under `pilots/` on purpose: architects' copies of Munkee have no `pilots/`, so
+no architect can read results from it.
+
+## The classes
+
+| # | Class | The question behind it |
+| --- | --- | --- |
+| 1 | Growth | What stops this carrying more: which part has a fixed count or a fixed cost that all the work passes through? |
+| 2 | Losing a part | When any one part stops, what stops with it, what keeps going, and what takes over? |
+| 3 | Overload | When more arrives than fits, what is refused, where, and can one kind of work or one group starve the rest? |
+| 4 | Time | What waits on what, for how long, by whose clock, and does a limit match how slow the other side can be? |
+| 5 | Once only | What happens when a thing is sent, done or recorded twice, or in another order? |
+| 6 | Change | What is fixed for ever by today's choice: data layout, history, shape of tables, versions running together? |
+| 7 | Seeing and steering | What can a person running it see, and what can they do about one stuck thing? |
+| 8? | Who may do what | Who is calling, and what may they touch? (A candidate: raised only by the review, never measured.) |
+
+## The lessons
+
+Cause: **shape** (how the design is arranged), **tool** (a product, library or API), **builder**
+(code the design left open), **suite** (what a test can or cannot show). Fit: how well the class
+holds the lesson; "awkward" marks a lesson that may point to a missing class.
+
+### Ride dispatch (measured, 2026-11-29)
+
+| Lesson | Class | Fit | Cause | In Munkee now |
+| --- | --- | --- | --- | --- |
+| The front door's product set the ceiling: Envoy ran out near 3,750 requests a second on half a core, HAProxy carried 8,000 | 1 Growth | clean | tool | long product lists; growth-ceiling mark on a fixed-count gateway; `ready-made-part` |
+| One database was the limit in both builds; more copies made both worse | 1 Growth | clean | shape | `write-growth`; growth-ceiling mark |
+| About 40 statements a ride sent one at a time, against 8 calls, used most of the database | 1 Growth | awkward (cost of one request) | builder | `round-trips` |
+| A cap for each kind of traffic at the door kept one kind's burst from the other | 3 Overload | clean | shape | `way-in-limits` |
+| Refusing in the services, not at the door, let every excess request cross the door | 3 Overload | clean | shape (a guardrail) | `way-in-limits` |
+| One busy zone took every place for outgoing work, so other zones waited | 3 Overload | clean | builder | `task-run` |
+| How soon the door stops sending to a dead copy | 2 Losing a part | clean | tool setting | `dead-copy` |
+| A second copy of a store: losing one changed nothing | 2 Losing a part | clean | shape | single-holder mark; `primary-stops` |
+| Waking a worker on commit against polling every 200 ms | 4 Time | clean | shape | `own-logic-waits` |
+| A 500 ms pause before trying again, against 100 ms | 4 Time | clean | builder | `outside-call` |
+
+### Card payments, Munkee against Mermaid (measured, 2026-11-30)
+
+| Lesson | Class | Fit | Cause | In Munkee now |
+| --- | --- | --- | --- | --- |
+| Every write through one primary: 400 to 800 a second, and no gain from copies | 1 Growth | clean | shape | `write-growth`; growth-ceiling mark; Split setting |
+| Cards split across three stores held the top step and grew with copies | 1 Growth | clean | shape | Split setting |
+| One primary stopped: every write stops, a read copy keeps reads going | 2 Losing a part | clean | shape | `primary-stops`; single-holder mark |
+| One of three stores stopped: a third of writes stop, and every read that needs all three | 2 Losing a part | clean | shape | `data-split` |
+| Neither design fails over | 2 Losing a part | clean | shape | `primary-stops`; When-the-primary-stops setting |
+| Owed work written with the change and sent by a worker: a slow bank never slowed a decision | 4 Time | clean | shape (both designs) | `publish-when-queue-away`; a queue kept in a database |
+| A copy killed between the bank's answer and recording it: sent again after its claim ran out, paid once, shown 15 s late | 5 Once only | clean | shape | `outside-repeat` |
+
+### Card payments, Version Z (measured, provisional: run 1 of 3)
+
+| Lesson | Class | Fit | Cause | In Munkee now |
+| --- | --- | --- | --- | --- |
+| The same one-store shape held twice as much on Redis scripts as on PostgreSQL functions | 1 Growth | clean | tool | `write-growth` ("one primary is enough" asks for the sum); product lists |
+| Giving up on the bank after 3 s when the bank takes 3 s: totals 33 s behind | 4 Time | clean | shape (the planner's number) | `outside-call` |
+| The one store stopped: no decisions | 2 Losing a part | clean | shape | `primary-stops` |
+
+### The Stripe-like review of the Mermaid design (reviewed, not measured, 2026-11-30)
+
+Its 43 questions ([STRIPE-REVIEW.md](card-payments/STRIPE-REVIEW.md), Part 3) by class:
+
+| Class | Questions | Fit |
+| --- | --- | --- |
+| 1 Growth | A8, B1, B4, C3, E2, F1, F4 | clean |
+| 2 Losing a part | B2, E1, E5, F5, G1, G2, G3 | clean |
+| 3 Overload | D3, E4 | clean |
+| 4 Time | A3, A4, A12, C4, D2 | A3 awkward (clocks, not waits) |
+| 5 Once only | A6, C1, C2, D1, D5 | D1 awkward (order) |
+| 6 Change | A1, A2, A5, A7, A9, A10, A11, B3, F2, F3 | A10, A11 awkward (what a stored value means) |
+| 7 Seeing and steering | C5, D4, H1, H2, H3 | clean |
+| 8? Who may do what | E3, H4 | new |
+
+## The tally
+
+| Source | Lessons | In classes already seen | New classes |
+| --- | --- | --- | --- |
+| Ride dispatch (the first, so every class is new) | 10 | – | 4: Growth, Losing a part, Overload, Time |
+| Card payments, Munkee against Mermaid | 7 | 6 | 1: Once only |
+| Card payments, Version Z (provisional) | 3 | 3 | 0 |
+| Stripe-like review (not measured) | 43 | 26 | 2, and 1 candidate: Change, Seeing and steering, Who may do what |
+
+Measured lessons have needed five classes, and the last pilot's lessons added one. The review
+added two that no measurement has touched yet, because no test so far changes a running system
+or asks a person to operate it.
+
+## How to add to this page
+
+- File each new lesson under the class that holds it, with its cause and what Munkee now does
+  about it. If none holds it, add a class and count it in the tally.
+- A lesson whose fit is awkward is worth a second look after the next pilot: three awkward
+  lessons of one kind are a class.
+- A class with lessons but nothing in the last column is a gap in Munkee.
+- Classes 6, 7 and 8 have never been measured. A pilot that deploys a new version while running,
+  or asks an agent to find and release one stuck item, would test them.
