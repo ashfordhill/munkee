@@ -88,7 +88,7 @@ describe("buildStudioCommand", () => {
     expect(
       studio(edited.design).connections.find((b) => b.connection === "shorten-stats-api")?.settings,
     ).toEqual({ timeoutMs: 500 });
-    // The same settings on a SQL link are refused.
+    // A query to a database waits as a call does: a SQL link takes them too (Munkee 2.0).
     expect(
       applyOperations(
         tinyurl(),
@@ -96,6 +96,23 @@ describe("buildStudioCommand", () => {
           type: "editConnection",
           connection: "redirect-db",
           settings: { timeoutMs: 500 },
+        }).ops,
+      ).ok,
+    ).toBe(true);
+    // A publish link sends and moves on: refused there.
+    const publish = tinyurl().connections.find(
+      (item) => item.planned.interaction === "Asynchronous",
+    );
+    expect(
+      applyOperations(
+        tinyurl(),
+        buildStudioCommand(tinyurl(), {
+          type: "editConnection",
+          connection: publish?.id ?? "",
+          settings: {
+            ...studio(tinyurl()).connections.find((b) => b.connection === publish?.id)?.settings,
+            timeoutMs: 500,
+          },
         }).ops,
       ).ok,
     ).toBe(false);

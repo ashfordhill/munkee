@@ -1119,6 +1119,74 @@ describe("studio chat tools", () => {
     });
   });
 
+  it("sets a link's time limits with setSetting, as rows of getDesign.editableSettings", () => {
+    const workspace = new Workspace({ ...emptyDesign(), revision: 2 });
+    expect(
+      run(workspace, "applyStudioCommands", {
+        commands: [
+          {
+            type: "addTile",
+            from: { lane: "upload" },
+            tile: { id: "front-door", name: "Front door", kind: "gateway" },
+            system: { name: "Shop" },
+          },
+          {
+            type: "addTile",
+            from: { tile: "front-door" },
+            tile: { id: "orders", name: "Orders", kind: "service" },
+            linkId: "front-door-orders",
+          },
+          {
+            type: "addTile",
+            from: { tile: "orders" },
+            tile: { id: "payments", name: "Payments", kind: "external-api" },
+            linkId: "orders-payments",
+          },
+          { type: "setSetting", link: "orders-payments", setting: "timeoutMs", value: 2000 },
+          { type: "setSetting", link: "orders-payments", setting: "retries", value: "2" },
+          { type: "setSetting", link: "orders-payments", setting: "retryDelayMs", value: 250 },
+          { type: "setSetting", link: "front-door-orders", setting: "retries", value: 0 },
+        ],
+      }),
+    ).toMatchObject({ ok: true });
+    const settings = (link: string) =>
+      workspace.working.architecture?.studio?.connections.find((item) => item.connection === link)
+        ?.settings;
+    expect(settings("orders-payments")).toEqual({
+      timeoutMs: 2000,
+      retry: { mode: "fixed", attempts: 2, delayMs: 250 },
+    });
+    expect(settings("front-door-orders")).toEqual({ retry: { mode: "none" } });
+    const design = run(workspace, "getDesign");
+    expect(
+      design.editableSettings.filter((row: { link?: string }) => row.link === "orders-payments"),
+    ).toEqual([
+      expect.objectContaining({ setting: "timeoutMs", value: 2000, canClear: true }),
+      expect.objectContaining({ setting: "retries", value: 2 }),
+      expect.objectContaining({ setting: "retryDelayMs", value: 250 }),
+    ]);
+    expect(
+      design.tiles
+        .find((tile: { id: string }) => tile.id === "orders")
+        .links.find((link: { id: string }) => link.id === "orders-payments"),
+    ).toMatchObject({ timeLimits: { timeoutMs: 2000, retries: 2, retryDelayMs: 250 } });
+    // A gateway's wait is its Request timeout; clearing retries clears the wait between them.
+    expect(
+      run(workspace, "applyStudioCommands", {
+        commands: [
+          { type: "setSetting", link: "front-door-orders", setting: "timeoutMs", value: 3000 },
+        ],
+      }),
+    ).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("Front door's Request timeout; set it there"),
+    });
+    run(workspace, "applyStudioCommands", {
+      commands: [{ type: "setSetting", link: "orders-payments", setting: "retries", value: null }],
+    });
+    expect(settings("orders-payments")).toEqual({ timeoutMs: 2000 });
+  });
+
   it("lists the design's questions and answers them with answerQuestion", () => {
     const workspace = new Workspace({ ...emptyDesign(), revision: 2 });
     expect(

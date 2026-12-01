@@ -249,7 +249,7 @@ export function validateStudio(design: DesignDocument): Finding[] {
         if (settings?.[field] !== undefined)
           invalid(
             [...path, field],
-            "Timeout/retry are permitted only for HTTP/HTTPS/gRPC request/response relationships.",
+            "Timeout and retries go only on a request link (Request / response), not on messaging.",
           );
     }
   });

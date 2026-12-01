@@ -24,6 +24,13 @@ import {
   studioProviderChoices,
 } from "./studio-definitions.ts";
 import {
+  studioLinkSettingKeys,
+  studioLinkSettingValues,
+  studioLinkTimeLimitRefusal,
+  studioLinkTimeLimits,
+} from "./studio-link-settings.ts";
+import {
+  type StudioConnectionSettings,
   type StudioSettings,
   studioDefinitionStatus,
   studioExecutionSchema,
@@ -382,11 +389,15 @@ export function buildSupportedAuthoringCommand(
     throw new Error("Runnable processes aren't installed in this studio's generator.");
   if (
     command.type === "editConnection" &&
-    (command.settings || Object.keys(command.planned ?? {}).some((key) => key !== "label"))
+    Object.keys(command.planned ?? {}).some((key) => key !== "label")
   )
     throw new Error(
-      "Transport and connection policies have no normal editable consumer. Existing intent is preserved; custom transport requires a generation gap.",
+      "A link's protocol, interaction and security follow from its two ends; only its action label and its time limits are edited.",
     );
+  if (command.type === "editConnection" && command.settings) {
+    const refusal = linkSettingsRefusal(design, command.connection, command.settings);
+    if (refusal) throw new Error(refusal);
+  }
   if (command.type === "changeKind")
     throw new Error(
       "Kind replacement has no supported normal workflow; custom replacement requires a generation gap.",
@@ -521,6 +532,38 @@ export function buildSupportedAuthoringCommand(
       }
   }
   return checked(batch);
+}
+
+/**
+ * Why new settings for a link are refused, or undefined: only its time limits change
+ * (`studioLinkTimeLimits`), and only those the link takes. Its channel role follows from its ends.
+ */
+function linkSettingsRefusal(
+  design: DesignDocument,
+  connection: string,
+  settings: StudioConnectionSettings,
+): string | undefined {
+  const current = design.architecture?.studio?.connections.find(
+    (item) => item.connection === connection,
+  )?.settings;
+  if (canonicalJson(current?.channelUse) !== canonicalJson(settings.channelUse))
+    return "A link's publish or consume role follows from its two ends; it is not edited.";
+  // Compared as the fields read them: a retry stored as "unspecified" says nothing.
+  const before = studioLinkSettingValues(current);
+  const after = studioLinkSettingValues(settings);
+  const changed = studioLinkSettingKeys.filter((key) => before[key] !== after[key]);
+  if (!changed.length) return undefined;
+  const limits = studioLinkTimeLimits(design, connection);
+  if (!limits) return studioLinkTimeLimitRefusal(design, connection);
+  const offered = new Set(limits.fields.map((field) => field.key));
+  for (const key of changed)
+    if (!offered.has(key)) {
+      const said = limits.saidElsewhere?.key === key ? limits.saidElsewhere : undefined;
+      return said
+        ? `How long this link's caller waits is ${said.by}; set it there.`
+        : `This link has no ${key} setting.`;
+    }
+  return undefined;
 }
 
 /** Array positions can move during a repair. Compare the addressed source identity instead. */

@@ -73,6 +73,8 @@ import {
   studioLinkFanGroups,
   studioLinkFanKinds,
   studioLinkRules,
+  studioLinkSettingValues,
+  studioLinkTimeLimits,
   studioPatternCatalogVersion,
   studioPatternIdSchema,
   studioPatterns,
@@ -214,7 +216,7 @@ const descriptions: Record<ToolName, string> = {
   describeStudioPattern:
     "Read one reviewed guidance record: roles, required relationships, variants, invariant/failure checklist, sources, topology-only example and precise unsupported implementation obligations. Read its support limitations and obligations before proposing commands. Examples marked commands are topology-only starting points; examples marked obligation describe unsupported lifecycle contracts and must not become fake solution tiles. Never split an owner or invent a service to bypass a callback/cycle, ownership or lane restriction. No runtime template or verification is supplied.",
   getDesign:
-    "Read the design compactly, as the canvas draws it: baseRevision; the system; the actions (lane, name, entries and the tiles each lane reaches); every tile in lane order with its kind and label, settings, links (sync or async, whether a link into a store writes or reads, and keptIn on a queue's link into the database it is kept in) and modules (kind, slots' links, and status: template, stub, custom or refused, with why); whether Runnable processes is on; editableSettings, the only normal settings; and the design's findings and warnings, with readiness findings only counted (notSpecified). The system, an action, an entry, a tile, a link or a module with a note has it as note. A tile's marks are facts about the graph, never advice: a growth-ceiling (a part whose count cannot grow that requests pass through while parts on their paths run more copies) or a single-holder (a database with one copy of its data and nothing that takes over), each with what it says, the question whose answer may explain it, and that answer once written (explained). A mark goes only when the design changes (the store split, a copy that takes over, counts that can grow); say what it says when the person asks, and never claim to clear one. questions counts the design's questions by state; listQuestions lists them.",
+    "Read the design compactly, as the canvas draws it: baseRevision; the system; the actions (lane, name, entries and the tiles each lane reaches); every tile in lane order with its kind and label, settings, links (sync or async, whether a link into a store writes or reads, keptIn on a queue's link into the database it is kept in, and a link's timeLimits) and modules (kind, slots' links, and status: template, stub, custom or refused, with why); whether Runnable processes is on; editableSettings, the only normal settings; and the design's findings and warnings, with readiness findings only counted (notSpecified). The system, an action, an entry, a tile, a link or a module with a note has it as note. A tile's marks are facts about the graph, never advice: a growth-ceiling (a part whose count cannot grow that requests pass through while parts on their paths run more copies) or a single-holder (a database with one copy of its data and nothing that takes over), each with what it says, the question whose answer may explain it, and that answer once written (explained). A mark goes only when the design changes (the store split, a copy that takes over, counts that can grow); say what it says when the person asks, and never claim to clear one. questions counts the design's questions by state; listQuestions lists them.",
   listQuestions:
     "List the questions the design raises for its designer: what a builder would otherwise decide alone (a time limit, a choice between two ways, the name of a store), worked out from the tiles, modules and links drawn. Each has a key, where it is shown (on: design, tile:<id>, module:<id> or link:<id>), the pieces it is about, the question (ask), why it matters, what a complete answer says, any choices, what the settings already say (settingsSay), and its state: open, answered or does-not-apply, with the answer or the reason. An open question about something many designs lack (a store split across several) carries usualReasonItDoesNotApply: when the person confirms the design lacks it, mark it with that reason. Settings only the designer sets (a database's split, copies, primaryStops and backups, which Munkee never fills in) answer a question outright: it is answered, with settingsAnswer in words, and an answer written in words comes first. Other settings never answer a question by themselves: confirmSettings marks an open one whose settings already hold every value it asks for, which Munkee may have written itself; ask the person to confirm them, and answer with what they confirm. state and on filter the list. Open questions come first. Answer one with applyStudioCommands answerQuestion.",
   applyStudioCommands: `Apply commands with the canvas's own command builder and validation, or with preview: true see what they would leave without keeping them. The commands: ${chatCommandTypes.map((type) => chatCommandShapes[type]).join("; ")}. A new tile is one of listStudioDefinitions.tileKinds, linked after a tile or from a lane; IDs are assigned at creation and preserved on rename; leave id and linkId out unless you need a particular one. Without link, a new link takes its pair's default mode. A design with no system starts with addAction or addTile passing system {name}. owner is the legacy tile that writes a store. A Worker added from a lane includes a Scheduled task and needs no message channel; a Worker after a queue remains a message consumer. Webhook receiver runs in a Service with writable owned state and Runnable processes. It verifies the sender before mapping, accepts durably before 202 and processes through fenced durable work. signatureFormat is munkee (default) or stripe. bodyLimitBytes is 1024, 16384, 65536 or 262144 (string); replayWindowSeconds is 30..300. Custom verifiers, ACK/retry controls and public replay are unsupported. Event counter deliveryHorizonSeconds is 1..604800; receipt retention is seven days after database-time completion. Stable event identity is independent of aggregation dates. A standalone Event consumer may connect optional writable owned state and declare an API8 receiptConsumer with pure mapping and scoped product commands. On that standalone binding, replayDays is 1..31 and receiptDays is 1..35; receipts must cover replay. The broker and archive must cover replay too. Legacy void loops have unknown durable progress. Quarantine requeue is an explicit generated internal command, requires a verified receipt binding and refuses unknown effects; no public administration service. Scheduled task runs in Service or Worker with a writable state slot and intervalSeconds (1..604800); a declared product DELETE grant allows keepDailyTotalsMonths (1..120), supplying a UTC cutoff to registered application commands; downtime and slow work coalesce to one current database-time tick, with one outstanding durable tick across replicas. Its generated complete scaffold receives scoped commands, never timers or leases. Failed/unknown ticks stop new admission pending explicit migration. shareOwner explicitly assigns a worker to an API logical owner before sharing owned state; it never shares credentials or merges conflicting owners. setDatabaseAccess declares exact product table operations and named published views for a role; undeclared relations and template implementation tables receive no product grants. A module command derives every module's generation and the ownership it needs in the same step; a target {module} fills an in-process slot such as a Cache reader's loader, Favorites' items, or a Custom module's call to a complete Favorites module (typed add/remove/check/list; in-process only). setRunnableProcesses turns Runnable processes on for export, as Generate project's checkbox does (a design built from modules only). removeTile's alsoRemove names only tiles the person wants removed. setNote records what tiles and settings can't hold (exact numbers, mechanisms, "do it this way") as plain text on the design, a tile, a module, a link or an action; write one when the person says such a thing, never to get past a refusal. answerQuestion answers one of listQuestions by its key, or marks it as not applying with the reason: answer with what the person says, or with a choice when the person asks you to decide (then say what you chose); a complete answer says what the question's completeAnswer asks for. The batch is all or nothing: a refusal names each command to fix, what is wrong and the shape it takes, and nothing is kept. Accepted changes in a turn commit once, as one Undo step; the result lists renamed IDs and an automatic review of what is left.`,
@@ -268,6 +270,7 @@ const canvasNotes = [
   `An action is what the user does in a lane, a tile with one short word for a name (such as View or Send): at most one per lane, named ${actionWords} unless you name it (at most ${studioLimits.actionName} characters). The user links only to its actions, and each action's lane entries link it to the services that handle it.`,
   "A tile has at most one entry in each lane: a tile both actions reach directly (a front door for reading and writing alike) has one from each, the second added with linkTiles from the other lane. Every tile hangs off a lane: the design is one graph rooted at the user, with no islands and no cycles. Add a tile only after a tile or a lane, never on its own.",
   "Whatever follows an async link happens later, so slow side work forks off through a queue or topic. Resources (database, cache, object storage, search index) are end tiles: fork at the service instead.",
+  "A link's own time limits are settings on the link (editableSettings rows with link; setSetting {link, setting, value}): timeoutMs, how long the caller waits on it; retries, how many more times it tries a failed or timed-out request (0 for never); retryDelayMs, the wait between tries. A request link from a tile the design runs takes them; a Gateway's links take retries only (its Request timeout is how long it waits), and links from an External API, async links and a queue's Kept in link take none.",
   "A queue kept in a database (a table there that services write inside their own transactions and a worker drains: an outbox) is said by linking the queue to that database (linkTiles from the queue, or addTile of a Database after it); a queue is kept in one database. The link has no publish or consume role, and the questions of both then apply: the database counts the queue's publishers and consumers among its writers. Say it this way rather than in a provider's name or a note.",
   "A message channel is a Queue (each message to one consumer) or a Topic (a copy to every subscriber); templates derive the mode.",
 ];
@@ -385,6 +388,29 @@ function editableSetting(design: DesignDocument, control: NormalSettingControl) 
 }
 
 /**
+ * A link's time limits as chat edits them (`studioLinkTimeLimits`): one row per setting it takes,
+ * with what says the others (a Gateway's Request timeout).
+ */
+function linkSettingRows(design: DesignDocument) {
+  const bindings = new Map(
+    (design.architecture?.studio?.connections ?? []).map((item) => [item.connection, item]),
+  );
+  return design.connections.flatMap((link) => {
+    const limits = studioLinkTimeLimits(design, link.id);
+    if (!limits) return [];
+    const values = studioLinkSettingValues(bindings.get(link.id)?.settings);
+    return limits.fields.map((field) => ({
+      link: link.id,
+      setting: field.key,
+      value: values[field.key],
+      supported: { integer: { min: field.min, max: field.max } },
+      userNeed: `Optional: ${field.help} In ${field.unit}. Leave it unset when the design doesn't say.${field.withRetries ? " Goes with retries above 0." : ""}${limits.saidElsewhere ? ` Its timeout is ${limits.saidElsewhere.by}.` : ""}`,
+      canClear: true,
+    }));
+  });
+}
+
+/**
  * The design as chat sees it, compactly: the actions with their lanes, entries and tiles, then
  * every tile in lane order with its kind and label, settings, outgoing links (sync or async) and
  * modules with their statuses, then the design's findings and warnings, with readiness findings
@@ -415,6 +441,13 @@ function designSummary(
   const linkNote = (id: string) =>
     noteOf(studio?.connections.find((item) => item.connection === id));
   const entryNote = (id: string) => noteOf(studio?.entries?.find((item) => item.id === id));
+  /** A link's time limits, where it has any: timeoutMs, retries, retryDelayMs. */
+  const linkLimits = (id: string) => {
+    const values = studioLinkSettingValues(
+      studio?.connections.find((item) => item.connection === id)?.settings,
+    );
+    return Object.keys(values).length ? { timeLimits: values } : {};
+  };
   const statuses = new Map(moduleStatuses(design).map((item) => [item.module, item]));
   const growth = designGrowthMarks(design);
   const marksOf = (tile: string) => {
@@ -517,6 +550,7 @@ function designSummary(
                 keptIn: true,
               }),
               label: connections.get(edge.id)?.planned.label,
+              ...linkLimits(edge.id),
               ...linkNote(edge.id),
             })),
           ...(hosted.length && { modules: hosted }),
@@ -529,9 +563,12 @@ function designSummary(
     /** Runnable processes (`setRunnableProcesses`). */
     processes: !!generation?.processes,
     caps,
-    editableSettings: normalGenerationControls(design, installed).map((control) =>
-      editableSetting(design, control),
-    ),
+    editableSettings: [
+      ...normalGenerationControls(design, installed).map((control) =>
+        editableSetting(design, control),
+      ),
+      ...linkSettingRows(design),
+    ],
     ...designFindings(findings),
     ...(tileLevel && generation
       ? { declaredGeneration: generation, generationFindings: generationFindings(design) }

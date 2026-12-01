@@ -287,7 +287,7 @@ The design at revision 52 (blueprint version 3) leaves 48 questions open that a 
     - It can be asked. Then Service A asks for the outcome before it reports or repeats anything.
     - Both. Then Service A asks first, and repeats under the same identity only when nothing was done or no answer comes.
     - Neither. Then a call that changes something is never retried, and one whose outcome is unknown is handed to a person.
-  - The design already says: further attempts allowed from Service A to External A: 2.
+  - The design already says: further attempts allowed from Service A to External A: 2; Service A waits 200 ms between tries to External A.
   - Needed by: `outside-outcome-unknown`.
 - **`own-logic-waits`** Which steps of Service A wait, time out or act later, which records it writes change as time passes with nobody calling, and for each: how long, in which store is it kept, which part makes the change, and which part's clock decides that the time has come?
   - Why it matters: A wait that nobody listed ends up as a timer in one copy's memory, so the first restart shows it as work that never finishes or a deadline that never comes, and times taken from different clocks put a record on either side of a cut-off.

@@ -37,6 +37,7 @@ export * from "./studio-definitions.ts";
 export * from "./studio-design-review.ts";
 export * from "./studio-lane-commands.ts";
 export * from "./studio-lanes.ts";
+export * from "./studio-link-settings.ts";
 export * from "./studio-links.ts";
 export * from "./studio-model.ts";
 export * from "./studio-module-patterns.ts";

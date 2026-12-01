@@ -26,6 +26,7 @@ import {
   questionReasonTextSchema,
   type StudioCommand,
   type StudioComponent,
+  type StudioConnectionSettings,
   type StudioKind,
   studioActionSchema,
   studioCommandSchema,
@@ -37,6 +38,11 @@ import {
   studioLaneSchema,
   studioLimits,
   studioLinkFanKinds,
+  studioLinkSettingKeys,
+  studioLinkSettingsWith,
+  studioLinkSettingValues,
+  studioLinkTimeLimitRefusal,
+  studioLinkTimeLimits,
   studioModuleSlotIdSchema,
   studioOwnerSchema,
   studioProductNameSchema,
@@ -58,7 +64,7 @@ const settingValue = z.union([
   z.string().describe("A choice, such as optional"),
   z.number().describe("A number, such as 5000"),
   z.boolean().describe("On or off"),
-  z.null().describe("Clears a process setting"),
+  z.null().describe("Clears an optional setting"),
 ]);
 const [firstKind, ...otherKinds] = studioLinkFanKinds;
 const newTileKind = z.enum([firstKind as string, ...otherKinds] as [string, ...string[]]);
@@ -119,6 +125,7 @@ const advertised = {
     type: z.literal("setSetting"),
     tile: id.optional(),
     module: id.optional(),
+    link: id.optional().describe("A link's id, for its time limits"),
     setting: z.string().min(1).max(64),
     value: settingValue,
   }),
@@ -266,7 +273,7 @@ export const chatCommandShapes: Record<ChatCommandType, string> = {
   setEntryLane: "setEntryLane {entry, lane}",
   editTile: "editTile {tile, name?, description?, owner?: tile id that writes this store, or null}",
   setSetting:
-    "setSetting {tile or module, setting, value}: one row of getDesign.editableSettings; value null clears a process setting",
+    "setSetting {tile, module or link, setting, value}: one row of getDesign.editableSettings; value null clears an optional setting",
   editSystem: "editSystem {name?, description?}",
   editConnection: "editConnection {connection, label}",
   addModule: "addModule {host: tile id, kind: module kind, name?, description?, id?}",
@@ -567,6 +574,56 @@ function mergeSettings(
   return next;
 }
 
+/**
+ * A link's settings with one time limit changed (`studioLinkTimeLimits`): a whole number in its
+ * range, or null to clear it; clearing Tries again or setting it to 0 clears Wait between tries.
+ */
+function mergeLinkSetting(
+  design: DesignDocument,
+  link: string,
+  setting: string,
+  raw: string | number | boolean | null,
+): StudioConnectionSettings {
+  const binding = design.architecture?.studio?.connections.find((item) => item.connection === link);
+  if (!binding)
+    throw new Error(
+      design.architecture?.studio?.entries?.some((entry) => entry.id === link)
+        ? `"${link}" is a lane entry; entries have no settings.`
+        : `There is no link "${link}".`,
+    );
+  const limits = studioLinkTimeLimits(design, link);
+  if (!limits)
+    throw new Error(studioLinkTimeLimitRefusal(design, link) ?? "This link has no settings.");
+  const field = limits.fields.find((item) => item.key === setting);
+  const available = limits.fields
+    .map((item) => `${item.key} (an integer ${item.min}–${item.max} ${item.unit})`)
+    .join("; ");
+  if (!field)
+    throw new Error(
+      limits.saidElsewhere?.key === setting
+        ? `How long this link's caller waits is ${limits.saidElsewhere.by}; set it there.`
+        : `This link has no setting "${setting}". Its settings: ${available}.`,
+    );
+  const values = studioLinkSettingValues(binding.settings);
+  let value: string | number | boolean | null = raw;
+  if (typeof value === "string" && /^\d+$/.test(value.trim())) value = Number(value.trim());
+  if (value === null) delete values[field.key];
+  else if (
+    typeof value !== "number" ||
+    !Number.isInteger(value) ||
+    value < field.min ||
+    value > field.max
+  )
+    throw new Error(
+      `${field.key} on this link takes an integer ${field.min}–${field.max} (${field.unit}), or null to clear it; not ${JSON.stringify(raw)}.`,
+    );
+  else values[field.key] = value;
+  if (field.withRetries && value !== null && !values.retries)
+    throw new Error("retryDelayMs goes with retries above 0: set retries first.");
+  if (field.key === "retries" && !values.retries) delete values.retryDelayMs;
+  return studioLinkSettingsWith(binding.settings, values);
+}
+
 const ownerOf = (value: string | { kind: "element" | "package"; id: string } | null | undefined) =>
   value === undefined
     ? {}
@@ -625,8 +682,14 @@ export function compileChatCommand(
       };
     }
     case "setSetting": {
-      if (!command.tile === !command.module)
-        throw new Error("Name either the tile or the module whose setting this is.");
+      if ([command.tile, command.module, command.link].filter(Boolean).length !== 1)
+        throw new Error("Name one tile, module or link whose setting this is.");
+      if (command.link)
+        return {
+          type: "editConnection",
+          connection: command.link,
+          settings: mergeLinkSetting(design, command.link, command.setting, command.value),
+        };
       const target: { element: string } | { component: string } = command.tile
         ? { element: command.tile }
         : { component: command.module as string };
@@ -714,10 +777,28 @@ export function toChatCommands(design: DesignDocument, command: StudioCommand): 
         );
       return out;
     }
-    case "editConnection":
-      return command.planned?.label
+    case "editConnection": {
+      const out: ChatCommand[] = command.planned?.label
         ? [{ type: "editConnection", connection: command.connection, label: command.planned.label }]
         : [];
+      if (command.settings) {
+        const before = studioLinkSettingValues(
+          design.architecture?.studio?.connections.find(
+            (item) => item.connection === command.connection,
+          )?.settings,
+        );
+        const after = studioLinkSettingValues(command.settings);
+        for (const setting of studioLinkSettingKeys)
+          if (before[setting] !== after[setting])
+            out.push({
+              type: "setSetting",
+              link: command.connection,
+              setting,
+              value: after[setting] ?? null,
+            });
+      }
+      return out;
+    }
     case "changeKind":
     case "createComponent":
     case "connectComponent":

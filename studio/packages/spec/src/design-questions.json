@@ -505,6 +505,14 @@
         {
           "path": "gateway.settings.requestTimeoutMs",
           "says": "{gateway} waits {gateway.settings.requestTimeoutMs} ms"
+        },
+        {
+          "path": "link.retry.attempts",
+          "says": "{gateway} sends a failed request to {service} again up to {link.retry.attempts} more times"
+        },
+        {
+          "path": "link.retry.delayMs",
+          "says": "{gateway} waits {link.retry.delayMs} ms between tries"
         }
       ]
     },
@@ -569,6 +577,10 @@
         {
           "path": "link.retry.attempts",
           "says": "further attempts allowed from {service} to {external}: {link.retry.attempts}"
+        },
+        {
+          "path": "link.retry.delayMs",
+          "says": "{service} waits {link.retry.delayMs} ms between tries to {external}"
         }
       ]
     },

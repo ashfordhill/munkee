@@ -808,10 +808,15 @@ export const studioProtocolSchema = z.enum([
 ]);
 export const studioInteractionSchema = relationshipInteractionSchema;
 export const studioRequestResponseProtocols = ["HTTP", "HTTPS", "gRPC"] as const;
+/**
+ * Whether a link may carry a timeout and retries: it is a request (Request / response), over any
+ * protocol but messaging (a query to a database waits as a call does). Munkee generates nothing,
+ * so the HTTP, HTTPS and gRPC limit of the generator no longer applies. Which links offer them is
+ * `studioLinkTimeLimits`.
+ */
 export function studioAllowsRequestPolicies(protocol: string, interaction: string) {
   return (
-    interaction === studioInteractionSchema.enum["Request / response"] &&
-    studioRequestResponseProtocols.some((value) => value === protocol)
+    interaction === studioInteractionSchema.enum["Request / response"] && protocol !== "Messaging"
   );
 }
 export const studioAccessSchema = z.enum([
@@ -829,7 +834,8 @@ export const studioRetrySchema = z.discriminatedUnion("mode", [
   z.strictObject({
     mode: z.literal(studioRetryModeSchema.enum.fixed),
     attempts: boundedInteger(studioLimits.attempts),
-    delayMs: boundedInteger(studioLimits.delayMs),
+    /** Absent when the design gives the number of tries but not the wait between them. */
+    delayMs: boundedInteger(studioLimits.delayMs).optional(),
   }),
 ]);
 export const studioConnectionSettingsSchema = z.strictObject({

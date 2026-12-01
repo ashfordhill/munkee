@@ -113,6 +113,39 @@ answer written in words comes first, and the settings' answer is shown beside it
 canvas marks a database as a growth ceiling or a single holder (see the
 [studio guide](studio-guide.md)).
 
+## A link's time limits
+
+A link from a tile the design runs (an application or the CDN) that is a request (Request /
+response, a solid line) carries its own time limits: how long the caller waits on that link, and
+whether it tries again. They are in `studio/packages/spec/src/studio-link-settings.ts` and stored
+on the link's studio binding (`timeoutMs`, `retry`), so the blueprint serves them on the
+connection as before.
+
+| Setting (chat's key) | Values | Stored as |
+| --- | --- | --- |
+| Timeout (`timeoutMs`) | 1 to 300,000 ms | `timeoutMs` |
+| Tries again (`retries`) | 0 (never) to 10 more tries | `retry: {mode: "none"}`, or `{mode: "fixed", attempts}` |
+| Wait between tries (`retryDelayMs`) | 1 to 60,000 ms; goes with Tries again above 0 | `retry.delayMs` (optional now) |
+
+- **Where the caller's settings already say it.** A Gateway's Request timeout is how long it waits
+  for the parts behind it (its `gateway-wait-and-resend` question reads it so), so a Gateway's
+  links take Tries again and Wait between tries only, and the link's inspector says where its
+  wait is set. An External call module takes its timeout and retries from the link it calls
+  through, as it always has.
+- **Where a link takes none.** A link from an External API (the outside party's call: say its waits
+  in a note), an asynchronous link (it sends and moves on), a queue's Kept in link, and a lane
+  entry. The protocol no longer matters: a query to a database or a read from a cache waits as a
+  call does, so their links take them too (the HTTP, HTTPS and gRPC limit came from the generator).
+- **Where to set them.** The link's inspector (select its line): Time limits, each unset until
+  typed and cleared by emptying it; Tries again 0 or empty hides and clears Wait between tries.
+  Chat: `setSetting {link, setting, value}`, one row of `getDesign.editableSettings` each, `null`
+  to clear; `getDesign` gives a link's `timeLimits`. A link's protocol, interaction, security and
+  channel role are not edited. A template that consumes a link keeps its own decision.
+- **What reads them.** `outside-call` quotes the Timeout, `outside-repeat` and
+  `gateway-wait-and-resend` the tries and the wait, and two links in a row that both try again
+  raise `retry-layer`. The builders' page prints "Time limits: Timeout: 2000 ms. Tries again: up
+  to 2 more times, 200 ms apart." under the link.
+
 ## Every kind's settings
 
 `?` marks an optional setting, unset until chosen. Legacy kinds keep working on saved tiles but

@@ -2,8 +2,9 @@
  * The page builders read instead of the Studio: one Markdown page for a blueprint (version 2 or 3,
  * as `GET /projects/:id/blueprint` serves it). At the top, the growth marks (`growth-marks.ts`) and
  * the questions still open; then the design as a whole, each tile with its modules, and each link
- * or lane entry that has something to say: a database's settings, a tile's marks, its note
- * (`note.ts`) and its questions (`studio-questions.ts`) with their answers.
+ * or lane entry that has something to say: a database's settings, where a queue is kept, a link's
+ * time limits, a tile's marks, its note (`note.ts`) and its questions (`studio-questions.ts`) with
+ * their answers.
  *
  * It reads only what the blueprint serves and imports no code, so plain Node runs it:
  * `pnpm design-notes <blueprint.json>` (`design-notes-cli.ts`).
@@ -28,6 +29,8 @@ type Piece = {
   settingsWords?: string;
   /** Where a queue is kept, or the queues a database keeps, in words (`keptInWords`). */
   keptWords?: string;
+  /** A link's time limits in words (`linkTimeLimitWords`). */
+  limitWords?: string;
 };
 
 /** A growth mark's name (`growthMarkNames`, which this page can't import). */
@@ -158,6 +161,25 @@ export function keptInWords(
     [...kept].map(([database, names]) => [database, `Keeps the messages of ${list(names)}.`]),
   );
   return { queues, databases };
+}
+
+/**
+ * A link's time limits in words (`studio-link-settings.ts`), or nothing when it has none:
+ * "Timeout: 2000 ms. Tries again: up to 2 more times, 200 ms apart."
+ */
+export function linkTimeLimitWords(connection: {
+  timeoutMs?: number;
+  retry?: { mode: string; attempts?: number; delayMs?: number };
+}): string {
+  const parts: string[] = [];
+  if (connection.timeoutMs !== undefined) parts.push(`Timeout: ${connection.timeoutMs} ms.`);
+  const retry = connection.retry;
+  if (retry?.mode === "none") parts.push("Tries again: never.");
+  if (retry?.mode === "fixed" && retry.attempts !== undefined)
+    parts.push(
+      `Tries again: up to ${retry.attempts} more ${retry.attempts === 1 ? "time" : "times"}${retry.delayMs !== undefined ? `, ${retry.delayMs} ms apart` : ""}.`,
+    );
+  return parts.join(" ");
 }
 
 /** Why a file can't be read as a blueprint, in plain words, or undefined when it can. */
@@ -321,10 +343,18 @@ export function designNotesMarkdown(blueprint: DesignNotesBlueprint | DesignBlue
         if (id !== own) askedElsewhere.set(id, (askedElsewhere.get(id) ?? new Set()).add(where));
 
   const section = (heading: string, piece: Piece, always: boolean, level = "##", id?: string) => {
-    if (!always && !piece.note && !piece.questions?.length && !piece.marks?.length) return;
+    if (
+      !always &&
+      !piece.note &&
+      !piece.questions?.length &&
+      !piece.marks?.length &&
+      !piece.limitWords
+    )
+      return;
     out.push(`${level} ${heading}`, "");
     if (piece.settingsWords) out.push(`Settings: ${piece.settingsWords}`, "");
     if (piece.keptWords) out.push(piece.keptWords, "");
+    if (piece.limitWords) out.push(`Time limits: ${piece.limitWords}`, "");
     for (const mark of piece.marks ?? []) {
       out.push(`**${markWords[mark.mark]}.** ${mark.says}`, "");
       if (mark.explained)
@@ -391,9 +421,10 @@ export function designNotesMarkdown(blueprint: DesignNotesBlueprint | DesignBlue
   for (const connection of blueprint.connections) {
     // A queue's link into the database it is kept in is always listed.
     const keeps = kept.queues.has(connection.from.id) && kept.databases.has(connection.to.id);
+    const limitWords = linkTimeLimitWords(connection);
     section(
       `${linkName(connection)} (${keeps ? `${nameOf(connection.from.id)} is kept in ${nameOf(connection.to.id)}` : linkWords(connection)})`,
-      connection,
+      { ...connection, ...(limitWords && { limitWords }) },
       keeps,
     );
   }
