@@ -211,6 +211,35 @@ Decided without asking; the rules are in [studio-settings.md](studio-settings.md
 - **Entries from both lanes.** A tile has at most one entry in each lane. Entries stored as
   `both`, from before Munkee, still read as download, not as two entries.
 
+## Review of Munkee 2.0 (unit 4)
+
+Found by reviewing units 1 to 3 and drawing a video library by mouse; left for the owner.
+
+- **One tile writes a store.** Munkee's access model (from Jeeves) gives a store one writer, its
+  owner; every other tile drawn to it reads it. A design where two services and a worker all write
+  one database can name only one of them (Written by, since unit 4), so `write-growth`,
+  `record-history` and `own-logic-waits` are about that one, and a database whose reads go to a
+  read replica has a write ceiling that names only it. Several writers need a choice on each store
+  link (reads, writes, or both) in the design format, its schema, form, chat and blueprint; or
+  packages, which nothing draws. Until then, say the other writers in a note.
+- **A store link's label.** A link into a store is labelled "Reads & writes" when drawn, whether
+  its tile writes or only reads; the inspector's connection list and the builders' page add the
+  access ("reads from", "read access"). Labelling a reader's link "Reads" would need the label to
+  follow Written by.
+- **The count.** The review's design (a front door both lanes enter, two services, a database, a
+  cache, a queue kept in the database, a worker and an outside API: 8 tiles) raised 37 questions:
+  8 for the design, 4 on the front door, 7 on the database, 3 on the queue, 2 on the cache, 1 or 2
+  on each service and 10 on the links. About 7,000 words to read (about 190 a question) and some
+  80 minutes for a designer to answer them, settings and the Kept in line answering 6 at once.
+  Narrowed: `front-door-copies` no longer asks the load that `ready-made-part` and `way-in-limits`
+  ask. Not merged, because a merge stops serving answers stored under the merged id (the owner's
+  designs have them): `message-age` into `failing-message` (both about a message that should not
+  be acted on), `round-trips` into a database's `ready-made-part` (both about its load), and the
+  gateway's three questions that each touch its load.
+- **Identity still starts with Keycloak** (see unit 3 above): the one product list with a default.
+  The sign-in templates and the generation resolver read an unset provider as Keycloak, so
+  removing it touches them and the sign-in browser tests.
+
 ## Left as they were
 
 - **Test designs.** Tests bring their own designs: the old studies and the small field-project

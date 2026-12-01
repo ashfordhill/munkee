@@ -583,3 +583,75 @@ kept in a database), `5160174` (a link's time limits), `ee66793` (a fix the brow
   no longer reads them. For a queue kept in a database, no question asks how consumers claim rows
   beyond the queue's own consumer questions, and `row-growth` doesn't quote the queue's Retention.
   Chat was not tried in the browser (only a scripted model runs here); its tests cover it.
+
+## 2026-11-30: review of Munkee 2.0
+
+Munkee 2.0, unit 4 of 4: a review of units 1 to 3 against their briefs (`pilots/tools/munkee-2/`),
+by reading every commit and by drawing a system of my own by mouse. The design, "Review design 2"
+in the `munkee` database, is left there: a video library. Watch and Upload both enter Front door
+(HAProxy, a fixed 2 copies), which calls Catalog API (2 to 8 copies) and Upload API (2 to 4);
+Library DB (PostgreSQL, self-hosted, written by Upload API, split by `library_id` into 4 stores,
+asynchronous copies promoted by Patroni, a read replica, continuous backups, and a note on its
+other writer); Catalog cache (Valkey); Transcode jobs, a queue kept in Library DB, drained by the
+Transcoder worker, which calls Moderation API (typed: Sightengine) with its own time limits.
+
+- **Met.** Every numbered point and bullet of the three briefs has its place: the 46 source
+  questions merged into the catalogue, generic and with when each choice fits; the database
+  settings in the inspector, chat, the blueprint and the builders' page, unset until chosen and
+  clearable; the two marks worked out from the graph, on the canvas, in the inspector, the
+  blueprint and the builders' page, never dismissible; the product lists, alphabetical; Kept in,
+  link time limits and both lanes, each with schema, form, validation, blueprint, chat and page.
+  No question names a line of business or calls a choice right.
+- **Found and fixed.**
+  - *The marks claimed more than the graph.* A ceiling ended "More copies of Catalog API … add
+    nothing to them", a claim about capacity (and "them" was unclear), and both marks read unset
+    settings as facts without saying so. A ceiling now says "… so every read and write to it goes
+    to one copy, however many copies of Catalog API (2 to 8 copies) and Upload API (2 to 4 copies)
+    run.", and each database mark names the settings it rests on, set or not ("(Split and When
+    the primary stops not set)"). The builders' page's intro follows (`growth-marks.ts`,
+    `design-notes.ts`).
+  - *The writer of a store could not be chosen by mouse.* The tile whose fan added a database
+    became its only writer, settable only through chat's `editTile owner`. In my design that made
+    Catalog API (a reader) the writer: `write-growth`, `record-history` and `own-logic-waits` named
+    it and missed Upload API, and `read-promise` asked about Upload API's reads. The inspector's
+    Options now start with **Written by** (the applications drawn to the store, or Unspecified) on
+    a database, cache, search index or object storage in a design not built from modules, with
+    Undo (`InspectorForm.tsx`, `writerChoices`). One writer per store is still the model (left).
+  - *Questions, reworded with their ids kept.* `stop-time` said "a copy of a service" and
+    `round-trips` "one step of a request" while listing a worker ("each part listed"; "handling a
+    request or a message"); `front-door-copies` asked a gateway's load a third time after
+    `ready-made-part` and `way-in-limits` (now it points to the first); `shared-rules`' "a setting
+    for one caller" and `message-order`'s "several copies" said what they meant.
+  - *A favourite in a list, and in a placeholder.* A queue's Self-hosted read "Self-hosted
+    RabbitMQ", above every other broker and beside RabbitMQ's own entry; the typed-name box said
+    "such as HAProxy" for every kind. Now "Self-hosted" (no stored value changes) and "Type its
+    name"; `product-lists.test.ts` checks that no entry above the alphabetical ones names a product.
+  - *Products never reached builders.* The page quoted a product only inside some questions; a
+    typed provider (Sightengine) appeared nowhere. Each tile now has "Settings: Gateway product:
+    HAProxy." and the like, in the inspector's words (`productWords`).
+  - *A Kept in line read "Transcode jobs calls Library DB"* in a tile's connections; now "is kept
+    in".
+- **Left** (in `docs/follow-ups.md`): one writer per store; a store link labelled "Reads & writes"
+  when its tile only reads; no merges (each would hide answers stored under the merged id);
+  Identity's Keycloak default, the one list with a default.
+- **The design's questions.** 37: 8 for the design, 4 on Front door, 1 on Catalog API, 2 on Upload
+  API, 2 on the cache, 7 on Library DB, 3 on the queue, 10 on the links. 31 answered (24 by mouse,
+  most by a choice then details, 1 through chat, 6 by the settings or the Kept in line), 3 marked
+  as not applying (`units-and-facts` through chat, `message-age`, `outside-repeat`), 3 left open
+  (`watching`, `shared-rules`, `front-door-copies@gateway`, so the front door's ceiling stays
+  unexplained). About 7,000 words to read; I'd put a designer at about 80 minutes, two a question;
+  entering the answers by mouse took 30 s scripted.
+- **By mouse**, in the Studio on the `munkee` database through Playwright: the drawing (fans,
+  Connect mode, the second lane's entry), renames, copies, products picked from the lists and
+  Sightengine typed, the marks before and after Copies, a promoted copy and the split (Front door's
+  ceiling, Library DB's ceiling and single holder) with four Undos and Redos, Kept in, link time
+  limits, Written by with Undo, answers with Undo and Redo, the Detailed view. Chat through a
+  scripted model on the same server: `editTile owner`, `listQuestions`, `setSetting` on the
+  database and on a link, two `answerQuestion`. `pnpm design-notes` on the served blueprint, read
+  as a builder.
+- **Checked.** `pnpm check` (787 tests; `growth-marks`, `design-notes`, `questions`,
+  `product-lists`, `TileInspector`, `GrowthMark` and chat tests follow the new words; the frozen
+  `nc01-schema2.json` blueprint regenerated). `pnpm test:e2e`: one full run, 92 passed and
+  `inspector.spec.ts` failed on the new Written by in a cache's outline, which I added; a second
+  full run passed all 93. `pnpm --filter @munkee/web build` (the usual chunk size warning). `node pilots/guardrails/apply.mjs --check` and
+  `node pilots/guardrails/test/run.mjs` (17 checks; `sample/questions.md` regenerated).
