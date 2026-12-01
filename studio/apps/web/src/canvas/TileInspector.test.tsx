@@ -1,5 +1,11 @@
 // Connection sentences follow the actual direction of each action. Clicking a row opens its other endpoint.
-import { designBlueprint, laneGraph } from "@munkee/spec";
+import {
+  applyOperations,
+  buildSupportedAuthoringCommand,
+  designBlueprint,
+  installedSupport,
+  laneGraph,
+} from "@munkee/spec";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { studioArchitectureExample } from "../../../../packages/spec/src/fixtures/studies/index.ts";
@@ -75,6 +81,28 @@ describe("connectionUses", () => {
     });
     expect(connectionUses(shared).get("redirect-cache")).toBe("cache");
     expect(connectionUses(shared).get("redirect-db")).toBe("read");
+  });
+
+  it("says a queue's line into a database keeps the queue there, not a call", () => {
+    const batch = buildSupportedAuthoringCommand(
+      design,
+      { type: "linkTiles", from: { tile: "click-events" }, to: "analytics-store", linkId: "kept" },
+      installedSupport,
+    );
+    const result = applyOperations(design, batch.ops, { baseRevision: batch.baseRevision });
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    expect(connectionUses(result.design).get("kept")).toBe("kept-in");
+    const kept = laneGraph(result.design);
+    render(
+      <ConnectionList
+        design={result.design}
+        graph={kept}
+        id="click-events"
+        name={(id) => laneNodeName(result.design, kept, id)}
+        onJump={vi.fn()}
+      />,
+    );
+    expect(rows()).toContain("Click events is kept in Analytics store");
   });
 
   it("reads a schema-3 design's words too, which blueprint v2 refuses", () => {

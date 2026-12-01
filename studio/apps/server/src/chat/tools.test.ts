@@ -1389,7 +1389,7 @@ describe("studio chat tools", () => {
     expect(tile.marks).toEqual([
       {
         mark: "single-holder",
-        says: "Stock DB keeps one copy of its data and nothing takes over when it stops, so while it is stopped what it holds is unreachable to Orders, for Produce.",
+        says: "Stock DB keeps one copy of its data and nothing takes over when it stops (Copies and When the primary stops not set), so while it is stopped what it holds is unreachable to Orders, for Produce.",
         question: "primary-stops@stock-db",
       },
     ]);

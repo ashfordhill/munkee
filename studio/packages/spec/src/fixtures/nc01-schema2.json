@@ -639,7 +639,7 @@
           "key": "stop-time",
           "question": "stop-time",
           "about": [],
-          "ask": "How long may a copy of a service take to finish what it has in hand after it is told to stop, and does it stop being sent new work before it stops?",
+          "ask": "How long may a copy of each part listed take to finish what it has in hand after it is told to stop, and does it stop being sent new work before it stops?",
           "why": "With no figure a stopping copy is cut off in the middle of its work or waited for without end, and while new work still reaches it every stop shows as refused requests.",
           "completeAnswer": "A time in seconds, the same for every part listed unless one is named with a time of its own, and one of the choices.",
           "choices": [
@@ -738,7 +738,7 @@
           "key": "shared-rules",
           "question": "shared-rules",
           "about": [],
-          "ask": "Which rules and settings must every copy of every part read alike (a lock key, how data is placed, a limit, a setting for one caller), where do they live, and how do they change while old and new builds run at once?",
+          "ask": "Which rules and settings must every copy of every part read alike (a lock key, how data is placed, a limit, a setting that differs from one caller to another), where do they live, and how do they change while old and new builds run at once?",
           "why": "A rule that two builds read differently lets their copies miss each other's locks or send a record to two places, and a setting kept in the build changes only with a release.",
           "completeAnswer": "Each such rule or setting, or 'none', with one of the choices.",
           "choices": [
@@ -1501,7 +1501,7 @@
             "key": "round-trips@analytics-store",
             "question": "round-trips",
             "about": ["analytics-store"],
-            "ask": "How many round trips to Analytics store may one step of a request take?",
+            "ask": "How many round trips to Analytics store may one step of handling a request or a message take?",
             "why": "A step sent one statement at a time costs several times the round trips of the same step sent as one call, and on a small allowance Analytics store then sets the limit of the whole system.",
             "completeAnswer": "A number, for each service listed if they differ; a step that needs more is drawn again or named as an exception.",
             "concerns": ["analytics", "stats-api"],
@@ -1598,7 +1598,7 @@
             "via": ["analytics", "stats-api"],
             "copies": ["analytics", "redirect", "stats-api"],
             "question": "write-growth@analytics-store",
-            "says": "Analytics store is one store with a single primary, so every read and write to it goes to one copy. Reads and writes come from Analytics worker and Stats API, for Open link. More copies of Analytics worker (1 to 6 copies), Redirect service (3 to 30 copies) and Stats API (2 to 6 copies) add nothing to them."
+            "says": "Analytics store is one store with a single primary (Split and When the primary stops not set), so every read and write to it goes to one copy, however many copies of Analytics worker (1 to 6 copies), Redirect service (3 to 30 copies) and Stats API (2 to 6 copies) run. Reads and writes come from Analytics worker and Stats API, for Open link."
           },
           {
             "mark": "single-holder",
@@ -1606,7 +1606,7 @@
             "requests": ["Open link"],
             "via": ["analytics", "stats-api"],
             "question": "primary-stops@analytics-store",
-            "says": "Analytics store keeps one copy of its data and nothing takes over when it stops, so while it is stopped what it holds is unreachable to Analytics worker and Stats API, for Open link."
+            "says": "Analytics store keeps one copy of its data and nothing takes over when it stops (Copies and When the primary stops not set), so while it is stopped what it holds is unreachable to Analytics worker and Stats API, for Open link."
           }
         ]
       },
@@ -1639,14 +1639,14 @@
             "ask": "Which product is Click events, what processor and memory allowance does it get, and what load must it carry on that allowance?",
             "why": "Products that do the same job can differ by a factor of two in processor time for one request, so an unmeasured choice can halve what the whole system carries before Click events runs out.",
             "completeAnswer": "The product and its version, a processor and memory allowance, and the load at the busiest (requests, messages or connections a second).",
-            "known": ["the provider of Click events is set to Self-hosted RabbitMQ"],
+            "known": ["the provider of Click events is set to Self-hosted"],
             "state": "open"
           },
           {
             "key": "message-order@click-events",
             "question": "message-order",
             "about": ["click-events"],
-            "ask": "Must messages on Click events about the same thing be applied in the order they were sent, what is that thing, and how is the order kept when several copies take messages?",
+            "ask": "Must messages on Click events about the same thing be applied in the order they were sent, what is that thing, and how is the order kept when several consumers, or several copies of one, take messages?",
             "why": "If order matters and nothing carries it, a late message overwrites a newer one and the two ends disagree until the next change, and if it does not matter, versions and one-at-a-time handling are cost with no gain.",
             "completeAnswer": "One of the choices, and where order matters the field that names the thing and the field that orders its messages.",
             "choices": [
@@ -1872,7 +1872,7 @@
             "key": "round-trips@url-db",
             "question": "round-trips",
             "about": ["url-db"],
-            "ask": "How many round trips to URL database may one step of a request take?",
+            "ask": "How many round trips to URL database may one step of handling a request or a message take?",
             "why": "A step sent one statement at a time costs several times the round trips of the same step sent as one call, and on a small allowance URL database then sets the limit of the whole system.",
             "completeAnswer": "A number, for each service listed if they differ; a step that needs more is drawn again or named as an exception.",
             "concerns": ["redirect", "shorten"],
@@ -1970,7 +1970,7 @@
             "via": ["shorten"],
             "copies": ["shorten"],
             "question": "write-growth@url-db",
-            "says": "URL database is one store with a single primary, so every write to it goes to one copy. Writes come from Shorten service, for Shorten. More copies of Shorten service (2 to 6 copies) add nothing to them."
+            "says": "URL database is one store with a single primary (Split and When the primary stops not set), so every write to it goes to one copy, however many copies of Shorten service (2 to 6 copies) run. Writes come from Shorten service, for Shorten."
           }
         ]
       }
@@ -2389,7 +2389,7 @@
           "kind": "system",
           "id": "system"
         },
-        "ask": "How long may a copy of a service take to finish what it has in hand after it is told to stop, and does it stop being sent new work before it stops?"
+        "ask": "How long may a copy of each part listed take to finish what it has in hand after it is told to stop, and does it stop being sent new work before it stops?"
       },
       {
         "key": "dead-copy",
@@ -2421,7 +2421,7 @@
           "kind": "system",
           "id": "system"
         },
-        "ask": "Which rules and settings must every copy of every part read alike (a lock key, how data is placed, a limit, a setting for one caller), where do they live, and how do they change while old and new builds run at once?"
+        "ask": "Which rules and settings must every copy of every part read alike (a lock key, how data is placed, a limit, a setting that differs from one caller to another), where do they live, and how do they change while old and new builds run at once?"
       },
       {
         "key": "shape-changes",
@@ -2589,7 +2589,7 @@
           "kind": "resource",
           "id": "click-events"
         },
-        "ask": "Must messages on Click events about the same thing be applied in the order they were sent, what is that thing, and how is the order kept when several copies take messages?"
+        "ask": "Must messages on Click events about the same thing be applied in the order they were sent, what is that thing, and how is the order kept when several consumers, or several copies of one, take messages?"
       },
       {
         "key": "batch-hold@redirect-click-publisher",
@@ -2661,7 +2661,7 @@
           "kind": "resource",
           "id": "analytics-store"
         },
-        "ask": "How many round trips to Analytics store may one step of a request take?"
+        "ask": "How many round trips to Analytics store may one step of handling a request or a message take?"
       },
       {
         "key": "round-trips@url-db",
@@ -2669,7 +2669,7 @@
           "kind": "resource",
           "id": "url-db"
         },
-        "ask": "How many round trips to URL database may one step of a request take?"
+        "ask": "How many round trips to URL database may one step of handling a request or a message take?"
       },
       {
         "key": "record-history@analytics-store",

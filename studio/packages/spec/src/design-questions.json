@@ -26,7 +26,7 @@
       "id": "stop-time",
       "scope": "design",
       "about": [],
-      "ask": "How long may a copy of a service take to finish what it has in hand after it is told to stop, and does it stop being sent new work before it stops?",
+      "ask": "How long may a copy of each part listed take to finish what it has in hand after it is told to stop, and does it stop being sent new work before it stops?",
       "why": "With no figure a stopping copy is cut off in the middle of its work or waited for without end, and while new work still reaches it every stop shows as refused requests.",
       "answer": "A time in seconds, the same for every part listed unless one is named with a time of its own, and one of the choices.",
       "concerns": ["service"],
@@ -142,7 +142,7 @@
       "id": "shared-rules",
       "scope": "design",
       "about": [],
-      "ask": "Which rules and settings must every copy of every part read alike (a lock key, how data is placed, a limit, a setting for one caller), where do they live, and how do they change while old and new builds run at once?",
+      "ask": "Which rules and settings must every copy of every part read alike (a lock key, how data is placed, a limit, a setting that differs from one caller to another), where do they live, and how do they change while old and new builds run at once?",
       "why": "A rule that two builds read differently lets their copies miss each other's locks or send a record to two places, and a setting kept in the build changes only with a release.",
       "answer": "Each such rule or setting, or 'none', with one of the choices.",
       "choices": [
@@ -357,7 +357,7 @@
       "about": ["gateway"],
       "ask": "How many copies of {gateway} run, what happens to traffic while one restarts or stops, and does its capacity grow when copies behind it are added?",
       "why": "A single front door is a place where every request fails at once, and a door with a fixed ceiling makes further copies behind it add nothing.",
-      "answer": "One of the choices, the number of copies, what callers see while one restarts, and the most that {gateway} carries in all.",
+      "answer": "One of the choices, the number of copies, and what callers see while one restarts or stops. The load {gateway} must carry belongs to its question on its product and allowance.",
       "choices": [
         {
           "choice": "One copy with a fixed ceiling",
@@ -836,7 +836,7 @@
       "id": "message-order",
       "scope": "piece",
       "about": ["queue"],
-      "ask": "Must messages on {queue} about the same thing be applied in the order they were sent, what is that thing, and how is the order kept when several copies take messages?",
+      "ask": "Must messages on {queue} about the same thing be applied in the order they were sent, what is that thing, and how is the order kept when several consumers, or several copies of one, take messages?",
       "why": "If order matters and nothing carries it, a late message overwrites a newer one and the two ends disagree until the next change, and if it does not matter, versions and one-at-a-time handling are cost with no gain.",
       "answer": "One of the choices, and where order matters the field that names the thing and the field that orders its messages.",
       "choices": [
@@ -1215,7 +1215,7 @@
       "id": "round-trips",
       "scope": "piece",
       "about": ["database"],
-      "ask": "How many round trips to {database} may one step of a request take?",
+      "ask": "How many round trips to {database} may one step of handling a request or a message take?",
       "why": "A step sent one statement at a time costs several times the round trips of the same step sent as one call, and on a small allowance {database} then sets the limit of the whole system.",
       "answer": "A number, for each service listed if they differ; a step that needs more is drawn again or named as an exception.",
       "concerns": ["service"]

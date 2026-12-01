@@ -4,7 +4,7 @@ The design at revision 52 (blueprint version 3) leaves 48 questions open that a 
 
 ## The whole design
 
-- **`stop-time`** How long may a copy of a service take to finish what it has in hand after it is told to stop, and does it stop being sent new work before it stops?
+- **`stop-time`** How long may a copy of each part listed take to finish what it has in hand after it is told to stop, and does it stop being sent new work before it stops?
   - Why it matters: With no figure a stopping copy is cut off in the middle of its work or waited for without end, and while new work still reaches it every stop shows as refused requests.
   - A complete answer: A time in seconds, the same for every part listed unless one is named with a time of its own, and one of the choices.
   - Choices:
@@ -39,7 +39,7 @@ The design at revision 52 (blueprint version 3) leaves 48 questions open that a 
     - Measures from each part, a request identity set at the way in and logged by every part, and alerts on what the design promises. Fits when someone must hear of trouble before users do; cheap to graph and to follow by hand, but it needs a collector and thresholds that are tuned.
     - Tracing across parts, and an error budget for each promise. Fits when many parts serve one request and speed of change must be weighed against safety; timelines across parts, but it needs instrumentation, sampling and history.
     - Full logs of every request. Fits when every request must be found again later; complete, but costly at volume.
-- **`shared-rules`** Which rules and settings must every copy of every part read alike (a lock key, how data is placed, a limit, a setting for one caller), where do they live, and how do they change while old and new builds run at once?
+- **`shared-rules`** Which rules and settings must every copy of every part read alike (a lock key, how data is placed, a limit, a setting that differs from one caller to another), where do they live, and how do they change while old and new builds run at once?
   - Why it matters: A rule that two builds read differently lets their copies miss each other's locks or send a record to two places, and a setting kept in the build changes only with a release.
   - A complete answer: Each such rule or setting, or 'none', with one of the choices.
   - Choices:
@@ -161,7 +161,7 @@ The design at revision 52 (blueprint version 3) leaves 48 questions open that a 
     - Synchronous copies, one promoted when the one in charge stops. Fits when nothing acknowledged may be lost; every write waits for a copy, and with a single copy writes stop when it stops unless any one of several may confirm.
     - No single one in charge: several nodes agree on each write. Fits when writes must go on while most nodes are up; it costs latency on every write, a product to depend on and harder operations.
   - The design already says: Read replicas of Database A: 1.
-- **`round-trips`** How many round trips to Database A may one step of a request take?
+- **`round-trips`** How many round trips to Database A may one step of handling a request or a message take?
   - Why it matters: A step sent one statement at a time costs several times the round trips of the same step sent as one call, and on a small allowance Database A then sets the limit of the whole system.
   - A complete answer: A number, for each service listed if they differ; a step that needs more is drawn again or named as an exception.
   - Concerns: Service A and Service B.
@@ -220,7 +220,7 @@ The design at revision 52 (blueprint version 3) leaves 48 questions open that a 
     - Asynchronous copies, one promoted when the one in charge stops. Fits when writes must stay fast and losing the last few at a failover is acceptable; it needs something that promotes a copy and fences off the old one.
     - Synchronous copies, one promoted when the one in charge stops. Fits when nothing acknowledged may be lost; every write waits for a copy, and with a single copy writes stop when it stops unless any one of several may confirm.
     - No single one in charge: several nodes agree on each write. Fits when writes must go on while most nodes are up; it costs latency on every write, a product to depend on and harder operations.
-- **`round-trips`** How many round trips to Database B may one step of a request take?
+- **`round-trips`** How many round trips to Database B may one step of handling a request or a message take?
   - Why it matters: A step sent one statement at a time costs several times the round trips of the same step sent as one call, and on a small allowance Database B then sets the limit of the whole system.
   - A complete answer: A number, for each service listed if they differ; a step that needs more is drawn again or named as an exception.
   - Concerns: Service B and Worker A.
@@ -337,7 +337,7 @@ The design at revision 52 (blueprint version 3) leaves 48 questions open that a 
   - Why it matters: Products that do the same job can differ by a factor of two in processor time for one request, so an unmeasured choice can halve what the whole system carries before Queue A runs out.
   - A complete answer: The product and its version, a processor and memory allowance, and the load at the busiest (requests, messages or connections a second).
   - Needed by: `ready-made-part-carries-its-load`.
-- **`message-order`** Must messages on Queue A about the same thing be applied in the order they were sent, what is that thing, and how is the order kept when several copies take messages?
+- **`message-order`** Must messages on Queue A about the same thing be applied in the order they were sent, what is that thing, and how is the order kept when several consumers, or several copies of one, take messages?
   - Why it matters: If order matters and nothing carries it, a late message overwrites a newer one and the two ends disagree until the next change, and if it does not matter, versions and one-at-a-time handling are cost with no gain.
   - A complete answer: One of the choices, and where order matters the field that names the thing and the field that orders its messages.
   - Choices:

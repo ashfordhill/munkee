@@ -41,7 +41,8 @@ means. With it the questions of both apply to both:
 - the queue's own questions about its messages (order, pace, failing messages, age) stay as they
   were.
 
-The builders' page says it under the queue ("Kept in Ledger: its messages are rows there, which
+A tile's list of connections says "Transcode jobs is kept in Library DB". The builders' page says
+it under the queue ("Kept in Ledger: its messages are rows there, which
 Payments writes inside its own transactions and Settler drains."), under the database ("Keeps the
 messages of Settlements.") and as the line's own section.
 
@@ -54,13 +55,15 @@ notes. A mark says what the design does, never what it should do. It is plain in
 colour, and it has no button to dismiss it.
 
 **Growth ceiling.** A part whose number of copies cannot grow, which requests of some kind pass
-through, while parts on those requests' paths run more copies than it does. That work is capped by
-the part: more copies of the others add nothing to it. A part's count cannot grow when it is
+through, while parts on those requests' paths run more copies than it does. That work goes to the
+part's fixed count however many copies the others run. Whether the count carries the load is not
+the mark's to say: its question asks. A part's count cannot grow when it is
 
 - a database that is not split by a key (Split unset or One store) and has a single primary (When
   the primary stops is not "No single primary"). It caps writes; it caps reads too when it has no
   read replica. The parts it is compared with are the tiles that write to it (or read it, when
-  reads are capped) and everything in front of them.
+  reads are capped) and everything in front of them. Which tile writes a store is its Written by
+  ([studio-settings.md](studio-settings.md)).
 - a cache whose Topology is Standalone: one node.
 - any tile whose Maximum replicas is set and no more than its Minimum replicas (1 when unset): a
   gateway or other ready-made part with a fixed count, or anything pinned to one copy. The parts it
@@ -76,9 +79,14 @@ refused until it is back"). While it is stopped, what it holds is unreachable. A
 a key whose stores each have one copy is a single holder of each store's share.
 
 **The inspector** lists a tile's marks under its header, each in a sentence: what is capped or
-held, why (the setting or the count that fixes it), the kinds of request that pass through it (the
-lanes' actions, by name), the tiles that bring it the work, and the parts whose extra copies add
-nothing. The mark's tooltip on the canvas says the same.
+held, why (the settings or the count it rests on, set or not: "Split and When the primary stops not
+set"), the parts whose copies, however many, do not change it, the tiles that bring it the work
+and the kinds of request that pass through it (the lanes' actions, by name). For example: "Library
+DB is one store with a single primary (Split and When the primary stops not set), so every read and
+write to it goes to one copy, however many copies of Catalog API (2 to 8 copies) and Upload API (2
+to 4 copies) run. Reads and writes come from Catalog API and Upload API, for Watch and Upload." It
+says what the design does and nothing about what it should do. The mark's tooltip on the canvas
+says the same.
 
 **How a mark goes.** Only by changing the design: split the store by a key, give it a copy that
 takes over (Copies set, When the primary stops "A copy is promoted" by something named), let the

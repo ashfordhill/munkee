@@ -103,6 +103,17 @@ describe("product lists", () => {
       expectNeutralOrder(`${kind}.${key}`, choices);
   });
 
+  it("name no product in the entries above the alphabetical ones", () => {
+    // A Message channel's Self-hosted once read "Self-hosted RabbitMQ", one broker above the rest.
+    for (const { kind, key, choices } of productFields)
+      for (const choice of choices.filter((item) =>
+        ["unspecified", "self-hosted"].includes(item.value),
+      ))
+        expect(choice.label, `${kind}.${key}`).toBe(
+          choice.value === "self-hosted" ? "Self-hosted" : "Unspecified",
+        );
+  });
+
   it("hold many offerings, open source and hosted, and still every value listed before", () => {
     for (const { kind, key, choices } of productFields) {
       const values = choices.map((choice) => choice.value);

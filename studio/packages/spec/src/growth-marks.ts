@@ -3,9 +3,9 @@
  * from its blueprint alone, the same every time for the same design.
  *
  * - **Growth ceiling.** A part whose number of copies cannot grow, which the requests of some kind
- *   pass through, while parts on those requests' paths run more copies than it does: that work is
- *   capped by it, and more copies of the other parts add nothing to it. A part's count cannot grow
- *   when it is
+ *   pass through, while parts on those requests' paths run more copies than it does: that work goes
+ *   to its fixed count however many copies the other parts run. Whether that count carries the
+ *   load is not the mark's to say; its question asks. A part's count cannot grow when it is
  *   - a database that is not split by a key and has a single primary (its writes, and its reads
  *     too when it has no read replica, all go to one copy);
  *   - a cache whose Topology is Standalone (one node);
@@ -18,7 +18,8 @@
  * A queue kept in a database brings the database its work: the tiles that publish to it and
  * consume it count as the database's writers, in place of the queue.
  *
- * A mark says what the design does, never what it should do, and nobody dismisses one: it goes
+ * A mark says what the design does, never what it should do, and names the settings it rests on
+ * (set or not), so it reads as a fact about the design. Nobody dismisses one: it goes
  * when the design changes (the store is split, a copy takes over, the counts can grow). Each has a
  * question whose answer may say why it is acceptable (`write-growth`, `primary-stops`,
  * `front-door-copies`, `service-limits`, `ready-made-part`); when that question is answered in
@@ -95,6 +96,42 @@ function copiesOf(tile: GrowthTile): { most: number; words: string } | undefined
   return { most, words };
 }
 
+/** A database setting's name and its values in the inspector's words, for the marks' reasons. */
+const databaseWords: Readonly<Record<string, { name: string; values: Record<string, string> }>> = {
+  split: { name: "Split", values: { "one-store": "One store", "by-key": "Split by a key" } },
+  copies: {
+    name: "Copies",
+    values: { none: "None", asynchronous: "Asynchronous", synchronous: "Synchronous" },
+  },
+  primaryStops: {
+    name: "When the primary stops",
+    values: {
+      "writes-refused": "Writes refused until it is back",
+      "copy-promoted": "A copy is promoted",
+      "no-single-primary": "No single primary",
+    },
+  },
+};
+/**
+ * What the design says of these database settings, in the inspector's words: "Split: One store;
+ * When the primary stops not set", or "Split and When the primary stops not set". A mark says
+ * which settings it rests on, so that it reads as what the design says, never as a guess.
+ */
+function saidOrNot(settings: Settings, keys: readonly string[]) {
+  const said = keys.flatMap((key) => {
+    const value = settings[key];
+    const words = databaseWords[key];
+    return typeof value === "string" && words
+      ? [`${words.name}: ${words.values[value] ?? value}`]
+      : [];
+  });
+  const unset = keys.filter((key) => typeof settings[key] !== "string");
+  const notSet = unset.length
+    ? [`${list(unset.map((key) => databaseWords[key]?.name ?? key))} not set`]
+    : [];
+  return [...said, ...notSet].join("; ");
+}
+
 /** How many copies a part whose count cannot grow runs, and why it cannot, or undefined. */
 function fixedCount(tile: GrowthTile): { count: number; because: string } | undefined {
   const settings = settingsOf(tile);
@@ -102,7 +139,7 @@ function fixedCount(tile: GrowthTile): { count: number; because: string } | unde
     if (settings.split === "by-key" || settings.primaryStops === "no-single-primary") return;
     return {
       count: 1,
-      because: `${tile.name} is one store with a single primary`,
+      because: `${tile.name} is one store with a single primary (${saidOrNot(settings, ["split", "primaryStops"])})`,
     };
   }
   if (tile.kind === "cache")
@@ -272,6 +309,8 @@ export function growthMarksOfBlueprint(
     const from = viaPieces.length
       ? ` ${work === "requests" ? "Requests" : work === "writes" ? "Writes" : "Reads and writes"} come from ${list(viaPieces.map((piece) => piece.name))}, for ${list(requests)}.`
       : ` The requests of ${list(requests)} pass through it.`;
+    // What the graph says, and no more: whatever copies the parts around it run, this work goes
+    // to its fixed count. Whether that count carries the load is for its question to say.
     marks.push(
       finish(
         {
@@ -281,7 +320,7 @@ export function growthMarksOfBlueprint(
           requests,
           via: viaPieces,
           copies,
-          says: `${fixed.because}, so ${capped}.${from} More copies of ${list(copies.map((item) => `${item.name} (${item.count})`))} add nothing to them.`,
+          says: `${fixed.because}, so ${capped}, however many copies of ${list(copies.map((item) => `${item.name} (${item.count})`))} run.${from}`,
         },
         tile,
       ),
@@ -301,9 +340,12 @@ export function growthMarksOfBlueprint(
     const viaPieces = pieces(via);
     const stores = num(settings.splitStores);
     const split = settings.split === "by-key";
+    // The settings it rests on: Copies None, or Copies unset with no read replica; and When the
+    // primary stops, said or not.
+    const basis = saidOrNot(settings, ["copies", "primaryStops"]);
     const holds = split
-      ? `each of ${stores ? `the ${stores} stores` : "the stores"} of ${tile.name} keeps one copy of its share of the data and nothing takes over when one stops, so while one is stopped its share is unreachable`
-      : `${tile.name} keeps one copy of its data and nothing takes over when it stops, so while it is stopped what it holds is unreachable`;
+      ? `each of ${stores ? `the ${stores} stores` : "the stores"} of ${tile.name} keeps one copy of its share of the data and nothing takes over when one stops (${basis}), so while one is stopped its share is unreachable`
+      : `${tile.name} keeps one copy of its data and nothing takes over when it stops (${basis}), so while it is stopped what it holds is unreachable`;
     const to = viaPieces.length
       ? ` to ${list(viaPieces.map((piece) => piece.name))}${requests.length ? `, for ${list(requests)}` : ""}`
       : "";

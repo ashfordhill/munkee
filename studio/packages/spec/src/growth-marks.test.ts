@@ -90,7 +90,7 @@ describe("growth marks", () => {
           { id: "orders", name: "Orders", count: "2 to 6 copies" },
         ],
         question: "write-growth@orders-db",
-        says: "Orders DB is one store with a single primary, so every read and write to it goes to one copy. Reads and writes come from Catalog and Orders, for Look up and Pay. More copies of Catalog (3 copies) and Orders (2 to 6 copies) add nothing to them.",
+        says: "Orders DB is one store with a single primary (Split and When the primary stops not set), so every read and write to it goes to one copy, however many copies of Catalog (3 copies) and Orders (2 to 6 copies) run. Reads and writes come from Catalog and Orders, for Look up and Pay.",
       },
       {
         mark: "single-holder",
@@ -103,7 +103,7 @@ describe("growth marks", () => {
         ],
         copies: [],
         question: "primary-stops@orders-db",
-        says: "Orders DB keeps one copy of its data and nothing takes over when it stops, so while it is stopped what it holds is unreachable to Catalog and Orders, for Look up and Pay.",
+        says: "Orders DB keeps one copy of its data and nothing takes over when it stops (Copies and When the primary stops not set), so while it is stopped what it holds is unreachable to Catalog and Orders, for Look up and Pay.",
       },
     ]);
   });
@@ -142,7 +142,7 @@ describe("growth marks", () => {
         requests: ["Pay"],
         via: [{ id: "orders", name: "Orders" }],
         copies: [{ id: "orders", count: "2 to 6 copies" }],
-        says: "Orders DB is one store with a single primary, so every write to it goes to one copy. Writes come from Orders, for Pay. More copies of Orders (2 to 6 copies) add nothing to them.",
+        says: "Orders DB is one store with a single primary (Split and When the primary stops not set), so every write to it goes to one copy, however many copies of Orders (2 to 6 copies) run. Writes come from Orders, for Pay.",
       },
     ]);
   });
@@ -154,7 +154,7 @@ describe("growth marks", () => {
     expect(marks(design)).toMatchObject([
       {
         mark: "single-holder",
-        says: "Each of the 4 stores of Orders DB keeps one copy of its share of the data and nothing takes over when one stops, so while one is stopped its share is unreachable to Catalog and Orders, for Look up and Pay.",
+        says: "Each of the 4 stores of Orders DB keeps one copy of its share of the data and nothing takes over when one stops (Copies and When the primary stops not set), so while one is stopped its share is unreachable to Catalog and Orders, for Look up and Pay.",
       },
     ]);
     // A copy that nothing promotes still leaves writes waiting, but the data is not held alone.
@@ -225,7 +225,7 @@ describe("growth marks", () => {
         via: [],
         copies: [{ id: "orders", name: "Orders", count: "up to 6 copies" }],
         question: "front-door-copies@door",
-        says: "Front door runs a fixed 2 copies (Minimum and Maximum replicas 2), so every request it handles goes to those 2 copies. The requests of Pay pass through it. More copies of Orders (up to 6 copies) add nothing to them.",
+        says: "Front door runs a fixed 2 copies (Minimum and Maximum replicas 2), so every request it handles goes to those 2 copies, however many copies of Orders (up to 6 copies) run. The requests of Pay pass through it.",
       },
     ]);
     // A count that can grow is no ceiling.
@@ -248,7 +248,7 @@ describe("growth marks", () => {
         via: [{ id: "door" }],
         copies: [{ id: "door", count: "3 copies" }],
         question: "service-limits@orders",
-        says: "Orders is pinned to one copy (Maximum replicas 1), so every request it handles goes to that one copy. Requests come from Front door, for Produce. More copies of Front door (3 copies) add nothing to them.",
+        says: "Orders is pinned to one copy (Maximum replicas 1), so every request it handles goes to that one copy, however many copies of Front door (3 copies) run. Requests come from Front door, for Produce.",
       },
     ]);
     // A fixed count below the copies on its paths is a ceiling too.
@@ -265,7 +265,7 @@ describe("growth marks", () => {
           { id: "door", count: "3 to 6 copies" },
           { id: "orders", count: "2 to 4 copies" },
         ],
-        says: "Hot cache is a standalone cache (one node), so every request it handles goes to that one copy. Requests come from Orders, for Produce. More copies of Front door (3 to 6 copies) and Orders (2 to 4 copies) add nothing to them.",
+        says: "Hot cache is a standalone cache (one node), so every request it handles goes to that one copy, however many copies of Front door (3 to 6 copies) and Orders (2 to 4 copies) run. Requests come from Orders, for Produce.",
       },
     ]);
     expect(kinds(edit(design, "hot", { topology: "cluster" }))).toEqual([]);

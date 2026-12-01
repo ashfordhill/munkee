@@ -26,6 +26,7 @@ const marksOn = (page: Page, name: string) =>
 const served = async (page: Page, id: string) =>
   (await (await page.request.get(`/api/projects/${id}/blueprint?version=3`)).json()) as {
     resources: { id: string; marks?: { mark: string; says: string }[] }[];
+    connections: { from: { id: string }; to: { id: string }; access?: string }[];
     openQuestions: { key: string }[];
   };
 
@@ -79,7 +80,7 @@ test("marks a database the design can't grow or lose, and follows its settings b
     await expect.poll(() => marksOn(page, "Database")).toEqual(["growth-ceiling", "single-holder"]);
     await expect(tile(page, "Database").locator('[data-mark="growth-ceiling"]')).toHaveAttribute(
       "title",
-      /^Growth ceiling: Database is one store with a single primary, so every read and write to it goes to one copy\. .*Microservice \(up to 4 copies\) and Microservice 2 \(up to 4 copies\) add nothing to them\.$/,
+      /^Growth ceiling: Database is one store with a single primary \(Split and When the primary stops not set\), so every read and write to it goes to one copy, however many copies of Microservice \(up to 4 copies\) and Microservice 2 \(up to 4 copies\) run\. .* for Consume\.$/,
     );
 
     // The inspector says what each mark caps or holds, and why.
@@ -91,6 +92,26 @@ test("marks a database the design can't grow or lose, and follows its settings b
     ]);
     // A fact, not a dismissible warning: no button in the lines.
     await expect(lines.getByRole("button")).toHaveCount(0);
+
+    // Which tile writes it is chosen by mouse from the tiles drawn to it; Undo takes it back.
+    const writer = inspector.getByLabel("Written by", { exact: true });
+    await expect(writer.locator("option")).toHaveText([
+      "Unspecified",
+      "Microservice",
+      "Microservice 2",
+    ]);
+    await expect(writer).toHaveValue("element:microservice");
+    const access = async () =>
+      (await served(page, id)).connections
+        .filter((link) => link.to.id === "database")
+        .map((link) => `${link.from.id} ${link.access}`)
+        .sort();
+    await expect.poll(access).toEqual(["microservice write", "microservice-2 read"]);
+    await writer.selectOption({ label: "Microservice 2" });
+    await expect.poll(access).toEqual(["microservice read", "microservice-2 write"]);
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await expect.poll(access).toEqual(["microservice write", "microservice-2 read"]);
+    await expect(writer).toHaveValue("element:microservice");
 
     // Split by a key: the ceiling goes, the single holder stays, and the settings answer the
     // question about more writes.

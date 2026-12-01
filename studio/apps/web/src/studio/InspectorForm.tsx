@@ -2,6 +2,7 @@ import {
   buildStudioCommand,
   containerClassification,
   type DesignDocument,
+  hasModuleSelections,
   installedSupport,
   moduleLinkSlot,
   moduleStatus,
@@ -19,6 +20,7 @@ import {
   studioPerformanceFieldApplies,
   studioPerformanceFields,
   studioProviderChoices,
+  studioResourceKinds,
   studioSettingsClearedBy,
   validateStudio,
 } from "@munkee/spec";
@@ -51,6 +53,7 @@ import {
   inspectorSpec,
   originChoices,
   ownerChoices,
+  writerChoices,
 } from "./inspector-drafts.ts";
 import { moduleStatusLine } from "./module-status.ts";
 import { NoteField } from "./NoteField.tsx";
@@ -252,7 +255,7 @@ function DraftField({
           aria-label={`${field.label} name`}
           aria-invalid={!!error}
           aria-describedby={error ? errorId : undefined}
-          placeholder="Type its name, such as HAProxy"
+          placeholder="Type its name"
           value={String(value)}
           onChange={(event) => change(event.currentTarget.value)}
           onBlur={() => void formDrafts.flush(draft.key)}
@@ -584,7 +587,24 @@ function TargetForm({
         (field) => editable(field) && studioPerformanceFieldApplies(settings, field),
       )
     : [];
+  // Which tile writes a store (its owner); the others drawn to it read it. Chosen here in a design
+  // not built from modules, from the tiles drawn to it; a design built from modules says it in a
+  // database's ownership and access.
+  const owner = definition?.fields.find((field) => field.path === "owner");
+  const writtenBy =
+    ref.kind === "element" &&
+    owner &&
+    settings.kind !== "queue" &&
+    studioResourceKinds.some((kind) => kind === settings.kind) &&
+    !hasModuleSelections(design)
+      ? ({
+          ...owner,
+          label: "Written by",
+          help: "The tile drawn to it that writes it; the others drawn to it read it. Its questions about writes, history and growth, and its growth marks, follow this.",
+        } as InspectorField)
+      : undefined;
   const options = [
+    ...(writtenBy ? [writtenBy] : []),
     ...fields.filter((field) => field !== name && field !== description),
     ...performance,
   ];
@@ -601,7 +621,10 @@ function TargetForm({
   );
   const optionsFor = (field: InspectorField) => {
     if (field.control !== "reference") return [];
-    if (field.reference.target === "owner") return ownerChoices(design);
+    if (field.reference.target === "owner")
+      return writtenBy && ref.kind === "element"
+        ? writerChoices(design, ref.id)
+        : ownerChoices(design);
     if (field.reference.target === "origin") return originChoices(design);
     if (field.reference.target === "application")
       return applications.map((item) => ({ value: item.id, label: item.name }));
@@ -642,7 +665,7 @@ function TargetForm({
       className={className}
       placeholder={runs(field)}
       references={optionsFor(field)}
-      help={performance.includes(field as StudioPerformanceField)}
+      help={performance.includes(field as StudioPerformanceField) || field === writtenBy}
       named={named.has(field.path)}
       onSelect={(value) =>
         // Other… empties the setting until a name is typed; nothing saves while it is empty.

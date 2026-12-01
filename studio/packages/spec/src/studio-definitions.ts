@@ -256,8 +256,11 @@ const productChoices = <V extends string>(
   values: readonly V[],
   names: Readonly<Record<string, string>>,
 ): StudioChoice<V>[] => studioProductOrder(choices(values, names));
-/** A queue's Self-hosted is RabbitMQ, as it always was. */
-const queueNames = { ...studioQueueProducts, "self-hosted": "Self-hosted RabbitMQ" };
+/**
+ * A queue's Self-hosted reads "Self-hosted", like every other list's: it once read "Self-hosted
+ * RabbitMQ", which put one broker above the rest, and RabbitMQ is listed with the others.
+ */
+const queueNames = studioQueueProducts;
 /** Every listed outside API's words, of any category. */
 const externalApiNames: Readonly<Record<string, string>> = Object.assign(
   {},

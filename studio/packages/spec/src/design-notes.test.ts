@@ -5,10 +5,15 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { applyOperations } from "./apply.ts";
 import { type DesignDocument, emptyDesign } from "./design.ts";
-import { databaseSettingsWords, designNotesMarkdown, designNotesProblem } from "./design-notes.ts";
+import {
+  databaseSettingsWords,
+  designNotesMarkdown,
+  designNotesProblem,
+  productWords,
+} from "./design-notes.ts";
 import { installedSupport } from "./installed-support.ts";
 import { designBlueprint, designBlueprintV3 } from "./studio-blueprint.ts";
-import { studioPerformanceFields } from "./studio-definitions.ts";
+import { studioDefinitions, studioPerformanceFields } from "./studio-definitions.ts";
 import type { StudioCommand } from "./studio-operations.ts";
 import { buildSupportedAuthoringCommand } from "./supported-authoring.ts";
 
@@ -54,7 +59,7 @@ describe("design notes", () => {
     const page = designNotesMarkdown(designBlueprintV3(shop()));
     const [top, rest = ""] = page.split("\n## The whole design\n");
     expect(top).toMatch(/^# Design notes for Shop\n/);
-    expect(top).toContain("- **The whole design**: How long may a copy of a service take");
+    expect(top).toContain("- **The whole design**: How long may a copy of each part listed take");
     expect(top).toContain("- **Orders → Payments**: Does Payments recognise a repeated call");
     expect(top).not.toContain("outside-call@orders+payments");
     expect(top).not.toContain("(`dead-copy`)");
@@ -108,6 +113,35 @@ describe("design notes", () => {
     expect(page).toContain(
       "  - The design's settings say: Rate limiter allows 100 requests in a window; the window of Rate limiter is 60 s; Rate limiter tells callers apart by: Signed-in account. Nobody has confirmed them, and Munkee may have filled them in itself.",
     );
+  });
+
+  it("name each tile's products in the inspector's words, and a typed name as typed", () => {
+    // The page carries only the lists' words, so it must say what the inspector shows.
+    for (const [kind, key] of [
+      ["gateway", "provider"],
+      ["database", "engine"],
+      ["database", "provider"],
+      ["cache", "engine"],
+      ["queue", "provider"],
+      ["object-store", "provider"],
+      ["search", "engine"],
+      ["cdn", "provider"],
+      ["identity", "provider"],
+      ["notification", "provider"],
+      ["billing", "provider"],
+      ["browser", "provider"],
+    ] as const) {
+      const field = studioDefinitions[kind].fields.find((item) => item.path === `settings.${key}`);
+      if (field?.control !== "select") throw new Error(`${kind} ${key} is not a choice`);
+      for (const choice of field.choices)
+        expect(productWords(kind, { [key]: choice.value })).toBe(
+          choice.value === "unspecified" ? "" : `${field.label}: ${choice.label}.`,
+        );
+    }
+    expect(productWords("external", { provider: "Sightengine" })).toBe("Provider: Sightengine.");
+    expect(productWords("external", { provider: "postmark" })).toBe("Provider: Postmark.");
+    expect(productWords("service", { execution: "managed", host: "fly-io" })).toBe("Host: Fly.io.");
+    expect(productWords("service", { execution: "docker" })).toBe("");
   });
 
   it("say a database's settings in the inspector's words, and the answers they give", () => {
@@ -184,10 +218,10 @@ describe("design notes", () => {
     const page = designNotesMarkdown(designBlueprintV3(design));
     const [top = "", rest = ""] = page.split("\n## Open questions\n");
     expect(top).toContain(
-      "- **Orders DB**: Growth ceiling. Orders DB is one store with a single primary, so every read and write to it goes to one copy. Reads and writes come from Orders, for Produce. More copies of Orders (up to 4 copies) add nothing to them. (`write-growth@orders-db`, answered)",
+      "- **Orders DB**: Growth ceiling. Orders DB is one store with a single primary (Split and When the primary stops not set), so every read and write to it goes to one copy, however many copies of Orders (up to 4 copies) run. Reads and writes come from Orders, for Produce. (`write-growth@orders-db`, answered)",
     );
     expect(top).toContain(
-      "- **Orders DB**: Single holder. Orders DB keeps one copy of its data and nothing takes over when it stops, so while it is stopped what it holds is unreachable to Orders, for Produce. (`primary-stops@orders-db`, open)",
+      "- **Orders DB**: Single holder. Orders DB keeps one copy of its data and nothing takes over when it stops (Copies and When the primary stops not set), so while it is stopped what it holds is unreachable to Orders, for Produce. (`primary-stops@orders-db`, open)",
     );
     expect(rest).toContain(
       "## Orders DB (database)\n\n**Growth ceiling.** Orders DB is one store with a single primary",

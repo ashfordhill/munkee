@@ -19,6 +19,7 @@ import {
   studioComponentDefinitions,
   studioComponentVisuals,
   studioDefinitions,
+  studioKeptIn,
   studioWarnings,
 } from "@munkee/spec";
 import { IconArrowLeft } from "@tabler/icons-react";
@@ -47,6 +48,7 @@ const lineWords = {
   fallback: "reads from",
   choose: "chooses",
   call: "calls",
+  "kept-in": "is kept in",
 } as const;
 type ConnectionUse = keyof typeof lineWords;
 const usesByDesign = new WeakMap<DesignDocument, ReadonlyMap<string, ConnectionUse>>();
@@ -56,8 +58,14 @@ export function connectionUses(design: DesignDocument): ReadonlyMap<string, Conn
   const cached = usesByDesign.get(design);
   if (cached) return cached;
   const uses = new Map<string, ConnectionUse>();
+  const kindOf = (id: string) =>
+    design.architecture?.studio?.elements.find((item) => item.element === id)?.settings.kind;
   for (const item of designBlueprintV3(design).connections) {
-    const use = item.channelUse ?? item.access;
+    // A queue's line into a database says where the queue is kept, not a call.
+    const use =
+      item.channelUse ??
+      item.access ??
+      (studioKeptIn(kindOf(item.from.id), kindOf(item.to.id)) ? "kept-in" : undefined);
     if (item.source === "design" && use) uses.set(item.id, use);
   }
   for (const { connection, access } of designOwnership(design).dependencies)

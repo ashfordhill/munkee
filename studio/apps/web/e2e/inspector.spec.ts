@@ -109,14 +109,15 @@ test("a tile is one page: Name, Description and Modules autosave, grow and undo"
   await expect(tile(page, "Redirect service")).toBeVisible();
   await expect(name).toHaveValue("Redirect service");
 
-  // A store with no modules is its header, Description, Note, its product Options, its Questions
-  // and Connections.
+  // A store with no modules is its header, Description, Note, its Options (which tile writes it,
+  // its product), its Questions and Connections.
   await tile(page, "URL cache").click();
   expect(await outline(inspector)).toEqual([
     "Name",
     "Description",
     "Note",
     "Options",
+    "Written by",
     "Engine",
     "Provider",
     // Its optional design settings, unset until chosen.

@@ -6,15 +6,35 @@
  * time limits, a tile's marks, its note (`note.ts`) and its questions (`studio-questions.ts`) with
  * their answers.
  *
- * It reads only what the blueprint serves and imports no code, so plain Node runs it:
- * `pnpm design-notes <blueprint.json>` (`design-notes-cli.ts`).
+ * It reads only what the blueprint serves, and imports nothing but the product lists' words
+ * (`studio-products.ts`, plain data), so plain Node runs it: `pnpm design-notes <blueprint.json>`
+ * (`design-notes-cli.ts`).
  */
+
 import type {
   BlueprintGrowthMark,
   BlueprintQuestion,
   DesignBlueprint as BlueprintV2,
   DesignBlueprintV3,
 } from "./studio-blueprint.ts";
+import {
+  studioBrowserProducts,
+  studioCacheEngineProducts,
+  studioCacheProviderProducts,
+  studioCdnProducts,
+  studioDatabaseEngineProducts,
+  studioDatabaseProviderProducts,
+  studioExternalApiProducts,
+  studioGatewayProducts,
+  studioHostProducts,
+  studioIdentityProducts,
+  studioNotificationProducts,
+  studioObjectStoreProducts,
+  studioPaymentProducts,
+  studioQueueProducts,
+  studioSearchEngineProducts,
+  studioSearchProviderProducts,
+} from "./studio-products.ts";
 
 /** Version 2 or 3: the parts read here are the same in both. */
 type DesignBlueprint = Omit<BlueprintV2, "blueprint"> & { blueprint: 2 | 3 };
@@ -25,7 +45,7 @@ type Piece = {
   questions?: BlueprintQuestion[];
   /** A tile's growth marks (`growth-marks.ts`). */
   marks?: BlueprintGrowthMark[];
-  /** A database's settings in words (`databaseSettingsWords`). */
+  /** A tile's products (`productWords`) and a database's settings (`databaseSettingsWords`). */
   settingsWords?: string;
   /** Where a queue is kept, or the queues a database keeps, in words (`keptInWords`). */
   keptWords?: string;
@@ -106,6 +126,54 @@ export function databaseSettingsWords(settings: Readonly<Record<string, unknown>
   const backups = said("backups");
   if (backups) parts.push(`Backups: ${backups}.`);
   return parts.join(" ");
+}
+
+type Words = Readonly<Record<string, string>>;
+/** Each kind's product settings: the inspector's label and the list whose words it shows. */
+const productSettings: Readonly<Record<string, readonly [string, string, Words][]>> = {
+  gateway: [["provider", "Gateway product", studioGatewayProducts]],
+  database: [
+    ["engine", "Engine", studioDatabaseEngineProducts],
+    ["provider", "Provider", studioDatabaseProviderProducts],
+  ],
+  cache: [
+    ["engine", "Engine", studioCacheEngineProducts],
+    ["provider", "Provider", studioCacheProviderProducts],
+  ],
+  queue: [["provider", "Provider", studioQueueProducts]],
+  "object-store": [["provider", "Provider", studioObjectStoreProducts]],
+  search: [
+    ["engine", "Engine", studioSearchEngineProducts],
+    ["provider", "Provider", studioSearchProviderProducts],
+  ],
+  cdn: [["provider", "Provider", studioCdnProducts]],
+  identity: [["provider", "Identity provider", studioIdentityProducts]],
+  notification: [["provider", "Delivery provider", studioNotificationProducts]],
+  billing: [["provider", "Payment provider", studioPaymentProducts]],
+  browser: [["provider", "Hosting provider", studioBrowserProducts]],
+  external: [
+    ["provider", "Provider", Object.assign({}, ...Object.values(studioExternalApiProducts))],
+  ],
+};
+const noProduct: Words = { "self-hosted": "Self-hosted", external: "External" };
+
+/**
+ * The products a tile names, in the inspector's words, or nothing when none is named: "Engine:
+ * PostgreSQL. Provider: Self-hosted." A name typed because no list held it is given as typed;
+ * Unspecified is left out. An application run on a managed host names its Host too.
+ */
+export function productWords(kind: string, settings: Readonly<Record<string, unknown>>): string {
+  const rows: (readonly [string, string, Words])[] = [
+    ...(productSettings[kind] ?? []),
+    ...(settings.execution === "managed" ? [["host", "Host", studioHostProducts] as const] : []),
+  ];
+  return rows
+    .flatMap(([key, label, words]) => {
+      const value = settings[key];
+      if (typeof value !== "string" || !value || value === "unspecified") return [];
+      return [`${label}: ${words[value] ?? noProduct[value] ?? value}.`];
+    })
+    .join(" ");
 }
 
 /** "Orders", "Orders and Refunds", "Orders, Refunds and Audit". */
@@ -259,7 +327,7 @@ export function designNotesMarkdown(blueprint: DesignNotesBlueprint | DesignBlue
   out.push("## Growth ceilings and single holders", "");
   if (marked.length) {
     out.push(
-      "Facts about the design as drawn: where more copies add nothing, and where one store holds data alone. " +
+      "Facts about the design as drawn: work that goes to a part whose count cannot grow, however many copies the parts around it run, and data that one store holds alone. " +
         "They go only when the design changes; an answer to the question named may say why one is acceptable.",
       "",
     );
@@ -382,8 +450,24 @@ export function designNotesMarkdown(blueprint: DesignNotesBlueprint | DesignBlue
   section("The whole design", blueprint.system, true);
   for (const action of blueprint.actions)
     section(`The user's action: ${action.name} (${action.lane} lane)`, action, false);
+  /** What a tile's settings say that its questions may not quote: its products, a database's. */
+  const settingsOf = (kind: string, settings: Readonly<Record<string, unknown>>) => {
+    const words = [
+      productWords(kind, settings),
+      kind === "database" ? databaseSettingsWords(settings) : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    return words ? { settingsWords: words } : {};
+  };
   for (const service of blueprint.services) {
-    section(`${service.name} (${service.kind})`, service, true, "##", service.id);
+    section(
+      `${service.name} (${service.kind})`,
+      { ...service, ...settingsOf(service.kind, service.settings) },
+      true,
+      "##",
+      service.id,
+    );
     for (const module of service.components)
       section(
         `${service.name} › ${module.name} (${module.kind} module)`,
@@ -400,9 +484,7 @@ export function designNotesMarkdown(blueprint: DesignNotesBlueprint | DesignBlue
       `${resource.name} (${resource.kind})`,
       {
         ...resource,
-        ...(resource.kind === "database" && {
-          settingsWords: databaseSettingsWords(resource.settings),
-        }),
+        ...settingsOf(resource.kind, resource.settings),
         ...(keptWords && { keptWords }),
       },
       true,
@@ -413,7 +495,11 @@ export function designNotesMarkdown(blueprint: DesignNotesBlueprint | DesignBlue
   for (const external of blueprint.externals)
     section(
       `${external.name} (${tiles.get(external.id)?.kind})`,
-      external,
+      {
+        ...external,
+        ...(external.source === "element" &&
+          settingsOf("external", { provider: external.provider })),
+      },
       true,
       "##",
       external.id,

@@ -233,7 +233,7 @@ test("a design of this size leaves a list a person can get through", () => {
 
 test("--questions groups by piece and leaves the other output alone", () => {
   const text = sample.questionsMarkdown;
-  assert.match(text, /^## The whole design\n\n- \*\*`stop-time`\*\* How long may a copy of a service take/m);
+  assert.match(text, /^## The whole design\n\n- \*\*`stop-time`\*\* How long may a copy of each part listed take/m);
   assert.match(text, /^## Worker A \(worker\)\n\n- \*\*`consumer-pace`\*\* \(with Queue A\) How many messages from Queue A may Worker A work on at once/m);
   assert.match(text, /^  - Choices:\n    - Sent to another copy\. Fits when/m);
   assert.match(text, /^  - Needed by: `burst-waits-in-queue`, `one-group-cannot-fill-a-pass`\.$/m);

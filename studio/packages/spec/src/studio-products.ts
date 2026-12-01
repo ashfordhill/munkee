@@ -179,8 +179,8 @@ export const studioCacheProviderProducts = {
 } as const;
 
 /**
- * A Message channel's product: brokers, streams and hosted queues. Self-hosted reads "Self-hosted
- * RabbitMQ" and Google Cloud "Google Cloud Pub/Sub" here, as they always have.
+ * A Message channel's product: brokers, streams and hosted queues. Google Cloud reads "Google
+ * Cloud Pub/Sub" here, as it always has; Self-hosted names no broker.
  */
 export const studioQueueProducts = {
   aws: "AWS",

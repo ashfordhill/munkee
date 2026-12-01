@@ -206,7 +206,7 @@ describe("answering", () => {
       expect(blueprint.openQuestions[0]).toEqual({
         key: "stop-time",
         on: { kind: "system", id: "system" },
-        ask: "How long may a copy of a service take to finish what it has in hand after it is told to stop, and does it stop being sent new work before it stops?",
+        ask: "How long may a copy of each part listed take to finish what it has in hand after it is told to stop, and does it stop being sent new work before it stops?",
       });
       expect(
         blueprint.openQuestions.find((item) => item.key === "round-trips@orders-db")?.on,

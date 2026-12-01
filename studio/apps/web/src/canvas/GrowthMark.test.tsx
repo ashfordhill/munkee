@@ -16,7 +16,7 @@ const ceiling: GrowthMark = {
   via: [{ id: "orders", name: "Orders" }],
   copies: [{ id: "orders", name: "Orders", count: "up to 4 copies" }],
   question: "write-growth@orders-db",
-  says: "Orders DB is one store with a single primary, so every write to it goes to one copy.",
+  says: "Orders DB is one store with a single primary (Split and When the primary stops not set), so every write to it goes to one copy.",
 };
 const holder: GrowthMark = {
   mark: "single-holder",

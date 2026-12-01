@@ -58,7 +58,9 @@ offerings of its kind, open source and hosted, from `studio/packages/spec/src/st
 
 - **Order.** Unspecified first, then Self-hosted where a list has it, then the products in
   alphabetical order of their names, then External; Other (type its name)… stays last. The order
-  says nothing about which is better, and nothing in Munkee does.
+  says nothing about which is better, and nothing in Munkee does. Self-hosted names no product in
+  any list (a Message channel's once read "Self-hosted RabbitMQ"; RabbitMQ is listed with the
+  others), and the box for a typed name gives no example.
 - **No default.** A new Gateway and a new CDN name no product (Unspecified) until the designer
   picks one. A new Identity still starts with Keycloak, because the sign-in templates consume its
   provider (an Identity without Keycloak or Auth0 refuses the modules that verify sign-ins); the
@@ -72,6 +74,8 @@ offerings of its kind, open source and hosted, from `studio/packages/spec/src/st
 - **Saved designs.** A list only grows: no listed value is renamed or removed. A name typed before
   its list held it ("HAProxy") stays as typed in the design; the inspector shows it as the listed
   choice, and the design stores the listed value once the form saves.
+- **For builders.** The builders' page names each tile's products under its heading ("Settings:
+  Gateway product: HAProxy."), in the inspector's words, a typed name as typed.
 - **Adding to a list.** Only names in real use and certain to exist; add the value, its words and,
   for an engine or provider, its row. `product-lists.test.ts` checks the order and that every value
   listed before stays.
@@ -112,6 +116,22 @@ answer written in words comes first, and the settings' answer is shown beside it
 **Growth marks.** Split, Copies, Read replicas and When the primary stops decide whether the
 canvas marks a database as a growth ceiling or a single holder (see the
 [studio guide](studio-guide.md)).
+
+## Which tile writes a store
+
+A database, cache, search index or object storage is written by one tile, its owner (`owner`);
+the other tiles drawn to it read it. The tile whose link fan added the store starts as its writer.
+In a design not built from modules the inspector's Options show it first, as **Written by**: a
+choice of the applications drawn to the store, or Unspecified (then every tile drawn to it reads
+it). Chat sets it with `editTile {tile, owner}`, and Undo takes it back like any setting. A design
+built from modules says who owns and may write a database under its ownership and access instead.
+A queue's owner (the application next to it) is not offered here.
+
+Which tile writes decides each link's access in the blueprint (`write` from the writer, `read`
+from any other), so it decides the tiles `write-growth`, `record-history` and `own-logic-waits`
+are about, which links `read-promise` asks about, and the writers a database's growth ceiling
+names when its reads go to a read replica. A store has one writer; several tiles that all write
+one database can be said only in a note (see [follow-ups.md](follow-ups.md)).
 
 ## A link's time limits
 

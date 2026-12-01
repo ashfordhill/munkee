@@ -29,6 +29,27 @@ export function ownerChoices(design: DesignDocument) {
     })),
   ];
 }
+/**
+ * The tiles that may write a store: the applications drawn to it, by name, in the order their
+ * links were drawn, and its owner if it is not drawn to it (so the form still shows it).
+ */
+export function writerChoices(design: DesignDocument, store: string) {
+  const owner = design.architecture?.studio?.elements.find((item) => item.element === store)?.owner;
+  const ids = [
+    ...new Set([
+      ...design.connections
+        .filter((link) => link.to.element === store)
+        .map((link) => link.from.element),
+      ...(owner?.kind === "element" ? [owner.id] : []),
+    ]),
+  ];
+  return ids.flatMap((id) => {
+    const element = design.elements.find((item) => item.id === id);
+    return element && containerClassification(element).kind === "Application"
+      ? [{ value: `element:${id}`, label: element.name }]
+      : [];
+  });
+}
 export function originChoices(design: DesignDocument) {
   return design.elements
     .filter(
