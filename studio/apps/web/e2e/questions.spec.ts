@@ -79,11 +79,18 @@ test("asks a design's questions on its pieces and takes their answers by mouse",
 
     // The panel: every open question, with a count; a click selects its piece.
     const header = page.getByRole("button", { name: /open questions: list them/ });
-    const total = Number(await header.textContent());
-    expect(total).toBeGreaterThan(10);
     await header.click();
     const panel = page.locator("[data-open-questions]");
-    await expect(panel.getByRole("heading")).toHaveText(`Open questions · ${total}`);
+    // The count settles once the last tile's save is in: read it when the header and the panel
+    // agree.
+    let total = 0;
+    await expect(async () => {
+      total = Number(await header.textContent());
+      await expect(panel.getByRole("heading")).toHaveText(`Open questions · ${total}`, {
+        timeout: 1000,
+      });
+    }).toPass();
+    expect(total).toBeGreaterThan(10);
     await panel.getByRole("button", { name: /^How long may one request to Orders run/ }).click();
     const inspector = page.locator(".studio-inspector");
     await expect(inspector.getByLabel("Name", { exact: true })).toHaveValue("Orders");

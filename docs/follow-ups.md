@@ -68,16 +68,6 @@ Munkee generates nothing.
   were served, so `pnpm design-notes` refuses them; rebuild them with
   `tools/build-blueprints.mjs` to use them there.
 
-## Product lists (owner's idea, 2026-11-29)
-
-- **Offer many products, not one or two.** In the ride dispatch pilot the front door's product
-  explained much of the difference between the builds, and the product the other architect chose
-  (HAProxy) was not on Munkee's list. Each setting that names a product, engine or provider should
-  list the common offerings for its kind, as many as are in real use, and keep the typed name.
-- **Keep the lists neutral.** Sort them alphabetically, with no default picked and no claim about
-  which is better: the owner wants nothing in Munkee that metrics have not backed.
-- **Not during a pilot.** Change the lists between pilots, never while an architect is drawing one.
-
 ## Questions on growth and running (Munkee 2.0, unit 1)
 
 Decided without asking, in the unit that added the 46 questions of
@@ -115,7 +105,8 @@ went).
 The owner's aim: Munkee must do better than a Mermaid drawing and a prompt, by taking verification
 off people. Munkee knows the graph, which tiles have copies and which are ready-made software with a
 fixed count; a drawing doesn't. Both ideas below come from the card payments pilot. Like the product
-lists, change Munkee between pilots, never while an architect is drawing one.
+lists (done in Munkee 2.0 unit 3), change Munkee between pilots, never while an architect is
+drawing one.
 
 - **Growth ceilings.** (Asked since Munkee 2.0 unit 1: `write-growth` on every database. Marked
   on the canvas, with a database's Split, Copies, When the primary stops and Backups, since unit 2:
@@ -173,6 +164,52 @@ Decided without asking; the rules are in [studio-settings.md](studio-settings.md
   answer written in words explains a mark; a reason for not applying does not.
 - **Exports keep the growth marks**, unlike the note and the open-question count: they describe
   the design, and a reviewer may only see the picture.
+
+## Product lists and three drawing gaps (Munkee 2.0, unit 3)
+
+Decided without asking; the rules are in [studio-settings.md](studio-settings.md) and
+[studio-guide.md](studio-guide.md).
+
+- **What the lists hold.** Written from what was known, without the web, keeping only names
+  certain to exist and in real use (`studio-products.ts`). Left out on purpose: data warehouses
+  (Snowflake, BigQuery, Redshift) from Database engines, as a Database is a store services read and
+  update; queue libraries kept in a database (pg-boss, River, Oban and the like) from Message
+  channel providers, since the Kept in line says that now; vendors whose current product name was
+  uncertain (Crunchy Data, Yugabyte's and SingleStore's clouds, Timescale's). Vector stores are
+  Search index engines. Each can be typed, and a list may grow.
+- **Engines and providers.** A row lists only pairings Munkee is sure of, so a real pairing of a
+  listed engine and a listed provider that the row lacks is refused ("Provider … is incompatible
+  with database engine …"); typing the provider's name doesn't help, because a typed name that is
+  a listed one's words becomes that listed value. If this bites, make the rows narrow the list
+  without refusing.
+- **Order and no default.** Unspecified and Self-hosted first, External last, the products
+  alphabetically between. A new Gateway and CDN start Unspecified; a new Identity still starts
+  with Keycloak, because the sign-in templates consume it and an Identity without Keycloak or Auth0
+  refuses the modules that verify sign-ins. The legacy Billing and Notifications kinds keep their
+  defaults (they are never added now). An External API's providers narrow to its Category.
+- **Names typed before.** A design keeps a name typed before its list held it ("HAProxy" in the
+  Card payments design, "Valkey" in another): the inspector shows it as the listed choice, and the
+  stored value becomes the listed one only when that form next saves. The blueprint serves what is
+  stored.
+- **A queue kept in a database is a line, not a setting.** A solid link from the queue to the
+  database (Kept in), drawn like any other, so the canvas, notes, Undo, chat and the blueprint all
+  work as for any link. Its meaning comes from its ends, not its label; it has no channel role and
+  no store access, and a queue is kept in one database at most. It answers the queue's `primary-stops` and
+  `ready-made-part` (the database's copies, product and allowance) and, for a service that writes
+  the same database, `publish-when-queue-away` ("Refused, with the change"); `write-growth` and the
+  growth marks count the queue's publishers and consumers as the database's writers. The inspector
+  label "Settings answer" now reads "The design answers", since a line can answer too.
+- **A link's time limits.** Offered on request links from tiles the design runs. "Where the
+  caller's own settings already say them" was read as the Gateway's Request timeout (its question
+  reads it as the gateway's wait), so a Gateway's links take Tries again only. A Data access
+  module's Statement timeout was not read as saying the link's wait (a query's limit on the
+  server is not the caller's wait), so database links take a Timeout too; the HTTP/HTTPS/gRPC
+  limit, the generator's, was dropped. Retries are one number (0 for never) and an optional wait;
+  chat's keys are `timeoutMs`, `retries` and `retryDelayMs`. Nothing checks that a link's Timeout
+  fits inside its caller's own Request timeout, or that tries times the timeout fits a deadline,
+  and a Gateway with different waits for different routes can say them only in a note.
+- **Entries from both lanes.** A tile has at most one entry in each lane. Entries stored as
+  `both`, from before Munkee, still read as download, not as two entries.
 
 ## Left as they were
 

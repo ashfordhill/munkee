@@ -487,3 +487,99 @@ served), `f839261` (the marks on the canvas and in the inspector) and this one.
   question that can explain its ceiling. The system inspector does not list every mark of the
   design (the canvas does). Chat was not tried in the browser (only a scripted model runs here);
   its tests cover it.
+
+## 2026-11-30: product lists, and three things a designer could not draw
+
+Munkee 2.0, unit 3 of 4 (unit 1 added the questions, unit 2 database settings and growth marks;
+unit 4 reviews). Commits `8abfb9a` (product lists), `afe254c` (both lanes), `107451a` (a queue
+kept in a database), `5160174` (a link's time limits), `ee66793` (a fix the browser tests found) and this one.
+
+- **Product lists.** Every setting that names a product, engine or provider lists the common
+  offerings of its kind, open source and hosted, from `studio-products.ts`: 29 gateways (HAProxy,
+  Apache APISIX, Caddy, Tyk, the clouds' gateways and load balancers among them), 39 database
+  engines and 28 database providers, 10 cache engines and 11 providers, 29 brokers and queues, 20
+  object stores, 15 search engines and 14 providers, 11 CDNs, 27 hosts, and outside APIs by
+  Category (payments, email, sign-in, recognition, workflow, and Generic, which lists them all),
+  plus the legacy kinds' providers. Each list reads Unspecified, Self-hosted, the products in
+  alphabetical order, then External and "Other (type its name)…", which works as before. No list
+  value was renamed or removed. A store's Provider list narrows to the providers that run its
+  Engine (rows only of pairings Munkee is sure of), an External API's to its Category. A new
+  Gateway and CDN name no product; a new Identity keeps Keycloak, which the sign-in templates
+  consume. A name typed before its list held it (the Card payments design's "HAProxy") shows in
+  the inspector as the listed choice; the design keeps it until that form saves. Chat's
+  instructions say the order prefers none and that chat names a product only when asked.
+- **A tile both lanes enter.** What stopped it was one rule, "a tile has one entry", in the lane
+  commands and the lane findings. A tile now has at most one entry in each lane: both actions
+  can reach a front door directly (Connect mode, or `linkTiles` from the other lane). A second
+  entry in the same lane, or moving an entry into the lane the tile's other entry holds, is
+  refused in plain words; the tile sits in the band both lanes share. Designs stored before read
+  as they did, a stored `both` entry still as download.
+- **A queue kept in a database.** A solid line from the queue to the database, labelled Kept in,
+  says the queue is a table there that its publishers write inside their own transactions and its
+  consumers drain (an outbox): drawn in Connect mode, from the queue's link fan (Database) or by
+  `linkTiles`; one per queue; no channel role, no store access. The questions of both then apply:
+  the queue's `primary-stops` and `ready-made-part` are answered by the line, so is
+  `publish-when-queue-away` for a service that writes the same database ("Refused, with the
+  change"), and the database's `write-growth` and growth marks count the queue's publishers and
+  consumers among its writers. The line's inspector says what it means, `getDesign` marks it
+  `keptIn`, and the builders' page says it under the queue, the database and the line. The
+  inspector's "Settings answer" now reads "The design answers", since a line answers too.
+- **A link's own time limits.** A request link from a tile the design runs takes Timeout (how long
+  the caller waits on it), Tries again (0 for never) and Wait between tries, each unset until said,
+  in the link's inspector (Time limits) and through chat's `setSetting {link, setting, value}`
+  (rows of `getDesign.editableSettings`; `getDesign` gives a link's `timeLimits`). They are stored
+  as before (`timeoutMs`, `retry`; a fixed retry's wait is optional now) and served on the
+  connection. A Gateway's links take no Timeout: its Request timeout says how long it waits, and
+  the link's inspector says so. Links from an External API, asynchronous links and a Kept in line
+  take none. The HTTP/HTTPS/gRPC limit (the generator's) is gone, so database and cache links take
+  them too. `outside-call`, `outside-repeat` and `gateway-wait-and-resend` quote them,
+  `retry-layer` is raised where two links in a row try again, and the builders' page prints
+  "Time limits: …" under the link.
+- **Docs.** `docs/studio-settings.md` (Product lists, A link's time limits, the queue's line in
+  the kinds table), `docs/studio-guide.md` (Lines that say more than a call: both lanes and Kept
+  in), `docs/follow-ups.md` ("Product lists" removed as done; what was decided without asking).
+- **Decided without asking** (more in the follow-ups): which names the lists hold and leave out
+  (no warehouses, no queue libraries, no vendor clouds whose current name was uncertain); rows
+  that refuse a listed pairing they lack; Identity keeps its Keycloak default; a typed name is
+  shown as the listed one but not rewritten in stored designs; Kept in is a line, not a setting,
+  and answers three questions outright; "where the caller's own settings already say them" is the
+  Gateway's Request timeout (not a Data access's Statement timeout); Tries again is one number.
+- **Checked.** `pnpm check` (lint, types, 784 unit tests; new `product-lists.test.ts` (order, no value
+  dropped, rows, categories, no default), `both-lanes.test.ts`, `kept-in.test.ts`,
+  `link-settings.test.ts`, chat tests for Kept in, link settings and a listed HAProxy;
+  `product-names`, `gateway-tile`, `studio-operations`, `studio-lanes`, `studio-lane-commands` and
+  `design-notes` tests follow the new rules). `pnpm --filter @munkee/web build` (the usual chunk
+  size warning). `node pilots/guardrails/apply.mjs --check` and `node pilots/guardrails/test/run.mjs`
+  (17 checks; `sample/questions.md` regenerated: one more quoted setting, the wait between tries).
+  `pnpm test:e2e`, three full runs: the first had 3 failures, a real one (an Identity saved without
+  a provider showed Auth0, the alphabetical list's first choice, instead of its template's
+  Keycloak: fixed in `ee66793`, a select now shows its template's default) and two spawn tests
+  that encoded the old rules (updated); the second had 1 (`questions.spec.ts` read the header's
+  count once, before it settled, also seen earlier under load: it now reads the count when the
+  header and the panel agree, and passed twice alone); the third passed all 93. New browser tests:
+  `both-lanes.spec.ts`, `kept-in.spec.ts`, `link-limits.spec.ts`; `product-names.spec.ts` picks
+  HAProxy from the list and narrows a MariaDB's providers.
+- **By mouse**, in a Studio run on the `munkee_e2e` database through Playwright: Produce → Gateway;
+  the Gateway's product read Unspecified, its list ran Unspecified, Amazon API Gateway … Zuul,
+  External, Other (29 products), and HAProxy picked from it showed under the tile. Gateway →
+  Microservice → Database (PostgreSQL: 16 providers, Aiven to Supabase), → Message channel →
+  Worker service, → External API. A Consume action dragged onto the Gateway in Connect mode gave it
+  a second entry; it sat between the lanes with a line from each action. The Message channel
+  dragged onto the Database drew a solid Kept in line, whose inspector explained it; the queue's
+  two questions turned answered, its count fell from 3 to 1. The call to the External API took
+  Timeout 2000, Tries again 2 and Wait 250 (the wait appeared with the tries); the Gateway's link
+  showed "How long it waits is Gateway's Request timeout, not set yet." and Tries again only. The
+  Detailed view drew it all. A gateway saved with the typed name "HAProxy" showed as the listed
+  HAProxy, with no Other box, while the design kept "HAProxy". `pnpm design-notes` on the served
+  blueprint said where the queue is kept, the outbox answer and the time limits. The projects my
+  runs made, and six that failed runs left in `munkee_e2e`, were deleted; the 41 older ones there
+  were left. In the `munkee` database the stored product names were only read, to check that no
+  typed name equals a new listed value (none does); nothing was written there.
+- **Left.** Stored designs are not rewritten: a name typed before its list held it stays typed
+  in the blueprint until the inspector saves that tile. Rows refuse a listed pairing they lack (see
+  the follow-ups). Nothing checks a link's Timeout against its caller's Request timeout or a
+  deadline, and a Gateway's per-route waits go in a note. `studioConnectionFields` and
+  `studioConnectionFieldGroups` (Jeeves's link-field metadata) are still exported but the inspector
+  no longer reads them. For a queue kept in a database, no question asks how consumers claim rows
+  beyond the queue's own consumer questions, and `row-growth` doesn't quote the queue's Retention.
+  Chat was not tried in the browser (only a scripted model runs here); its tests cover it.
