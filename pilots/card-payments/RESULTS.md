@@ -135,7 +135,56 @@ copy of the test suite's checker).
 About $181 of agent use: architects $9 (Mermaid) and $25 (Munkee), builds $58 and $70, test suite
 $17, predictions $2. Measuring cost no tokens.
 
-## Version Z
+## Version Z: the brief alone
 
-A third build from the brief alone (no architect, no design) is queued; its results will be added
-here.
+A third build, with no architect and no diagram: a fresh Opus planner decided the architecture
+from the brief ([its plan](../designs/card-payments/brief/PLAN.md)), and five fresh Opus builders
+built it (35 decisions logged). Measured three times on the evening of 2026-11-30, after the
+throwaway build had shown the machine measured as in the morning.
+
+**Its design.** One Redis ("core") takes every write: each change is one script inside Redis, and
+Redis flushes it to disk before answering. Two more Redis containers copy core and serve every
+lookup. Owed bank work is a stream in core that "couriers" drain. HAProxy is the front door. It is
+the Munkee design's shape (one store for every write, copies for reads) on another tool.
+
+| Measure (runs 1 / 2 / 3) | Version Z | For comparison |
+| --- | --- | --- |
+| Payments a second held | 1,600 / 400 / 1,600 | Mermaid 1,600; Munkee 400–800 |
+| Busy shop | 1,600 / 400 / 1,600 | Mermaid 1,600; Munkee 800 |
+| Held at 1 / 2 / 4 copies | 800, 1,600, 1,600 / 400, 400, 100 / 1,600, 1,600, 1,600 | Mermaid 800 / 1,600 / 1,600 |
+| The one store stopped: decisions answered | 0.4% | Munkee 0.5%; Mermaid 67% |
+| The one store stopped: lookups answered | 99.9% | Munkee 99.7%; Mermaid 62% |
+| Decision time, middle | 29.3 / 29.4 / 29.2 ms | Mermaid 10.6; Munkee 16 |
+| Burst: decisions late | 0 | Mermaid 0.4–0.8%; Munkee 0.9–8% |
+| Lookups fresh while the bank takes 3 s to answer | 94.5% / 94.5% / 94.2% | Mermaid 100%; Munkee 99.9% |
+| Processor seconds per 1,000 decisions | 4.9 / 4.9 / 4.9 | Mermaid 6.0; Munkee 8.0 |
+| Confirmed wrong values | 0 | 0 and 0 |
+
+**Run 2 was disturbed.** In it the 800 step failed while the 1,600 step held, twice, and the
+4-copy ladder failed at 200. During that hour the coordinator copied repositories, rendered a
+diagram and ran scripts on the machine, and the owner was using it; at 4 copies the build and the
+load generator together need nearly all 12 cores. By the reading rules the majority of runs
+stands, and a fourth run is queued for a quiet hour. The earlier six runs had nothing else going.
+
+**Why it is this fast: the tool.** At usual traffic core used 12 processor seconds in 300, which
+is 8% of its half core; the Munkee build's PostgreSQL primary used 48. Same shape, a store that
+costs a quarter as much per write. Its real ceiling is unknown: the ladder ends at 1,600.
+
+**Why its decisions take 29 ms: probably the flush.** Redis answers a change only after flushing
+that turn's changes to disk. Not traced further: it is inside the 100 ms limit.
+
+**The one real fault: totals 33 seconds late.** The checker flagged about 2,500 shop reads in every
+run, all in the slow-bank test. They are one fault, and a lateness, not a wrong value: the
+couriers give up on a bank call after 3 s, the bank was answering in 3 s, so most calls were
+given up and sent again, and a shop's `paid` fell a median 33 s behind against a limit of 5 s.
+Nothing was paid twice and every total was right in the end. The plan's own decision
+(`brief-decisions.md`: "3 s per call") set it. The Munkee design waits 5 s for the bank, an answer
+to Munkee's question about calls to an outside party; the Mermaid design waits 10 s.
+
+**Against the Mermaid build.** Mermaid broke no limit, keeps two thirds of decisions when a store
+stops, and decides faster. Version Z keeps lookups through a stop, had no late decision in the
+burst, and costs less. On speed the ladder cannot rank them. Mermaid is ahead, by less than an
+architect's worth.
+
+**Against the Munkee build.** One step or more ahead on every ladder in two runs of three, with
+the same shape. The difference is the store's cost per write, a tool choice.

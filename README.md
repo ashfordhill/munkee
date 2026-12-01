@@ -2,8 +2,47 @@
 
 Successor to [Jeeves](https://www.github.com/ashfordhill).
 
-## Updates
+## Human Updates
 
+### 11/30/2026
+
+Munkee is trying to improve by accumulating lessons learned/good decision questions to ask for planners, when it comes to certain diagram elements (or combo of elements). 
+
+I asked Fable 5.2 xhigh how I can prove that improving Munkee by trialling different builds isn't just becoming whack-a-mole. 
+
+Say I improve Munkee by taking lessons learned from failed builds of "Uber". I add these details to the underlying diagram elements and in theory, Uber-ish builds would get better over time. 
+
+Fable 5.2 suggested categorizing lessons learned and seeing when/if lessons learned start to converge to the same X number of categories. 
+
+Checking for this doesn't rely on my methods of improving Munkee being the most awesomest, efficient approach ever (cuz I'm 100% sure it's not!).
+
+I asked more about convergence as a signal indicator:
+
+>It's partly math-based: a borrowed statistical idea, used here as a rule of thumb rather than a proof.
+>
+>**Where it comes from**
+>
+>Ecologists use it to judge whether they've found most of the species
+>in a forest. They keep sampling and count how many new species each 
+>sample turns up. When new ones stop appearing, they've seen most of 
+>what's there. Software testing uses the same curve for bugs, and 
+>interview research calls it "saturation".
+>
+>There's real maths under it. If the number of kinds is finite, each new sample is less and less likely to show a new kind. A known estimate
+> (Good–Turing) says the chance that the next observation is a new kind
+> is roughly the number of kinds seen exactly once, divided by all 
+> observations. For us that's about 1 in 20, or 5%, but the sample is 
+> far too small to lean on that number.
+>
+>**Why I picked it for Munkee**
+>
+>It tests your own premise. You said there's a finite set of best-fit 
+>options in system design. If that's true, new kinds of lesson must dry 
+>up as we run more pilots. If they don't, either the premise is wrong 
+>or we're patching symptoms. That's the whack-a-mole you were worried 
+>about, and the tally would show it early.
+
+I just thought this was pretty neat, not something I would've been able to come up with on my own.
 ## Under Evaluation
 
 ![](.docs/build-planner.svg)
@@ -146,17 +185,17 @@ One [brief](pilots/card-payments/BRIEF.md) for a card payments back end went to 
 
 <a href=".docs/card-payments-mermaid.png"><img src=".docs/card-payments-mermaid.png" alt="The Mermaid drawing of card payments" width="760"></a>
 
-| Measure | Mermaid build | Munkee build |
-| --- | --- | --- |
-| Payments a second held | 1,600 every run (the top step) | 400–800 |
-| Same, with half the payments at one shop | 1,600 | 800 |
-| Held at 1 / 2 / 4 copies | 800 / 1,600 / 1,600 | 400 / 800 / 400 |
-| One database stopped: decisions answered | 67% | 0.5% |
-| One database stopped: lookups answered | 62% | 99.7% |
-| Decision time, middle (limit 100 ms) | 10.6 ms | 16 ms |
-| Slow, failing or absent bank | no effect | no effect |
-| Confirmed wrong results | 0 | 0 |
-| Things the planner and builders had to decide | 41 | 37 |
+| Measure | Mermaid build | Munkee build | Version Z (brief only) |
+| --- | --- | --- | --- |
+| Payments a second held | 1,600 every run (the top step) | 400–800 | 1,600 in two runs of three |
+| Same, with half the payments at one shop | 1,600 | 800 | 1,600 in two runs of three |
+| Held at 1 / 2 / 4 copies | 800 / 1,600 / 1,600 | 400 / 800 / 400 | 800 / 1,600 / 1,600 |
+| Main store stopped: decisions answered | 67% | 0.5% | 0.4% |
+| Main store stopped: lookups answered | 62% | 99.7% | 99.9% |
+| Decision time, middle (limit 100 ms) | 10.6 ms | 16 ms | 29 ms |
+| Lookups fresh while the bank is slow | 100% | 99.9% | 94.5% (totals 33 s late; the limit is 5 s) |
+| Confirmed wrong values | 0 | 0 | 0 |
+| Things the planner and builders had to decide | 41 | 37 | 35 |
 
 - **Conditions:** every container had half a processor core and 1 GB. Both builds use the same front door (HAProxy 3.0) and database (PostgreSQL 17, crash-safe settings), so no product choice differs.
 
@@ -170,8 +209,17 @@ One [brief](pilots/card-payments/BRIEF.md) for a card payments back end went to 
 - **Munkee's questions left the builders a little less to decide** (37 against 41; in ride dispatch it was 52 against 43), but one design decision outweighed that.
 - **The 8 wrong results flagged on the Munkee build were all the checker's mistakes:** a payout late during a stop, and a final read compared with a bank ledger taken after it.
 
+#### Version Z: the brief alone (added 2026-11-30)
+
+No architect and no diagram: an Opus planner decided the architecture and Opus builders built it ([details](pilots/card-payments/RESULTS.md#version-z-the-brief-alone)).
+
+- **It chose the Munkee design's shape on another tool:** one store for every write, copies for reads, but Redis with its scripts in place of PostgreSQL functions. That store used 8% of its half core at usual traffic, where Munkee's used 32%. So it kept pace with Mermaid's three databases: a tool choice, not a shape.
+- **Its one real fault is a number nobody asked it about.** Its planner gave bank calls 3 seconds. The bank was answering in 3 seconds, so calls were given up and sent again, and shops' paid totals ran 33 seconds late. The Munkee design waits 5 seconds, its answer to Munkee's question about calls to an outside party; the Mermaid architect chose 10.
+- **Mermaid is still ahead, narrowly:** it broke no limit and keeps two thirds of decisions when a store stops. The speed ladder ends at 1,600, so it cannot rank the two.
+- **One of its three runs was disturbed** by other work on the machine; a fourth is queued.
+
 #### Next
 
-- **Version Z:** the same brief with no architect and no diagram, only a planner and builders. It shows whether either diagram adds anything over a plain brief.
-- **Munkee 2.0:** every database link asks whether its scaling is right and what happens to writes when the primary stops, and the canvas shows growth ceilings. Then this pilot's Munkee lane runs again.
-- **The Mermaid design under a Stripe-like future:** where the winning design falls short once new features are added.
+- **Munkee 2.0** is built: every database asks what carries more writes and what happens when its primary stops, and the canvas marks growth ceilings and single holders. This pilot's Munkee lane is running again with it.
+- **A held-out pilot:** social feed, in all three versions (Munkee 2.0, Mermaid, brief only). Nothing in Munkee was tuned on it.
+- **[A review of the Mermaid design against a Stripe-like future](pilots/card-payments/STRIPE-REVIEW.md):** none of 14 kinds of growth extends cleanly.
