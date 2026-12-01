@@ -205,17 +205,17 @@ One [brief](pilots/card-payments/BRIEF.md) for a card payments back end went to 
 
 <a href=".docs/card-payments-mermaid.png"><img src=".docs/card-payments-mermaid.png" alt="The Mermaid drawing of card payments" width="760"></a>
 
-| Measure | Mermaid build | Munkee build | Version Z (brief only) |
-| --- | --- | --- | --- |
-| Payments a second held | 1,600 every run (the top step) | 400–800 | 1,600 in two runs of three |
-| Same, with half the payments at one shop | 1,600 | 800 | 1,600 in two runs of three |
-| Held at 1 / 2 / 4 copies | 800 / 1,600 / 1,600 | 400 / 800 / 400 | 800 / 1,600 / 1,600 |
-| Main store stopped: decisions answered | 67% | 0.5% | 0.4% |
-| Main store stopped: lookups answered | 62% | 99.7% | 99.9% |
-| Decision time, middle (limit 100 ms) | 10.6 ms | 16 ms | 29 ms |
-| Lookups fresh while the bank is slow | 100% | 99.9% | 94.5% (totals 33 s late; the limit is 5 s) |
-| Confirmed wrong values | 0 | 0 | 0 |
-| Things the planner and builders had to decide | 41 | 37 | 35 |
+| Measure | Mermaid build | Munkee build | Version Z (brief only) | Munkee 2.0 build (run 1 of 3) |
+| --- | --- | --- | --- | --- |
+| Payments a second held | 1,600 every run (the top step) | 400–800 | 1,600 in three runs of four (the other was disturbed) | 800 |
+| Same, with half the payments at one shop | 1,600 | 800 | 1,600 in three runs of four | 800 |
+| Held at 1 / 2 / 4 copies | 800 / 1,600 / 1,600 | 400 / 800 / 400 | 800–1,600 / 1,600 / 1,600 | 200 / 800 / 800 |
+| Main store stopped: decisions answered | 67% | 0.5% | 0.4% | 0.6% |
+| Main store stopped: lookups answered | 62% | 99.7% | 99.9% | 4% |
+| Decision time, middle (limit 100 ms) | 10.6 ms | 16 ms | 29–35 ms | 12 ms |
+| Lookups fresh while the bank is slow | 100% | 99.9% | 94.5% (totals 33 s late; the limit is 5 s) | 100% |
+| Confirmed wrong values | 0 | 0 | 0 | 0 |
+| Things the planner and builders had to decide | 41 | 37 | 35 | 38 |
 
 - **Conditions:** every container had half a processor core and 1 GB. Both builds use the same front door (HAProxy 3.0) and database (PostgreSQL 17, crash-safe settings), so no product choice differs.
 
@@ -236,10 +236,26 @@ No architect and no diagram: an Opus planner decided the architecture and Opus b
 - **It chose the Munkee design's shape on another tool:** one store for every write, copies for reads, but Redis with its scripts in place of PostgreSQL functions. That store used 8% of its half core at usual traffic, where Munkee's used 32%. So it kept pace with Mermaid's three databases: a tool choice, not a shape.
 - **Its one real fault is a number nobody asked it about.** Its planner gave bank calls 3 seconds. The bank was answering in 3 seconds, so calls were given up and sent again, and shops' paid totals ran 33 seconds late. The Munkee design waits 5 seconds, its answer to Munkee's question about calls to an outside party; the Mermaid architect chose 10.
 - **Mermaid is still ahead, narrowly:** it broke no limit and keeps two thirds of decisions when a store stops. The speed ladder ends at 1,600, so it cannot rank the two.
-- **One of its three runs was disturbed** by other work on the machine; a fourth is queued.
+- **One of its runs was disturbed** by other work on the machine. A fourth run, on a quiet machine, held 1,600 on every
+  ladder, so the disturbance was the machine, not the build.
+
+#### Munkee 2.0 (added 2026-12-01; run 1 of 3, runs 2 and 3 tonight)
+
+- **Same shape again.** The architect saw Munkee 2.0's new growth-ceiling mark on its one database and accepted it in
+  writing, on an estimate that the processor would carry the burst. A measuring probe later showed the real limit is the
+  disk save on each commit, about 10 ms, which one database does one at a time. Written down before this run, the
+  probe predicted 800 a second; it held 800 ([probe report](pilots/card-payments/PROBE.md)).
+- **Faster decisions** than the first Munkee build: 12 ms in the middle and 29 ms for the slowest 1 in 100 (16 and 43).
+- **It gave up the first build's one database advantage, on purpose.** With its database stopped it refuses lookups
+  after 1.2 s (4% answered, against 99.7%), because it cannot prove its read copy holds every acknowledged write. The
+  brief allowed lookups 2 seconds old; the architect chose a stricter reading.
+- **At one copy this run held only 200.** Runs 2 and 3 will show whether that repeats.
+- **Why architects keep one database:** four fresh architects given only the storage decision all split the cards
+  across three databases, and three of them measured first. Inside a full Munkee design job the same model guessed
+  and kept one. See the plain-language summary at the top.
 
 #### Next
 
-- **Munkee 2.0** is built: every database asks what carries more writes and what happens when its primary stops, and the canvas marks growth ceilings and single holders. This pilot's Munkee lane is running again with it.
+- **Munkee 2.0** is built: every database asks what carries more writes and what happens when its primary stops, and the canvas marks growth ceilings and single holders. This pilot's Munkee lane has been rebuilt with it (above).
 - **A held-out pilot:** social feed, in all three versions (Munkee 2.0, Mermaid, brief only). Nothing in Munkee was tuned on it.
 - **[A review of the Mermaid design against a Stripe-like future](pilots/card-payments/STRIPE-REVIEW.md):** none of 14 kinds of growth extends cleanly.
