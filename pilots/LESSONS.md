@@ -98,9 +98,13 @@ table follows each lesson already in Munkee into the next Munkee designs.
 
 | Lesson already in Munkee | Kind of fix | Next Munkee designs | Stuck? |
 | --- | --- | --- | --- |
-| One primary takes every write (1 Growth) | a question (`write-growth`) and a mark | Card payments 2.0: one primary, ceiling "accepted" on the architect's own estimate. Ticket sales: one primary, ceiling answered with a reckoning | **no**, 0 of 2 |
-| Nothing takes over when the primary stops (2 Losing a part) | a question (`primary-stops`) and a setting | Both: no promotion, chosen in writing (card payments: a keeper needs more containers, and two primaries could pay twice) | made explicit; not changed |
-| Nothing for stopping, changing or watching a running system (6, 7) | questions (`stop-time`, `watching`) | Ticket sales: graceful stop, metrics and alerts added because of these questions; reviewers moved those classes from missed to partly | **yes**, 1 of 1 |
+| One primary takes every write (1 Growth) | a question (`write-growth`) and a mark | One primary, ceiling answered with the architect's own estimate: card payments 2.0, social feed, ticket sales, sensor alerts. Split by room into 4 stores: group chat (as the words-only and Mermaid designs of that brief also did) | **no**, 1 of 5 |
+| Nothing takes over when the primary stops (2 Losing a part) | a question (`primary-stops`) and a setting | All: no promotion, chosen in writing (card payments: a keeper needs more containers, and two primaries could pay twice) | made explicit; not changed |
+| Nothing for stopping, changing or watching a running system (6, 7) | questions (`stop-time`, `watching`) | Ticket sales, group chat, sensor alerts: graceful stop, metrics and alert thresholds added because of these questions; reviewers scored Munkee 2.0 6 points in each of these two classes, against 9 to 10 and 12 for the words-only and Mermaid designs | **yes**, 3 of 3 |
+
+Design-only round, all three briefs (two blind reviewers each): Munkee 2.0 designs scored 12
+weakness points on every brief, words-only 14 to 16, Mermaid 14 to 15. The whole difference is
+in classes 6 and 7; Growth, Overload and Time scored the same for all three.
 
 The pattern so far: a question changes a design when the architect had simply not thought of
 something (6, 7). It does not change a design when the architect has a reason and an estimate,
