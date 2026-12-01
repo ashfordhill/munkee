@@ -16,6 +16,35 @@ tile can hold are in [studio-settings.md](studio-settings.md).
 A module's row and a line carry the note and the count inline. A diagram export leaves out the
 note and the count (a picture can't be opened to read them) and keeps warnings and growth marks.
 
+## Lines that say more than a call
+
+**A tile both lanes enter.** A tile has at most one entry in each lane, so both actions can reach
+the same tile directly (a front door that both reading and writing go through): drag from the
+other action onto it in Connect mode, or `linkTiles` from the other lane through chat. The tile
+then sits in the band between the two lanes, with a line from each action. A second entry in the
+same lane is refused, and so is moving one entry into the lane the other holds ("Gateway already
+starts the download lane."). Each entry is its own line, with its own note; the blueprint and the
+builders' page list one entry for each action. Designs stored before keep reading as they did.
+
+**A queue kept in a database.** A queue whose messages are rows in a database (a table that the
+services publishing to it write inside their own transactions and a worker drains: an outbox) is
+drawn as a solid line from the queue to that database, labelled Kept in: in Connect mode, from the
+queue's link fan (Database), or by `linkTiles` from the queue. A queue is kept in one database.
+The line has no publish or consume role and no read or write access; its inspector says what it
+means. With it the questions of both apply to both:
+
+- the queue's `primary-stops` and `ready-made-part` are answered by the line (the queue has the
+  database's copies, product and allowance), and a service that writes that database and publishes
+  to the queue has its `publish-when-queue-away` answered (the message is written with the change);
+- the database's `write-growth` counts the queue's publishers and consumers among its writers, and
+  its growth marks count their copies and name them in place of the queue;
+- the queue's own questions about its messages (order, pace, failing messages, age) stay as they
+  were.
+
+The builders' page says it under the queue ("Kept in Ledger: its messages are rows there, which
+Payments writes inside its own transactions and Settler drains."), under the database ("Keeps the
+messages of Settlements.") and as the line's own section.
+
 ## Growth marks
 
 Two facts about the graph, worked out by `growth-marks.ts` in the spec package from the design's

@@ -315,6 +315,14 @@
           "path": "part.settings.provider",
           "says": "the provider of {part} is set to {part.settings.provider}"
         }
+      ],
+      "answeredBy": [
+        {
+          "where": {
+            "home.kind": "database"
+          },
+          "says": "{part} is kept in {home}: its product and allowance are those of {home}, which carries its load (the link between them)."
+        }
       ]
     },
     {
@@ -702,6 +710,14 @@
           "choice": "Accepted, with the message possibly lost",
           "when": "Fits only for messages that nobody has to act on, such as counts that may be a little short."
         }
+      ],
+      "answeredBy": [
+        {
+          "where": {
+            "homeWrite.access": "write"
+          },
+          "says": "Refused, with the change: {queue} is kept in {home}, which {service} also writes, so the message is written with the change in one transaction and {queue} is away only when {home} is (the link between them)."
+        }
       ]
     },
     {
@@ -948,37 +964,111 @@
           "says": "A store that grows by itself: {database} has no single primary (its settings)."
         }
       ],
-      "attachesTo": {
-        "summary": "every database, with the tiles that write to it",
-        "match": [
-          {
-            "bind": "database",
-            "from": "resources",
-            "where": {
-              "kind": "database"
-            }
-          },
-          {
-            "bind": "write",
-            "from": "connections",
-            "optional": true,
-            "where": {
-              "to.id": {
-                "ref": "database.id"
-              },
-              "access": "write",
-              "$from.kind": {
-                "in": "@codeTiles"
+      "attachesTo": [
+        {
+          "summary": "every database, with the tiles that write to it",
+          "match": [
+            {
+              "bind": "database",
+              "from": "resources",
+              "where": {
+                "kind": "database"
               }
+            },
+            {
+              "bind": "write",
+              "from": "connections",
+              "optional": true,
+              "where": {
+                "to.id": {
+                  "ref": "database.id"
+                },
+                "access": "write",
+                "$from.kind": {
+                  "in": "@codeTiles"
+                }
+              }
+            },
+            {
+              "bind": "writer",
+              "is": "write.$from",
+              "optional": true
             }
-          },
-          {
-            "bind": "writer",
-            "is": "write.$from",
-            "optional": true
-          }
-        ]
-      }
+          ]
+        },
+        {
+          "summary": "every database a queue is kept in, with the tiles that publish to that queue (they write its messages there)",
+          "match": [
+            {
+              "bind": "database",
+              "from": "resources",
+              "where": {
+                "kind": "database"
+              }
+            },
+            {
+              "bind": "keep",
+              "from": "connections",
+              "where": {
+                "to.id": {
+                  "ref": "database.id"
+                },
+                "$from.kind": "queue"
+              }
+            },
+            {
+              "bind": "publish",
+              "from": "connections",
+              "where": {
+                "to.id": {
+                  "ref": "keep.from.id"
+                },
+                "channelUse": "publish"
+              }
+            },
+            {
+              "bind": "writer",
+              "is": "publish.$from"
+            }
+          ]
+        },
+        {
+          "summary": "every database a queue is kept in, with the tiles that consume that queue (they drain its messages there)",
+          "match": [
+            {
+              "bind": "database",
+              "from": "resources",
+              "where": {
+                "kind": "database"
+              }
+            },
+            {
+              "bind": "keep",
+              "from": "connections",
+              "where": {
+                "to.id": {
+                  "ref": "database.id"
+                },
+                "$from.kind": "queue"
+              }
+            },
+            {
+              "bind": "consume",
+              "from": "connections",
+              "where": {
+                "from.id": {
+                  "ref": "keep.from.id"
+                },
+                "channelUse": "consume"
+              }
+            },
+            {
+              "bind": "writer",
+              "is": "consume.$to"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "primary-stops",
@@ -1028,6 +1118,12 @@
         }
       ],
       "answeredBy": [
+        {
+          "where": {
+            "home.kind": "database"
+          },
+          "says": "{store} is kept in {home}: it has the copies of {home} and stops when {home} stops (the link between them)."
+        },
         {
           "where": {
             "store.settings.primaryStops": "no-single-primary"
@@ -1082,6 +1178,23 @@
                 "in": "@recordStores"
               }
             }
+          },
+          {
+            "bind": "keep",
+            "from": "connections",
+            "optional": true,
+            "where": {
+              "from.id": {
+                "ref": "store.id"
+              },
+              "$from.kind": "queue",
+              "$to.kind": "database"
+            }
+          },
+          {
+            "bind": "home",
+            "is": "keep.$to",
+            "optional": true
           }
         ]
       }
@@ -2575,6 +2688,37 @@
               }
             }
           ]
+        },
+        {
+          "bind": "keep",
+          "from": "connections",
+          "optional": true,
+          "where": {
+            "from.id": {
+              "ref": "queue.id"
+            },
+            "$from.kind": "queue",
+            "$to.kind": "database"
+          }
+        },
+        {
+          "bind": "home",
+          "is": "keep.$to",
+          "optional": true
+        },
+        {
+          "bind": "homeWrite",
+          "from": "connections",
+          "optional": true,
+          "where": {
+            "from.id": {
+              "ref": "service.id"
+            },
+            "to.id": {
+              "ref": "home.id"
+            },
+            "access": "write"
+          }
         }
       ],
       "asks": ["publish-when-queue-away"]
@@ -2656,6 +2800,37 @@
           "bind": "publisher",
           "is": "publisherLink.$module",
           "optional": true
+        },
+        {
+          "bind": "keep",
+          "from": "connections",
+          "optional": true,
+          "where": {
+            "from.id": {
+              "ref": "queue.id"
+            },
+            "$from.kind": "queue",
+            "$to.kind": "database"
+          }
+        },
+        {
+          "bind": "home",
+          "is": "keep.$to",
+          "optional": true
+        },
+        {
+          "bind": "homeWrite",
+          "from": "connections",
+          "optional": true,
+          "where": {
+            "from.id": {
+              "ref": "service.id"
+            },
+            "to.id": {
+              "ref": "home.id"
+            },
+            "access": "write"
+          }
         }
       ],
       "asks": ["publish-when-queue-away"]
@@ -3375,6 +3550,23 @@
               "in": "@readyMade"
             }
           }
+        },
+        {
+          "bind": "keep",
+          "from": "connections",
+          "optional": true,
+          "where": {
+            "from.id": {
+              "ref": "part.id"
+            },
+            "$from.kind": "queue",
+            "$to.kind": "database"
+          }
+        },
+        {
+          "bind": "home",
+          "is": "keep.$to",
+          "optional": true
         }
       ],
       "asks": ["ready-made-part"]

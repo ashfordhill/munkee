@@ -215,7 +215,12 @@ export const blueprintEndpointSchema = z.strictObject({
   kind: z.enum(["service", "resource", "external", "system"]),
   id: idSchema,
 });
-/** A resolved C2 connection: identity, intent and the studio binding's request policies. */
+/**
+ * A resolved C2 connection: identity, intent and the studio binding's request policies. A link
+ * from a queue into a database says the queue is kept in it (a table there that the tiles that
+ * publish to it write inside their own transactions and its consumers drain); it has no `access`
+ * and no `channelUse`.
+ */
 export const blueprintConnectionSchema = z.strictObject({
   id: idSchema,
   source: z.enum(["design", "context"]),

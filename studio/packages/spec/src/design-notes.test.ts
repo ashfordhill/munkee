@@ -152,7 +152,7 @@ describe("design notes", () => {
         "Copies: Synchronous, 1 must confirm each write. When the primary stops: A copy is promoted, by Patroni.\n",
     );
     expect(page).toContain(
-      "  - The settings answer: Synchronous copies, one promoted by Patroni when the primary of Orders DB stops; copies that must confirm a write: 1 (its settings).",
+      "  - The design answers: Synchronous copies, one promoted by Patroni when the primary of Orders DB stops; copies that must confirm a write: 1 (its settings).",
     );
   });
 

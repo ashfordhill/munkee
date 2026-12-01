@@ -15,6 +15,9 @@
  *   read replica) and nothing that takes over when it stops (When the primary stops is neither "A
  *   copy is promoted" nor "No single primary"): while it is stopped, what it holds is unreachable.
  *
+ * A queue kept in a database brings the database its work: the tiles that publish to it and
+ * consume it count as the database's writers, in place of the queue.
+ *
  * A mark says what the design does, never what it should do, and nobody dismisses one: it goes
  * when the design changes (the store is split, a copy takes over, the counts can grow). Each has a
  * question whose answer may say why it is acceptable (`write-growth`, `primary-stops`,
@@ -176,6 +179,33 @@ export function growthMarksOfBlueprint(
       .filter((action) => [...action.tiles].some((id) => set.has(id)))
       .map((action) => action.name);
   };
+  // A queue kept in a database (its link into one): the tiles that publish to it write its
+  // messages there, and the tiles that consume it drain them, so their work is the database's.
+  const kindOf = (id: string) => byId.get(id)?.kind;
+  const keptIn = (link: { from: { id: string }; to: { id: string } }) =>
+    kindOf(link.from.id) === "queue" && kindOf(link.to.id) === "database";
+  const queueWork = (database: string) =>
+    links
+      .filter((link) => keptIn(link) && link.to.id === database)
+      .flatMap(({ from: { id: queue } }) =>
+        links.flatMap((link) =>
+          link.to.id === queue
+            ? [link.from.id]
+            : link.from.id === queue && !keptIn(link)
+              ? [link.to.id]
+              : [],
+        ),
+      );
+  /** The tiles whose links bring a database its work: theirs, and its queues'. */
+  const databaseVia = (database: string, writesOnly: boolean) => [
+    ...links
+      .filter(
+        (link) =>
+          link.to.id === database && !keptIn(link) && (!writesOnly || link.access === "write"),
+      )
+      .map((link) => link.from.id),
+    ...queueWork(database),
+  ];
   const pieces = (ids: Iterable<string>): GrowthPiece[] =>
     [...new Set(ids)]
       .flatMap((id) => {
@@ -210,8 +240,7 @@ export function growthMarksOfBlueprint(
     if (tile.kind === "database") {
       const replicas = (num(settings.readReplicas) ?? 0) > 0;
       work = replicas ? "writes" : "reads and writes";
-      if (replicas)
-        via = into.filter((link) => link.access === "write").map((link) => link.from.id);
+      via = databaseVia(tile.id, replicas);
     }
     // The work's paths: what sends it (and everything before that), and, for a part that passes
     // requests on, everything after it.
@@ -267,7 +296,7 @@ export function growthMarksOfBlueprint(
     const takesOver =
       settings.primaryStops === "copy-promoted" || settings.primaryStops === "no-single-primary";
     if (!oneCopy || takesOver) continue;
-    const via = links.filter((link) => link.to.id === tile.id).map((link) => link.from.id);
+    const via = databaseVia(tile.id, false);
     const requests = actionsThrough(via);
     const viaPieces = pieces(via);
     const stores = num(settings.splitStores);

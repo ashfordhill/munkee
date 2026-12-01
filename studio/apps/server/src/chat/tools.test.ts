@@ -1059,6 +1059,66 @@ describe("studio chat tools", () => {
     expect(description("applyStudioCommands")).toContain("setNote {on:");
   });
 
+  it("keeps a queue in a database by linking them, and says so in getDesign and listQuestions", () => {
+    const workspace = new Workspace({ ...emptyDesign(), revision: 2 });
+    expect(
+      run(workspace, "applyStudioCommands", {
+        commands: [
+          {
+            type: "addTile",
+            from: { lane: "upload" },
+            tile: { id: "payments", name: "Payments", kind: "service" },
+            system: { name: "Card payments" },
+          },
+          {
+            type: "addTile",
+            from: { tile: "payments" },
+            tile: { id: "ledger", name: "Ledger", kind: "database" },
+          },
+          {
+            type: "addTile",
+            from: { tile: "payments" },
+            tile: { id: "settlements", name: "Settlements", kind: "queue" },
+          },
+          {
+            type: "addTile",
+            from: { tile: "settlements" },
+            tile: { id: "settler", name: "Settler", kind: "worker" },
+          },
+          { type: "linkTiles", from: { tile: "settlements" }, to: "ledger" },
+        ],
+      }),
+    ).toMatchObject({ ok: true });
+    const queue = run(workspace, "getDesign").tiles.find(
+      (item: { id: string }) => item.id === "settlements",
+    );
+    expect(queue.links).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ to: "ledger", mode: "sync", label: "Kept in", keptIn: true }),
+      ]),
+    );
+    const stops = run(workspace, "listQuestions", { on: "tile:settlements" }).questions.find(
+      (item: { key: string }) => item.key === "primary-stops@settlements",
+    );
+    expect(stops).toMatchObject({ state: "answered" });
+    expect(JSON.stringify(stops)).toContain("Settlements is kept in Ledger");
+    // A second database: the queue is kept in one.
+    expect(
+      run(workspace, "applyStudioCommands", {
+        commands: [
+          {
+            type: "addTile",
+            from: { tile: "settlements" },
+            tile: { id: "archive", name: "Archive", kind: "database" },
+          },
+        ],
+      }),
+    ).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("Settlements is already kept in Ledger"),
+    });
+  });
+
   it("lists the design's questions and answers them with answerQuestion", () => {
     const workspace = new Workspace({ ...emptyDesign(), revision: 2 });
     expect(

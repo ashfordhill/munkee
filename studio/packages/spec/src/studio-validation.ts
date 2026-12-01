@@ -9,6 +9,7 @@ import {
 } from "./studio-components.ts";
 import { studioDefinitions } from "./studio-definitions.ts";
 import { laneFindings } from "./studio-lanes.ts";
+import { studioKeptIn } from "./studio-links.ts";
 import {
   type StudioKind,
   studioAccessSchema,
@@ -210,12 +211,20 @@ export function validateStudio(design: DesignDocument): Finding[] {
       if (!elements.has(connection[side].element))
         missing(path, `Relationship ${connection.id} has a missing ${side} element.`);
     const settings = binding?.settings;
+    // A queue's link into the database it is kept in has no publish/consume role.
+    const keptIn = studioKeptIn(kind(connection.from.element), kind(connection.to.element));
     const touchesQueue =
-      kind(connection.from.element) === "queue" || kind(connection.to.element) === "queue";
+      !keptIn &&
+      (kind(connection.from.element) === "queue" || kind(connection.to.element) === "queue");
     if (touchesQueue && !settings?.channelUse)
       invalid(
         [...path, "channelUse"],
         `Connection ${connection.id} to a queue requires an explicit publish/consume role.`,
+      );
+    if (keptIn && settings?.channelUse)
+      invalid(
+        [...path, "channelUse"],
+        `Connection ${connection.id} says where a queue is kept; it has no publish/consume role.`,
       );
     if (settings?.channelUse) {
       const publish = settings.channelUse === "publish";

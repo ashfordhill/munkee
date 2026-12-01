@@ -43,6 +43,7 @@ import {
   laneLimits,
   type StudioLinkMode,
   studioDefaultLinkMode,
+  studioKeptIn,
   studioKindNoun,
   studioLinkDefaults,
 } from "./studio-links.ts";
@@ -282,6 +283,14 @@ function linkRefusal(
       return `${sentence(name(target))} already starts the ${lane} lane.`;
   } else if (view.graph.edges.some((edge) => edge.source === source && edge.target === target))
     return `${sentence(name(source))} already links to ${name(target)}.`;
+  else if (studioKeptIn(view.kindOf(source), view.kindOf(target))) {
+    // A queue is kept in one database.
+    const home = view.graph.edges.find(
+      (edge) => edge.source === source && view.kindOf(edge.target) === "database",
+    );
+    if (home)
+      return `${sentence(name(source))} is already kept in ${name(home.target)}; a queue is kept in one database.`;
+  }
   // The link table first: its reason holds whatever else is on the board.
   const reason = view.rules.refusal(source, target, async);
   if (reason) return `${sentence(name(source))} can't link to ${name(target)}. ${reason}`;

@@ -6,7 +6,7 @@
 // A question about something many designs lack (a store split across several) offers its usual
 // reason as one click (`notHere`), which leaves the reason in its box to edit.
 // Settings only the designer sets (a database's Split, Copies, When the primary stops and Backups)
-// answer a question outright (`settingsAnswer`), shown as "Settings answer"; an answer written in
+// answer a question outright (`settingsAnswer`), shown as "The design answers"; an answer written in
 // the box comes first. Other settings never answer a question by themselves: where they hold every
 // value it asks for, one click confirms them as its answer (`confirmedSettings`).
 // Answers autosave like a note (`answerSpec`), as one edit that Undo takes back. The system
@@ -131,7 +131,7 @@ function QuestionItem({
           ) : null}
           {question.settingsAnswer ? (
             <>
-              <dt>Settings answer</dt>
+              <dt>The design answers</dt>
               <dd>
                 {question.settingsAnswer}
                 {question.answer ? " The answer below comes first." : ""}

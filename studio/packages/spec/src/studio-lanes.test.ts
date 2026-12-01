@@ -104,6 +104,8 @@ describe("link rules", () => {
     allow(apps, ["queue"], "async");
     allow(apps, ["external-api"], "sync");
     allow(["queue"], apps, "async");
+    // A queue may be kept in a database: a request line from the queue to it.
+    allow(["queue"], ["database"], "sync");
     allow(["external-api"], callable, "sync");
     allow(["cdn"], [...callable, "object-store"], "sync");
 
@@ -170,6 +172,7 @@ describe("link table", () => {
       "application>object-store,search: sync (sync)",
       "application>cdn: sync (sync)",
       "queue>application: async (async)",
+      "queue>database: sync (sync)",
       "external>service,redirect,identity,billing,uploads,gateway: sync (sync)",
       "cdn>service,redirect,identity,billing,uploads,gateway: sync (sync)",
       "cdn>object-store: sync (sync)",
@@ -190,11 +193,13 @@ describe("link table", () => {
       { source: "user", target: "action", modes: ["sync"], defaultMode: "sync" },
     ]);
     expect(studioLinkRules.filter((rule) => rule.target === "action")).toHaveLength(1);
+    // Queue rows join applications, but for the database a queue is kept in.
     for (const rule of studioLinkRules)
       if (rule.source === "queue" || rule.target === "queue")
-        expect([rule.source, rule.target].filter((role) => role !== "queue")).toEqual([
-          "application",
-        ]);
+        expect(
+          [rule.source, rule.target].filter((role) => role !== "queue"),
+          JSON.stringify(rule),
+        ).toEqual(rule.targets?.includes("database") ? ["store"] : ["application"]);
     expect(studioLinkRole("browser")).toBeUndefined();
     expect(studioLinkRole("gateway")).toBe("application");
     expect(studioLinkRole("search")).toBe("store");
@@ -203,8 +208,9 @@ describe("link table", () => {
   it("give every pair its default mode: async for queue links, sync otherwise", () => {
     for (const source of [...studioKinds, "user" as const, "action" as const])
       for (const target of studioKinds) {
-        // A refused pair defaults to sync; the refusal is what matters there.
-        const queue = source === "queue" || target === "queue";
+        // A refused pair defaults to sync; the refusal is what matters there. A queue's link
+        // into the database it is kept in is a request line.
+        const queue = (source === "queue" || target === "queue") && target !== "database";
         const mode = studioDefaultLinkMode(source, target);
         expect(mode).toBe(queue && studioLinkRule(source, target) ? "async" : "sync");
         if (source === "user" || source === "action") continue;
@@ -247,8 +253,12 @@ describe("link table", () => {
     expect(studioLinkRefusal("service", "browser")).toBe(
       "Browser apps take no links; the user is the client.",
     );
-    expect(studioLinkRefusal("queue", "database")).toBe(
-      "A queue feeds only an application, not a database.",
+    expect(studioLinkRefusal("queue", "database")).toBeUndefined();
+    expect(studioLinkRefusal("queue", "database", "async")).toBe(
+      "A queue's link to the database it is kept in is drawn solid; it is not asynchronous.",
+    );
+    expect(studioLinkRefusal("queue", "cache")).toBe(
+      "A queue feeds only an application, or is kept in a database; not a cache.",
     );
     expect(studioLinkRefusal("queue", "worker", "sync")).toBe(
       "A queue feeds an application asynchronously, not by request.",

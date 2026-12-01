@@ -26,6 +26,8 @@ type Piece = {
   marks?: BlueprintGrowthMark[];
   /** A database's settings in words (`databaseSettingsWords`). */
   settingsWords?: string;
+  /** Where a queue is kept, or the queues a database keeps, in words (`keptInWords`). */
+  keptWords?: string;
 };
 
 /** A growth mark's name (`growthMarkNames`, which this page can't import). */
@@ -101,6 +103,61 @@ export function databaseSettingsWords(settings: Readonly<Record<string, unknown>
   const backups = said("backups");
   if (backups) parts.push(`Backups: ${backups}.`);
   return parts.join(" ");
+}
+
+/** "Orders", "Orders and Refunds", "Orders, Refunds and Audit". */
+const list = (words: readonly string[]) =>
+  words.length <= 1
+    ? (words[0] ?? "")
+    : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
+
+/**
+ * A queue kept in a database (its link into one), in words, for the queue and for the database:
+ * "Kept in Ledger: its messages are rows there, which Payments writes inside its own transactions
+ * and Settler drains." and "Keeps the messages of Settlements."
+ */
+export function keptInWords(
+  blueprint: Pick<DesignNotesBlueprint, "services" | "resources" | "connections">,
+): {
+  queues: Map<string, string>;
+  databases: Map<string, string>;
+} {
+  const kind = new Map(blueprint.resources.map((item) => [item.id, item.kind]));
+  const name = new Map(blueprint.resources.map((item) => [item.id, item.name]));
+  const services = new Map<string, string>();
+  const queues = new Map<string, string>();
+  const kept = new Map<string, string[]>();
+  const named = (id: string) => name.get(id) ?? services.get(id) ?? id;
+  for (const item of blueprint.services) services.set(item.id, item.name);
+  for (const link of blueprint.connections) {
+    if (kind.get(link.from.id) !== "queue" || kind.get(link.to.id) !== "database") continue;
+    const queue = link.from.id;
+    const database = link.to.id;
+    kept.set(database, [...(kept.get(database) ?? []), named(queue)]);
+    const ends = (use: string, side: "from" | "to") =>
+      blueprint.connections
+        .filter(
+          (item) => item.channelUse === use && item[side === "from" ? "to" : "from"].id === queue,
+        )
+        .map((item) => named(item[side].id));
+    const writers = ends("publish", "from");
+    const drainers = ends("consume", "to");
+    const write = writers.length
+      ? `${list(writers)} ${writers.length === 1 ? "writes" : "write"} inside ${writers.length === 1 ? "its" : "their"} own transactions`
+      : "";
+    const drain = drainers.length
+      ? `${list(drainers)} ${drainers.length === 1 ? "drains" : "drain"}`
+      : "";
+    const who = [write, drain].filter(Boolean).join(" and ");
+    queues.set(
+      queue,
+      `Kept in ${named(database)}: its messages are rows there${who ? `, which ${who}` : ""}.`,
+    );
+  }
+  const databases = new Map(
+    [...kept].map(([database, names]) => [database, `Keeps the messages of ${list(names)}.`]),
+  );
+  return { queues, databases };
 }
 
 /** Why a file can't be read as a blueprint, in plain words, or undefined when it can. */
@@ -213,7 +270,7 @@ export function designNotesMarkdown(blueprint: DesignNotesBlueprint | DesignBlue
       if (item.answer) lines.push(`  - Answer: ${indented(item.answer)}`);
       if (item.settingsAnswer)
         lines.push(
-          `  - ${item.answer ? "The settings also answer" : "The settings answer"}: ${item.settingsAnswer}`,
+          `  - ${item.answer ? "The design also answers" : "The design answers"}: ${item.settingsAnswer}`,
         );
       if (item.known?.length)
         lines.push(
@@ -267,6 +324,7 @@ export function designNotesMarkdown(blueprint: DesignNotesBlueprint | DesignBlue
     if (!always && !piece.note && !piece.questions?.length && !piece.marks?.length) return;
     out.push(`${level} ${heading}`, "");
     if (piece.settingsWords) out.push(`Settings: ${piece.settingsWords}`, "");
+    if (piece.keptWords) out.push(piece.keptWords, "");
     for (const mark of piece.marks ?? []) {
       out.push(`**${markWords[mark.mark]}.** ${mark.says}`, "");
       if (mark.explained)
@@ -305,16 +363,23 @@ export function designNotesMarkdown(blueprint: DesignNotesBlueprint | DesignBlue
         module.id,
       );
   }
-  for (const resource of blueprint.resources)
+  const kept = keptInWords(blueprint);
+  for (const resource of blueprint.resources) {
+    const keptWords = kept.queues.get(resource.id) ?? kept.databases.get(resource.id);
     section(
       `${resource.name} (${resource.kind})`,
-      resource.kind === "database"
-        ? { ...resource, settingsWords: databaseSettingsWords(resource.settings) }
-        : resource,
+      {
+        ...resource,
+        ...(resource.kind === "database" && {
+          settingsWords: databaseSettingsWords(resource.settings),
+        }),
+        ...(keptWords && { keptWords }),
+      },
       true,
       "##",
       resource.id,
     );
+  }
   for (const external of blueprint.externals)
     section(
       `${external.name} (${tiles.get(external.id)?.kind})`,
@@ -323,8 +388,15 @@ export function designNotesMarkdown(blueprint: DesignNotesBlueprint | DesignBlue
       "##",
       external.id,
     );
-  for (const connection of blueprint.connections)
-    section(`${linkName(connection)} (${linkWords(connection)})`, connection, false);
+  for (const connection of blueprint.connections) {
+    // A queue's link into the database it is kept in is always listed.
+    const keeps = kept.queues.has(connection.from.id) && kept.databases.has(connection.to.id);
+    section(
+      `${linkName(connection)} (${keeps ? `${nameOf(connection.from.id)} is kept in ${nameOf(connection.to.id)}` : linkWords(connection)})`,
+      connection,
+      keeps,
+    );
+  }
   for (const entry of blueprint.entries)
     section(`${entry.action} → ${nameOf(entry.element)} (lane entry)`, entry, false);
   return `${out.join("\n").replace(/\n+$/, "")}\n`;

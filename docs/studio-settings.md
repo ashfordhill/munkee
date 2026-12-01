@@ -98,7 +98,7 @@ is None. Designs saved before these settings may hold a Split key without a Spli
 and the key is quoted where the questions quote it.
 
 **Questions they answer.** Only the designer sets these, so a chosen value answers the questions
-below outright (the question counts as answered and the inspector shows "Settings answer"); an
+below outright (the question counts as answered and the inspector shows "The design answers"); an
 answer written in words comes first, and the settings' answer is shown beside it.
 
 | Question | Answered by the settings when | Otherwise |
@@ -127,7 +127,7 @@ are never added.
 | Uploads | Execution, Language, Host, Exposure, Front door, Transfer; the same optional numbers as a Microservice |
 | Database | Engine, Provider; Split?, Split key?, Number of stores?, Read replicas?, Copies?, Copies that must confirm?, When the primary stops?, Promoted by?, Backups? |
 | Cache | Engine, Provider; Cache lifetime?, Topology?, Eviction? |
-| Message channel | Mode, Provider; Retention?, Partitions or shards? |
+| Message channel | Mode, Provider; Retention?, Partitions or shards?. Where it is kept is a line, not a setting: a queue kept in a database is linked to it (see the [studio guide](studio-guide.md)) |
 | Object storage | Provider, Access |
 | Search index | Engine, Provider |
 | CDN | Provider; Image resizing?, Origin?, Cache redirects? |

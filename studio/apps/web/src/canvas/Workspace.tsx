@@ -37,6 +37,7 @@ import {
   type StudioLane,
   studioActionDefaults,
   studioDefinitions,
+  studioKeptIn,
   studioLanes,
   studioWarnings,
 } from "@munkee/spec";
@@ -766,6 +767,9 @@ function Inspector({
     const channelUse = design.architecture?.studio?.connections.find(
       (item) => item.connection === edge.id,
     )?.settings.channelUse;
+    const kindOf = (id: string) => graph.nodes.find((node) => node.id === id)?.kind;
+    // A queue's link into a database says the queue is kept in it.
+    const keptIn = studioKeptIn(kindOf(edge.source), kindOf(edge.target));
     return (
       <div className="studio-selection-summary">
         <h2>Connection</h2>
@@ -782,15 +786,24 @@ function Inspector({
           <dd>{edge.async ? "Asynchronous (beads)" : "Request / response (solid)"}</dd>
           <dt>Arrow</dt>
           <dd>
-            {channelUse === "publish"
-              ? "Publisher → channel"
-              : channelUse === "consume"
-                ? "Channel → consumer"
-                : edge.async
-                  ? "Sender → receiver"
-                  : "Caller → target"}
+            {keptIn
+              ? "Queue → the database it is kept in"
+              : channelUse === "publish"
+                ? "Publisher → channel"
+                : channelUse === "consume"
+                  ? "Channel → consumer"
+                  : edge.async
+                    ? "Sender → receiver"
+                    : "Caller → target"}
           </dd>
         </dl>
+        {keptIn ? (
+          <p className="studio-field-help">
+            {name(edge.source)} is a table in {name(edge.target)}: the tiles that publish to it
+            write its messages there inside their own transactions, and the tiles that consume it
+            drain them. Its questions and {name(edge.target)}'s apply to both.
+          </p>
+        ) : null}
         <ConnectionForm projectId={project.id} connection={edge.id} design={design} />
         <NoteField
           projectId={project.id}

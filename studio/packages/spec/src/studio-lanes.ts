@@ -8,7 +8,7 @@
 import { type BoardEdge, checkGraph, type Rules, reachableFrom } from "@munkee/board/graph";
 import type { DesignDocument } from "./design.ts";
 import { type Finding, finding } from "./findings.ts";
-import { laneLimits, type StudioLinkEnd, studioLinkRefusal } from "./studio-links.ts";
+import { laneLimits, type StudioLinkEnd, studioKeptIn, studioLinkRefusal } from "./studio-links.ts";
 import { type StudioKind, type StudioLane, studioActions, studioLanes } from "./studio-model.ts";
 
 /** The actor's graph key. `idSchema` can never produce it, so it never meets a design ID. */
@@ -187,7 +187,8 @@ export function laneActionName(design: DesignDocument, lane: StudioLane): string
 /**
  * `LANE_INVALID` findings: a tile the actor cannot reach, a cycle, a link or entry the link table
  * refuses (an entry stored before actions into storage or an external API reads this way), a pair
- * linked twice, a tile with two entries in one lane, or a broken cap (`laneLimits`). Missing references,
+ * linked twice, a tile with two entries in one lane, a queue kept in two databases, or a broken cap
+ * (`laneLimits`). Missing references,
  * duplicate IDs, self-links and elements without studio settings are reported by the existing
  * validation. A design without a studio model has no lanes and no findings. `validateStudio`
  * includes these, so a batch that breaks a lane rule is rejected.
@@ -240,6 +241,19 @@ export function laneFindings(design: DesignDocument): Finding[] {
         about(entry.id),
       );
     else entered.add(key);
+  }
+
+  // A queue is kept in one database at most.
+  const homes = new Map<string, string>();
+  for (const edge of graph.edges) {
+    if (!studioKeptIn(kinds.get(edge.source), kinds.get(edge.target))) continue;
+    const home = homes.get(edge.source);
+    if (home)
+      report(
+        `${name(edge.source)} is already kept in ${name(home)}; a queue is kept in one database.`,
+        about(edge.id),
+      );
+    else homes.set(edge.source, edge.target);
   }
 
   const violations = checkGraph(graph, rules);

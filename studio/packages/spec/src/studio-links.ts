@@ -4,7 +4,8 @@
  * `async` is a call that does not wait (a dashed line). Rows are by source role and target role;
  * a pair with no row is refused, and so is a mode the row does not allow, in plain words.
  * The user links only to its actions, and an action only to the tiles that handle it (its lane
- * entries). Stores are end tiles. Browser apps take no links: the user is the client.
+ * entries). Stores are end tiles. Browser apps take no links: the user is the client. A queue's
+ * link into a database says the queue is kept in it (`studioQueueHome`).
  */
 import type { ConnectionKind, DesignDocument } from "./design.ts";
 import { designOwnership } from "./ownership.ts";
@@ -104,6 +105,9 @@ const async = { modes: ["async"], defaultMode: "async" } as const;
  * - An application links to anything but the user: stores, search and the CDN by request; a
  *   queue asynchronously (publish); an application or external API by request.
  * - A queue sits between applications: it feeds only an application, asynchronously (consume).
+ *   It may also be kept in a database (a table there, which the tiles that publish to it write
+ *   inside their own transactions and its consumers drain: an outbox), drawn as a request line
+ *   from the queue to that database. A queue is kept in one database at most.
  * - An external API calls an application, by request.
  * - A CDN fronts an application or object storage, by request.
  * - Stores are end tiles: no row has a store as its source.
@@ -169,6 +173,13 @@ export const studioLinkRules: readonly StudioLinkRule[] = [
       settings: { channelUse: "consume" },
     },
   },
+  {
+    source: "queue",
+    target: "store",
+    targets: ["database"],
+    ...sync,
+    connection: { kind: "uses-database", label: "Kept in", protocol: "SQL" },
+  },
   { source: "external", target: "application", targets: callableKinds, ...sync, connection: calls },
   { source: "cdn", target: "application", targets: callableKinds, ...sync, connection: calls },
   { source: "cdn", target: "store", targets: ["object-store"], ...sync, connection: uses },
@@ -232,7 +243,8 @@ function pairRefusal(source: StudioLinkEnd, target: StudioLinkEnd): string {
     return "Browser apps take no links; the user is the client.";
   if (target === "worker" || target === "notification")
     return `${Noun(target)} takes its work from a queue or topic. Put one between them.`;
-  if (role === "queue") return `A queue feeds only an application, not ${noun(target)}.`;
+  if (role === "queue")
+    return `A queue feeds only an application, or is kept in a database; not ${noun(target)}.`;
   if (target === "queue") return `Only an application publishes to a queue, not ${noun(source)}.`;
   if (role === "external")
     return `An external API can only call an application, not ${noun(target)}.`;
@@ -247,7 +259,9 @@ function modeRefusal(rule: StudioLinkRule, target: StudioLinkEnd, mode: StudioLi
   if (rule.source === "action") return "A lane entry is a request; it can't be asynchronous.";
   if (target === "user" || target === "action") return "A link to an action is a request.";
   if (rule.source === "queue")
-    return "A queue feeds an application asynchronously, not by request.";
+    return rule.target === "store"
+      ? "A queue's link to the database it is kept in is drawn solid; it is not asynchronous."
+      : "A queue feeds an application asynchronously, not by request.";
   if (rule.target === "queue") return "Publishing to a queue is asynchronous, not a request.";
   const role = studioLinkRole(target);
   if (mode === "async" && (role === "application" || role === "external"))
@@ -313,6 +327,25 @@ export function studioLinkDefaults(
   };
 }
 
+/**
+ * Whether a link from `source` to `target` says that a queue is kept in a database: the queue's
+ * messages are rows there, which the tiles that publish to it write inside their own transactions
+ * and the tiles that consume it drain.
+ */
+export const studioKeptIn = (source: StudioKind | undefined, target: StudioKind | undefined) =>
+  source === "queue" && target === "database";
+
+/** The database a queue is kept in (its link into one), if any. */
+export function studioQueueHome(design: DesignDocument, queue: string): string | undefined {
+  const kinds = new Map(
+    design.architecture?.studio?.elements.map((row) => [row.element, row.settings.kind]),
+  );
+  return design.connections.find(
+    (link) =>
+      link.from.element === queue && studioKeptIn(kinds.get(queue), kinds.get(link.to.element)),
+  )?.to.element;
+}
+
 /** How a link into a store uses it: the store's owner writes, every other tile reads. */
 export type StudioStoreAccess = "write" | "read";
 export const studioStoreAccessValues = ["write", "read"] as const satisfies StudioStoreAccess[];
@@ -326,7 +359,8 @@ export const studioStoreAccessLabels: Record<StudioStoreAccess, string> = {
  * One writer per store, derived and never stored: a link into a database, search index, cache or
  * object storage writes when it comes from the store's owner (the binding's `owner`, or a member
  * of the owning package) and reads otherwise; a store with no owner is only read. `undefined` for
- * a link that does not end at a store; queues keep publish and consume.
+ * a link that does not end at a store, and for a queue's link into the database it is kept in;
+ * queues keep publish and consume.
  */
 export function studioStoreAccess(
   design: DesignDocument,
@@ -336,6 +370,8 @@ export function studioStoreAccess(
   const link = design.connections.find((item) => item.id === connection);
   const store = studio?.elements.find((item) => item.element === link?.to.element);
   if (!studio || !link || !store || studioLinkRole(store.settings.kind) !== "store") return;
+  const source = studio.elements.find((item) => item.element === link.from.element);
+  if (studioKeptIn(source?.settings.kind, store.settings.kind)) return;
   const ownership = designOwnership(design);
   const authority = ownership.resources.find((item) => item.element === store.element)?.authority;
   const role = ownership.roles.find((item) => item.element === link.from.element);

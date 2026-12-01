@@ -9,7 +9,7 @@ import type { DesignDocument } from "./design.ts";
 import { type Finding, finding } from "./findings.ts";
 import { accessAllows, designOwnership } from "./ownership.ts";
 import { laneActionNode, laneGraph } from "./studio-lanes.ts";
-import { studioLinkRole, studioStoreAccess } from "./studio-links.ts";
+import { studioKeptIn, studioLinkRole, studioStoreAccess } from "./studio-links.ts";
 import { studioActions, studioApplicationKinds } from "./studio-model.ts";
 
 export const studioWarningRules = [
@@ -86,7 +86,13 @@ export function studioWarnings(design: DesignDocument): StudioWarning[] {
           node.id,
           `${store} has no publisher: nothing sends it messages. Link the service that publishes them to it.`,
         );
-      if (!design.connections.some((item) => item.from.element === node.id))
+      // Its link into the database it is kept in takes no messages.
+      const kindOf = (id: string) => bindings.get(id)?.settings.kind;
+      if (
+        !design.connections.some(
+          (item) => item.from.element === node.id && !studioKeptIn(kind, kindOf(item.to.element)),
+        )
+      )
         warn(
           "queue-without-consumer",
           node.id,
@@ -179,7 +185,13 @@ export function studioWarnings(design: DesignDocument): StudioWarning[] {
       : owner?.kind === "element"
         ? owner.id
         : undefined;
-    const readers = graph.edges.filter((edge) => edge.target === node.id && edge.source !== writer);
+    // A queue kept in the store reads nothing of the writer's own.
+    const readers = graph.edges.filter(
+      (edge) =>
+        edge.target === node.id &&
+        edge.source !== writer &&
+        !studioKeptIn(bindings.get(edge.source)?.settings.kind, kind),
+    );
     if (
       kind !== "cache" &&
       writer &&

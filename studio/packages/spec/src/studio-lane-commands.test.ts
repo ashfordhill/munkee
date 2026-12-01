@@ -743,15 +743,16 @@ describe("link fan options", () => {
       refusal: "URL database can't link to a service. A database can't link onward.",
     });
     expect(kinds(linkFanOptions(design, { tile: "url-db" })).every((k) => k === "-")).toBe(true);
-    // After a queue: a Service and a Worker both consume; stores, the CDN and External don't. A
-    // Gateway is an application in the link table, as Uploads and Identity are.
+    // After a queue: a Service and a Worker both consume; a Database is the one it is kept in;
+    // other stores, the CDN and External don't. A Gateway is an application in the link table,
+    // as Uploads and Identity are.
     const queue = linkFanOptions(design, { tile: "click-events" });
     expect(kinds(queue)).toEqual([
       "service",
       "worker",
       "uploads",
       "identity",
-      "-",
+      "database",
       "-",
       "-",
       "-",
@@ -761,7 +762,7 @@ describe("link fan options", () => {
       "gateway",
     ]);
     expect(queue.find((o) => o.kind === "search")?.refusal).toBe(
-      "Click events can't link to a search index. A queue feeds only an application, not a search index.",
+      "Click events can't link to a search index. A queue feeds only an application, or is kept in a database; not a search index.",
     );
     // An action can start a Worker with an automatically created Scheduled task.
     const entries = linkFanOptions(design, { lane: "upload" });
