@@ -53,7 +53,7 @@ holds the lesson; "awkward" marks a lesson that may point to a missing class.
 | Owed work written with the change and sent by a worker: a slow bank never slowed a decision | 4 Time | clean | shape (both designs) | `publish-when-queue-away`; a queue kept in a database |
 | A copy killed between the bank's answer and recording it: sent again after its claim ran out, paid once, shown 15 s late | 5 Once only | clean | shape | `outside-repeat` |
 
-### Card payments, Version Z (measured, provisional: run 1 of 3)
+### Card payments, Version Z (measured, 2026-11-30: three runs, the second disturbed)
 
 | Lesson | Class | Fit | Cause | In Munkee now |
 | --- | --- | --- | --- | --- |
@@ -82,7 +82,7 @@ Its 43 questions ([STRIPE-REVIEW.md](card-payments/STRIPE-REVIEW.md), Part 3) by
 | --- | --- | --- | --- |
 | Ride dispatch (the first, so every class is new) | 10 | – | 4: Growth, Losing a part, Overload, Time |
 | Card payments, Munkee against Mermaid | 7 | 6 | 1: Once only |
-| Card payments, Version Z (provisional) | 3 | 3 | 0 |
+| Card payments, Version Z | 3 | 3 | 0 |
 | Stripe-like review (not measured) | 43 | 26 | 2, and 1 candidate: Change, Seeing and steering, Who may do what |
 
 Measured lessons have needed five classes, and the last pilot's lessons added one. The review
@@ -108,6 +108,16 @@ Each is read from what a pilot already leaves behind, or from a few dollars of a
 Two gaps the second signal showed in Munkee 2.0: a ceiling is not marked when the copies of the
 parts in front are not stated, and the builders' page says "None" for a blueprint that was
 served before marks existed.
+
+## About measuring itself
+
+Not lessons about systems, so not in the tally:
+
+- A measured run is disturbed by small things when a build runs at 4 copies, because the build and the
+  load generator then need nearly every core. Version Z's second run failed steps below steps that
+  held while the coordinator copied repositories and rendered a diagram, and the owner used the
+  machine. Nothing at all may run beside a measured run, the coordinator's own work included.
+- A step that fails below a step that holds is the sign of a disturbed run. Run it again.
 
 ## How to add to this page
 
