@@ -84,10 +84,34 @@ Its 43 questions ([STRIPE-REVIEW.md](card-payments/STRIPE-REVIEW.md), Part 3) by
 | Card payments, Munkee against Mermaid | 7 | 6 | 1: Once only |
 | Card payments, Version Z | 3 | 3 | 0 |
 | Stripe-like review (not measured) | 43 | 26 | 2, and 1 candidate: Change, Seeing and steering, Who may do what |
+| Design-only round, 3 new briefs (reviewed, not measured; 14 of 18 reviews in) | 14 reviews | all but 10 findings | 1 candidate: **Fitting the box** (a part's own housekeeping, such as an append-only-file rewrite, and data that grows with running time, against its container's memory and disk), raised independently by 6 of 14 reviews |
 
-Measured lessons have needed five classes, and the last pilot's lessons added one. The review
-added two that no measurement has touched yet, because no test so far changes a running system
-or asks a person to operate it.
+Measured lessons have needed five classes, and the last pilot's lessons added one. The reviews
+keep adding classes that no measurement has touched yet, because no test so far changes a running
+system, asks a person to operate it, or runs long enough for a part to outgrow its box.
+
+## Does a fix stick?
+
+New classes per pilot say whether the *kinds* of failure converge. They do not say whether
+Munkee's answer to a kind works: a lesson counts as "in Munkee" as soon as a question exists. This
+table follows each lesson already in Munkee into the next Munkee designs.
+
+| Lesson already in Munkee | Kind of fix | Next Munkee designs | Stuck? |
+| --- | --- | --- | --- |
+| One primary takes every write (1 Growth) | a question (`write-growth`) and a mark | Card payments 2.0: one primary, ceiling "accepted" on the architect's own estimate. Ticket sales: one primary, ceiling answered with a reckoning | **no**, 0 of 2 |
+| Nothing takes over when the primary stops (2 Losing a part) | a question (`primary-stops`) and a setting | Both: no promotion, chosen in writing (card payments: a keeper needs more containers, and two primaries could pay twice) | made explicit; not changed |
+| Nothing for stopping, changing or watching a running system (6, 7) | questions (`stop-time`, `watching`) | Ticket sales: graceful stop, metrics and alerts added because of these questions; reviewers moved those classes from missed to partly | **yes**, 1 of 1 |
+
+The pattern so far: a question changes a design when the architect had simply not thought of
+something (6, 7). It does not change a design when the architect has a reason and an estimate,
+because any written reckoning counts as an answer. That needs a different kind of fix: Munkee
+checks the answer (a measured figure against a growth target) or sends it to the owner.
+
+**Reading rule (set 2026-12-01, before the next pilots).** The approach is converging when, over
+two pilots in a row: no new measured class; most lessons already in Munkee do not recur in the
+next Munkee designs; and the Munkee designs are ahead on briefs Munkee was never tuned on (the
+design-only round, the social feed). It is whack-a-mole if each pilot needs a new class, or new
+questions for lessons in classes that already have one, while the old lessons keep recurring.
 
 ## Other signals that cost little
 
