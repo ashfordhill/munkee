@@ -2,6 +2,26 @@
 
 Successor to [Jeeves](https://www.github.com/ashfordhill).
 
+## Next: backtesting on open-source systems (2026-12-01)
+
+A pilot takes a day to build and measure and gives 5 to 10 lessons from three runs. Open-source
+systems have years of real traffic, outages and fixes in public. A backtest draws an early version
+of one in Munkee from that version's code, runs Munkee's marks and questions on it, and checks them
+against what the project later had to fix: would Munkee have warned them? Filed by class, the same
+history tests whether the lesson classes converge on real incidents, and shows how real teams fixed
+each kind of failure. Pilots stay as the final exam on briefs Munkee was never tuned on.
+
+| System | Resembles our brief | What its history offers |
+| --- | --- | --- |
+| Mastodon | social feed | Home feeds built when a post is written; background queues split and connection pooling added as servers grew |
+| Zulip | group chat | Architecture docs and a detailed changelog in its repository; years of real-time delivery fixes |
+| pretix | ticket sales | Seat and quota contention when popular sales open |
+| GitLab | (general) | Public incident reviews, including its 2017 database loss |
+
+Two cautions: the models already know these histories, so a drawing may be biased (Munkee's marks
+are computed by code, so they are not); and a backtest's lessons change Munkee only after the tests
+on briefs it was never tuned on have finished.
+
 ## Human Updates
 
 ### 11/30/2026
