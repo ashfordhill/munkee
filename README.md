@@ -35,6 +35,10 @@ Planned evals:
 - quick card payments (Stripe-ish)
 - social media posting/feeds
 
+**Models:** the architect agents, which do the first of the two planning steps, were Fable 5.2. Everything else was Opus 5.5: builders at xhigh effort; the build planners, test suite authors and reviewers at high.
+
+**Are the lessons converging?** Every lesson from a pilot is filed under a class of failure, such as growth, losing a part or overload ([the list](pilots/LESSONS.md)). The metric is how many new classes each pilot needs. Few means Munkee's questions are closing in on a finite set; many means whack-a-mole. So far: ride dispatch 4 (the first pilot, so all new), card payments 1, Version Z 0 (provisional). A design review added 2 more that no test has measured yet.
+
 ### Ride dispatch pilot (Uber): first results (2026-11-29)
 
 > Human comments in quote notation like this
