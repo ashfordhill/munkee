@@ -2,6 +2,8 @@
 
 Successor to [Jeeves](https://www.github.com/ashfordhill).
 
+## Updates
+
 ## Under Evaluation
 
 ![](.docs/build-planner.svg)
@@ -135,6 +137,14 @@ One [brief](pilots/card-payments/BRIEF.md) for a card payments back end went to 
 
 - [The Munkee design](pilots/designs/card-payments/munkee/design/) and [the Mermaid design](pilots/designs/card-payments/mermaid/design/).
 - [Everything measured](pilots/card-payments/RESULTS.md), the [reading rules set before measuring](pilots/card-payments/ANALYSIS.md), and [what the designs alone predicted](pilots/card-payments/PREDICTIONS.md) (8 of 11 calls held).
+
+**The Munkee design** (drawn before Munkee 2.0, so nothing marks its one Ledger as a growth ceiling)
+
+[![The Munkee diagram of card payments](.docs/card-payments-munkee.png)](.docs/card-payments-munkee.png)
+
+**The Mermaid design**
+
+<a href=".docs/card-payments-mermaid.png"><img src=".docs/card-payments-mermaid.png" alt="The Mermaid drawing of card payments" width="760"></a>
 
 | Measure | Mermaid build | Munkee build |
 | --- | --- | --- |
