@@ -89,6 +89,26 @@ Measured lessons have needed five classes, and the last pilot's lessons added on
 added two that no measurement has touched yet, because no test so far changes a running system
 or asks a person to operate it.
 
+## Other signals that cost little
+
+Each is read from what a pilot already leaves behind, or from a few dollars of agent time.
+
+| Signal | What it says | So far |
+| --- | --- | --- |
+| New classes per pilot | Whether the lessons converge (the tally above) | 4, 1, 0 |
+| Would today's Munkee have warned us? | Run the current marks and questions on an old design and compare with what was later measured | Card payments: marks the Ledger as a growth ceiling (measured: yes) and the front door. Ride dispatch: marks the ride database as a single holder (measured: yes) but not as the ceiling it was, nor the front door, because that design never stated its copies. 2 of 4 |
+| Predictions that held | How much of a result the design alone explains | Card payments 8 of 11 |
+| A builder's own numbers against the hidden test | Whether a build's self-testing can be trusted | The Munkee builder measured 3,500 to 4,800 decisions a second for its database alone; the hidden test held 400 to 800 with the full traffic. The Mermaid builder measured 2,574 to 3,314; the hidden ladder tops out at 1,600 |
+| Decisions left to the planner and builders | What a design failed to say | Ride dispatch 52 (Munkee) and 43 (Mermaid); card payments 37, 41 and 35 (Version Z) |
+| Flagged wrong results that were real | How far a raw count from the checker can be trusted | Ride dispatch 0 of 27; card payments 0 of 8; Version Z's 2,567 flags are one real fault (totals late), not 2,567 |
+| Spread between a build's own runs | How big a difference must be to count | One ladder step (Munkee 400 / 800 / 800); decision time within 1% |
+| Questions asked, answered, marked as not applying, and answers that changed the design | Which questions earn their place | First read from the Munkee 2.0 architect |
+| Picture quiz (not yet run) | Give a blind agent only the picture and ask the same factual questions of each ("what stops when this store stops?") | – |
+
+Two gaps the second signal showed in Munkee 2.0: a ceiling is not marked when the copies of the
+parts in front are not stated, and the builders' page says "None" for a blueprint that was
+served before marks existed.
+
 ## How to add to this page
 
 - File each new lesson under the class that holds it, with its cause and what Munkee now does
