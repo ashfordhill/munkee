@@ -419,7 +419,7 @@
         "attach": ["caller", "callee"],
         "anchor": "caller"
       },
-      "text": "When {caller} repeats a call to {callee} (further attempts allowed: {link.retry.attempts}, {link.retry.delayMs} ms apart), every attempt of one operation carries the same request identity so that {callee} applies it once, and a call that {callee} cannot recognise as a repeat is not retried at all.",
+      "text": "When {caller} repeats a call to {callee} (further attempts allowed: {link.retry.attempts}, {link.retry.delayMs[ ms apart]|[with no wait set between them]}), every attempt of one operation carries the same request identity so that {callee} applies it once, and a call that {callee} cannot recognise as a repeat is not retried at all.",
       "why": "A retry of a call whose first attempt did arrive performs the operation a second time.",
       "observe": "Let the first attempt from {caller} reach {callee} and lose its reply: after the retries {callee} shows the effect of the operation exactly once."
     },
