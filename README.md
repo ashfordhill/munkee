@@ -42,7 +42,7 @@ Because there's already convergence on the types of issues the agent finds, it a
 > Not the meaning of ouroboros, but using AI agents to try and help improve AI agents sort of seems like it's eating itself kinda. 
 
 
-I think the best engineers can do is try to have clear directions that aren't too prescriptive. This requires skilled human knowledge. There's no formula for "writing good tickets/prompts". Some guidelines can help, but at the end of the day, it's sort of an art and something you learn with time. & you won't always get it right every time, no matter how skilled.
+I think the best engineers can do is try to have clear directions that aren't too prescriptive. This requires skilled human knowledge. There's no precise formula for "writing good tickets/prompts". Some guidelines can help, but at the end of the day, it's sort of an art and something you learn with time. & you won't always get it right every time, no matter how skilled.
 
 This isn't just seen in human <-> agent interactions. 
 
