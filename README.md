@@ -205,12 +205,12 @@ One [brief](pilots/card-payments/BRIEF.md) for a card payments back end went to 
 
 <a href=".docs/card-payments-mermaid.png"><img src=".docs/card-payments-mermaid.png" alt="The Mermaid drawing of card payments" width="760"></a>
 
-| Measure | Mermaid build | Munkee build | Version Z (brief only) | Munkee 2.0 build (run 1 of 3) |
+| Measure | Mermaid build | Munkee build | Version Z (brief only) | Munkee 2.0 build |
 | --- | --- | --- | --- | --- |
-| Payments a second held | 1,600 every run (the top step) | 400–800 | 1,600 in three runs of four (the other was disturbed) | 800 |
-| Same, with half the payments at one shop | 1,600 | 800 | 1,600 in three runs of four | 800 |
-| Held at 1 / 2 / 4 copies | 800 / 1,600 / 1,600 | 400 / 800 / 400 | 800–1,600 / 1,600 / 1,600 | 200 / 800 / 800 |
-| Main store stopped: decisions answered | 67% | 0.5% | 0.4% | 0.6% |
+| Payments a second held | 1,600 every run (the top step) | 400–800 | 1,600 in three runs of four (the other was disturbed) | 800 every run |
+| Same, with half the payments at one shop | 1,600 | 800 | 1,600 in three runs of four | 800 every run |
+| Held at 1 / 2 / 4 copies | 800 / 1,600 / 1,600 | 400 / 800 / 400 | 800–1,600 / 1,600 / 1,600 | 800 / 800 / 800 |
+| Main store stopped: decisions answered | 67% | 0.5% | 0.4% | 0.5% |
 | Main store stopped: lookups answered | 62% | 99.7% | 99.9% | 4% |
 | Decision time, middle (limit 100 ms) | 10.6 ms | 16 ms | 29–35 ms | 12 ms |
 | Lookups fresh while the bank is slow | 100% | 99.9% | 94.5% (totals 33 s late; the limit is 5 s) | 100% |
@@ -239,17 +239,22 @@ No architect and no diagram: an Opus planner decided the architecture and Opus b
 - **One of its runs was disturbed** by other work on the machine. A fourth run, on a quiet machine, held 1,600 on every
   ladder, so the disturbance was the machine, not the build.
 
-#### Munkee 2.0 (added 2026-12-01; run 1 of 3, runs 2 and 3 tonight)
+#### Munkee 2.0 (added 2026-12-01)
 
 - **Same shape again.** The architect saw Munkee 2.0's new growth-ceiling mark on its one database and accepted it in
   writing, on an estimate that the processor would carry the burst. A measuring probe later showed the real limit is the
   disk save on each commit, about 10 ms, which one database does one at a time. Written down before this run, the
-  probe predicted 800 a second; it held 800 ([probe report](pilots/card-payments/PROBE.md)).
-- **Faster decisions** than the first Munkee build: 12 ms in the middle and 29 ms for the slowest 1 in 100 (16 and 43).
+  probe predicted 800 a second; it held 800 in all three runs ([probe report](pilots/card-payments/PROBE.md)).
+- **Steadier than the first build:** 800 in every run, where the first build swung between 400 and 800. At 4 copies
+  it held 800 too, but in two runs of three it still left 13,000 requests unanswered at the 1,600 step, as the first
+  build did.
+- **Faster decisions** than the first Munkee build: 12 ms in the middle and 23–29 ms for the slowest 1 in 100 (16 and
+  39–43), and fewer late answers in the burst (0.6% against 0.9–8%). Not enough to lift the ceiling.
 - **It gave up the first build's one database advantage, on purpose.** With its database stopped it refuses lookups
   after 1.2 s (4% answered, against 99.7%), because it cannot prove its read copy holds every acknowledged write. The
   brief allowed lookups 2 seconds old; the architect chose a stricter reading.
-- **At one copy this run held only 200.** Runs 2 and 3 will show whether that repeats.
+- **6 reads flagged in one run**, all while a bank worker was stopped: the same checker mistake as in the first build (a
+  payout recorded late during a stop). No confirmed wrong value.
 - **Why architects keep one database:** four fresh architects given only the storage decision all split the cards
   across three databases, and three of them measured first. Inside a full Munkee design job the same model guessed
   and kept one. See the plain-language summary at the top.

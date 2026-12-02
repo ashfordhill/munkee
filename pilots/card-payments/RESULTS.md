@@ -188,3 +188,42 @@ architect's worth.
 
 **Against the Munkee build.** One step or more ahead on every ladder in two runs of three, with
 the same shape. The difference is the store's cost per write, a tool choice.
+
+## Munkee 2.0 (measured 2026-12-01)
+
+The Munkee lane again, with Munkee 2.0: a blind Fable architect (37 questions, all answered; no
+question to the owner), a fresh Opus planner and five fresh Opus builders (38 decisions). Measured
+three times on a quiet machine, 15:30 to 19:30.
+
+| Measure (runs 1 / 2 / 3) | Munkee 2.0 | First Munkee build |
+| --- | --- | --- |
+| Payments a second held | 800 / 800 / 800 | 400 / 800 / 800 |
+| Busy shop | 800 / 800 / 800 | 800 / 800 / 800 |
+| Held at 1 / 2 / 4 copies | 200, 800, 800 / 800, 800, 800 / 800, 800, 800 | 400 / 800 / 400 (majority) |
+| Database stopped: decisions answered | 0.6% / 0.5% / 0.4% | 0.4–0.5% |
+| Database stopped: lookups answered | 4.1% / 4.2% / 4.0% | 99.7–100% |
+| Decision time, middle / 99th in 100 | 12.2 / 12.1 / 12.0 ms; 29 / 24 / 23 ms | 16 ms; 39–43 ms |
+| Burst: decisions late | 0.6% / 0.6% / 0.6% | 0.9–8% |
+| Processor seconds per 1,000 decisions | 7.0 / 7.1 / 7.0 | 7.9–8.2 |
+| Flagged wrong results | 0 / 6 / 0 | 0 / 4 / 4 |
+
+At 4 copies, runs 1 and 2 left 13,202 and 13,618 requests unanswered 90 s after traffic stopped.
+
+**Same ceiling, same shape.** The architect saw the new growth-ceiling mark on its Ledger and
+answered `write-growth` with "One primary is enough", on an estimate of 0.3 ms of processor per
+decision. The probe ([PROBE.md](PROBE.md)) measured the limit as the flush to disk on each commit
+(9 to 10 ms, one at a time) and predicted 800 before these runs.
+
+**Faster and steadier, not higher.** More calls in flight put more commits into each flush, so
+decisions are faster and the burst is late less often. It held 800 in every run where the first
+build swung between 400 and 800. This is a strong difference on the 99th decision time (no overlap,
+1.7×), immaterial against the 100 ms limit.
+
+**Lookups during a database stop: worse, on purpose.** Its Lookups serve from the standby only
+while they can prove it is at most 1.2 s behind, and the proof needs the primary. With the primary
+stopped they refuse after 1.2 s, so 4% of lookups were answered against the first build's 99.7%.
+The brief allowed lookups 2 s old; the architect chose a stricter reading
+(`design-notes.md`: "nothing can prove the standby holds the last acknowledged write").
+
+**The 6 flagged reads** were all in the stop test while `bank-worker-1` was down, the same kind
+as the first build's 7: a shop total that misses one payout recorded late during a stop.

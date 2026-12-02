@@ -61,6 +61,13 @@ holds the lesson; "awkward" marks a lesson that may point to a missing class.
 | Giving up on the bank after 3 s when the bank takes 3 s: totals 33 s behind | 4 Time | clean | shape (the planner's number) | `outside-call` |
 | The one store stopped: no decisions | 2 Losing a part | clean | shape | `primary-stops` |
 
+### Card payments, Munkee 2.0 (measured 2026-12-01)
+
+| Lesson | Class | Fit | Cause | In Munkee now |
+| --- | --- | --- | --- | --- |
+| The growth-ceiling mark was seen and accepted on an estimate of the wrong resource: the processor, where the flush on each commit sets the ceiling | 1 Growth | clean | shape | a question and a mark, which did not change the design; a measured decision by a focused agent is proposed |
+| Refusing lookups when a copy's freshness cannot be proven turned 99.7% answered into 4% during a database stop, though the brief allowed 2 s old answers | 2 Losing a part | clean | shape (the architect's reading) | `primary-stops` made it explicit; nothing checks an answer against what the brief allows |
+
 ### The Stripe-like review of the Mermaid design (reviewed, not measured, 2026-11-30)
 
 Its 43 questions ([STRIPE-REVIEW.md](card-payments/STRIPE-REVIEW.md), Part 3) by class:
@@ -83,6 +90,7 @@ Its 43 questions ([STRIPE-REVIEW.md](card-payments/STRIPE-REVIEW.md), Part 3) by
 | Ride dispatch (the first, so every class is new) | 10 | – | 4: Growth, Losing a part, Overload, Time |
 | Card payments, Munkee against Mermaid | 7 | 6 | 1: Once only |
 | Card payments, Version Z | 3 | 3 | 0 |
+| Card payments, Munkee 2.0 | 2 | 2 | 0 |
 | Stripe-like review (not measured) | 43 | 26 | 2, and 1 candidate: Change, Seeing and steering, Who may do what |
 | Design-only round, 3 new briefs (reviewed, not measured; 14 of 18 reviews in) | 14 reviews | all but 10 findings | 1 candidate: **Fitting the box** (a part's own housekeeping, such as an append-only-file rewrite, and data that grows with running time, against its container's memory and disk), raised independently by 6 of 14 reviews |
 

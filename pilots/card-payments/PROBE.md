@@ -69,6 +69,17 @@ runs. The prediction below is written down ahead of those runs. The tool is
 | Against the first build | no higher step, but more room at 800 a second |
 | At 1,600/s | undos (one per call) fall behind first |
 
+## Checked against the hidden test (Munkee 2.0 build, three runs, 2026-12-01 evening)
+
+| Prediction | Hidden test | Held? |
+| --- | --- | --- |
+| 800 at 2 copies; 1,600 not held | 800 / 800 / 800; 1,600 at 29–31% in time | yes |
+| 800 at 1 copy | 200 / 800 / 800 (busy shop 800 ×3) | yes, two runs of three |
+| 400 at 4 copies | 800 / 800 / 800 (busy shop 400 / 800 / 800) | no: one step low |
+| Decision p99 at 800/s 55–90 ms end to end | p99 at usual traffic 23–29 ms; the 800 step held | not compared step by step |
+
+The probe got the ceiling right. At 4 copies it put the processor limit one step too low.
+
 ## The same design split over three primaries (cards hashed by id, 2 copies)
 
 | Step | In time | p99 | Processor per primary |
