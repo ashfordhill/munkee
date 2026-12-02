@@ -1,28 +1,106 @@
-# Munkee
+# Munkee <!-- omit from toc -->
 
 Successor to [Jeeves](https://www.github.com/ashfordhill).
 
-## Next: backtesting on open-source systems (2026-12-01)
+- [Human Updates](#human-updates)
+  - [END](#end)
+    - [In Summary](#in-summary)
+  - [12/01/2026](#12012026)
+  - [11/30/2026](#11302026)
+- [Under Evaluation](#under-evaluation)
+  - [Questions](#questions)
+  - [AI Tool Usage Notes](#ai-tool-usage-notes)
+  - [Limitations](#limitations)
+- [Evaluations](#evaluations)
+  - [Ride dispatch pilot (Uber): first results (2026-11-29)](#ride-dispatch-pilot-uber-first-results-2026-11-29)
+  - [Results](#results)
+  - [Why each differs](#why-each-differs)
+  - [The flagged wrong results](#the-flagged-wrong-results)
+  - [What this suggests](#what-this-suggests)
+  - [Next stage](#next-stage)
+  - [Card payments pilot (Stripe): first results (2026-11-30)](#card-payments-pilot-stripe-first-results-2026-11-30)
+    - [Why Munkee performed worse](#why-munkee-performed-worse)
+    - [Version Z: the brief alone (added 2026-11-30)](#version-z-the-brief-alone-added-2026-11-30)
+    - [Munkee 2.0 (added 2026-12-01)](#munkee-20-added-2026-12-01)
+    - [Next](#next)
 
-A pilot takes a day to build and measure and gives 5 to 10 lessons from three runs. Open-source
-systems have years of real traffic, outages and fixes in public. A backtest draws an early version
-of one in Munkee from that version's code, runs Munkee's marks and questions on it, and checks them
-against what the project later had to fix: would Munkee have warned them? Filed by class, the same
-history tests whether the lesson classes converge on real incidents, and shows how real teams fixed
-each kind of failure. Pilots stay as the final exam on briefs Munkee was never tuned on.
-
-| System | Resembles our brief | What its history offers |
-| --- | --- | --- |
-| Mastodon | social feed | Home feeds built when a post is written; background queues split and connection pooling added as servers grew |
-| Zulip | group chat | Architecture docs and a detailed changelog in its repository; years of real-time delivery fixes |
-| pretix | ticket sales | Seat and quota contention when popular sales open |
-| GitLab | (general) | Public incident reviews, including its 2017 database loss |
-
-Two cautions: the models already know these histories, so a drawing may be biased (Munkee's marks
-are computed by code, so they are not); and a backtest's lessons change Munkee only after the tests
-on briefs it was never tuned on have finished.
 
 ## Human Updates
+
+### END
+
+The problem is that people aren't defining measurable outcomes.
+
+Every test I did, the more I interfered with the agent planning ("just have Munkee ask it more on this part", "try to collect information to help it") it just turns into pigeonholing that negatively impacts design. Munkee-using agents lose against plain agents.
+
+I tried to have AI "backtrain" Munkee by utilizing quality, large open-source repos from a few years ago, fixing it with Munkee and then comparing those fixes with what fixes the open-source repos have accumulated over the years. Unfortunately a Munkee-less agent wins every time in this review process.
+
+Because there's already convergence on the types of issues the agent finds, it already "knows" the patterns of things to find. Similarly, that could be said about system design. It knows how to do everything already.
+
+<p align="center"><img src=".docs/ouroboros.png" width="400"/></p>
+
+> Not the meaning of ouroboros, but using AI agents to try and help improve AI agents sort of seems like it's eating itself kinda. 
+
+
+I think the best engineers can do is try to have clear directions that aren't too prescriptive but aren't too vague in order to get the desired outcome (which requires skilled human knowledge). There's no formula for "writing good tickets/prompts". Some guidelines can help, but at the end of the day, it's sort of an art.
+
+This isn't just seen in human <-> agent interactions. 
+
+For example: A team member might write a Jira ticket and provide too much implementation detail and hand it off to a junior engineer to implement. The junior doesn't see the bigger picture and doesn't make the connection that the ticket has a blind spot, and simply just follows through on the task. Later on, someone realizes (or maybe no one does lol) that there's an issue with the implementation and the higher level goal.
+
+
+If I were refactoring legacy code, which companies may feel empowered to do these days with AI being able to help engineers move faster with less low-level knowledge, I would:
+
+- Send agents off to fix existing bugs, making them explain what they did, etc. 
+  - Agents would make their own PRs of course and then you could have a fresh agent review those PRs, leave comments, resolve. Human gives it a look over.
+- Understand each code base and build behavioral tests around each code base.
+- Rebuild parts in new language (noting that total number of pieces/runtimes wouldn't necessarily be 1:1).
+- Reuse behavioral tests on new code base(s) and address bugs as they come up.
+- Ask a smart model to point out holes and improvements/alternatives to this strategy, cause I'm just spitballin'.
+
+#### In Summary
+
+ Models always need to know their reward signal. The more complex the task, the more descriptive about the outcome you have to be, while only giving guardrails where absolutely necessary. Planning with an agent and having collaborative debates and "explain why I'm wrong" can help, before executing any build steps. There are tips & strategies to develop and use to collaborate better with agents; people do think differently from one another though so everyone isn't going to have the same exact strategy.
+ 
+ Having agents build Mermaid diagrams during collaboration or when trying to understand existing code bases can certainly be helpful (imo) but it helps the human and not the agent.
+
+And leave model tuning to the pros! Open source models can't beat Claude yet, so.
+
+I still think productivity gains will come most from software being able to "help" other fields/departments/companies that might have been too low on the priority list, now that software is cheaper and faster to build. Automation is so dang cheap now, you can streamline so many processes for the normies!
+
+### 12/01/2026
+
+Below is a summary of what went wrong in one of the Munkee designs
+
+<details>
+<summary><strong>Opus 5.5 xhigh: plain-language result from the <a href="#card-payments-pilot-stripe-first-results-2026-11-30">Card payments pilot (Stripe)</a></strong></summary>
+
+> **What happened, in plain terms**
+>
+> The job. The card payment system must handle bursts of 1,000 payments a second, and every payment has to be saved to disk before the system answers.
+>
+> The hidden bottleneck. Saving to disk takes about 10 milliseconds. A database does one save at a time, so it can do about 100 saves a second. To go faster it has to pack many payments into each save, and that only stretches so far. Measured, one database reliably handles about 400–800 payments a second.
+>
+> Think of a checkout lane where the cashier is fast, but every customer needs a receipt from a slow printer. The printer sets the pace, not the cashier.
+>
+> What the Munkee architects did. They estimated how fast the cashier works (processor time per payment), concluded one database was plenty, and kept one. They never checked the printer, so their estimate said "fine" when it wasn't.
+>
+> What the Mermaid architect did. It split the cards across three databases: three lanes, three printers working side by side. That build held the top of the test every time. The measuring tool later showed the split version handling 3,200 a second.
+>
+> **Was Munkee to blame?**
+>
+> Partly, but not the way we thought.
+>
+> I gave four fresh architects one job: decide how to store the data. Two got Munkee's database questions word for word and two got nothing. All four split the data, and three of them measured the database on their own before deciding.
+>
+> The same model inside a full Munkee design job kept one database. That job is three hours of drawing, 35 to 50 questions and running the design tool, so the database question became one item among forty. It got a quick guess, and Munkee counted any written guess as "answered".
+>
+> So Munkee's harm was:
+>
+> 1. It spread the architect's attention thin.
+> 2. It accepted an unchecked guess as a finished answer.
+
+</details>
 
 ### 11/30/2026
 
@@ -191,6 +269,8 @@ Munkee changes first, then a second pilot on a different system.
 - **Why not ride dispatch again?** changes learned from ride dispatch would pass a ride dispatch retest by construction. It's not out of the cards but it'd be good to get a variety of design plans with the new goal of 
 
 ### Card payments pilot (Stripe): first results (2026-11-30)
+
+Plain-language summary: [Opus 5.5 xhigh's 12/01/2026 update](#12012026).
 
 One [brief](pilots/card-payments/BRIEF.md) for a card payments back end went to two blind architect agents (Fable): one drew it in Munkee, with notes and Munkee's new questions, and one in Mermaid with free notes. Neither asked the owner anything. A fresh planner and five fresh builders (Opus) built each design, and one hidden test suite measured each build three times, taking turns. Only differences repeated in every run count.
 
