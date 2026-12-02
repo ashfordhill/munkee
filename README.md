@@ -33,21 +33,20 @@ The problem is that people aren't defining measurable outcomes.
 
 Every test I did, the more I interfered with the agent planning ("just have Munkee ask it more on this part", "try to collect information to help it") it just turns into pigeonholing that negatively impacts design. Munkee-using agents lose against plain agents.
 
-I tried to have AI "backtrain" Munkee by utilizing quality, large open-source repos from a few years ago, fixing it with Munkee and then comparing those fixes with what fixes the open-source repos have accumulated over the years. Unfortunately a Munkee-less agent wins every time in this review process.
+I tried to have AI "backtrain" Munkee by utilizing quality, large open-source repos from a few years ago, fixing it with Munkee (while extracting lessons learned into Munkee for future use) and then having a review agent comparing those fixes with what fixes the open-source repos have actually accumulated over the years. Unfortunately a Munkee-less agent wins every time, according to reviewers. Given all the what I've seen under Munkee and Jeeves, I think I'm hitting a real wall here.
 
-Because there's already convergence on the types of issues the agent finds, it already "knows" the patterns of things to find. Similarly, that could be said about system design. It knows how to do everything already.
+Because there's already convergence on the types of issues the agent finds, it already "knows" the patterns of things to find. Similarly, that could be said about system design. It knows how to do everything already. Sure sometimes it misses stuff but that's why the human has to stay in the loop. You can't predict what it will miss and trying to be too overbearing on the agent could negatively impact its performances; when it comes to general knowledge, LLMs always trump humans. We don't have the time or capacity to learn everything these models have been trained on.
 
 <p align="center"><img src=".docs/ouroboros.png" width="400"/></p>
 
 > Not the meaning of ouroboros, but using AI agents to try and help improve AI agents sort of seems like it's eating itself kinda. 
 
 
-I think the best engineers can do is try to have clear directions that aren't too prescriptive but aren't too vague in order to get the desired outcome (which requires skilled human knowledge). There's no formula for "writing good tickets/prompts". Some guidelines can help, but at the end of the day, it's sort of an art.
+I think the best engineers can do is try to have clear directions that aren't too prescriptive. This requires skilled human knowledge. There's no formula for "writing good tickets/prompts". Some guidelines can help, but at the end of the day, it's sort of an art and something you learn with time. & you won't always get it right every time, no matter how skilled.
 
 This isn't just seen in human <-> agent interactions. 
 
 For example: A team member might write a Jira ticket and provide too much implementation detail and hand it off to a junior engineer to implement. The junior doesn't see the bigger picture and doesn't make the connection that the ticket has a blind spot, and simply just follows through on the task. Later on, someone realizes (or maybe no one does lol) that there's an issue with the implementation and the higher level goal.
-
 
 If I were refactoring legacy code, which companies may feel empowered to do these days with AI being able to help engineers move faster with less low-level knowledge, I would:
 
