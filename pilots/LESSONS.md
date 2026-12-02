@@ -97,6 +97,28 @@ size, what stored data depends on in the host OS), 3 a measurement (memory leaks
 only under real load), none a new mark. One mark gap: a worker running one copy got no
 growth-ceiling mark.
 
+**The control: a plain review found more.** A Fable architect given the same 1.3.0 source with no
+Munkee, asked only for the weaknesses it expected, was scored the same way
+([its score](backtests/zulip-1.3.0/control/score.md)):
+
+| | Flagged | Asked | Missed |
+| --- | --- | --- | --- |
+| Munkee 2.0 record (drawn as built, 126 questions answered) | 24 | 21 | 15 |
+| Plain review (no Munkee) | 36 | 20 | 4 |
+| Either | 38 | | |
+
+Munkee flagged 2 fixes the review did not (a search extension crash taking the whole database
+down; uncoordinated timeouts between nginx and the app server). The review flagged 14 that Munkee
+did not, among them the 32-bit message id, memory leaks behind the weekly restart, bulk jobs sharing
+queues with urgent work, logs and old deployments filling the disk, and unpinned dependencies. The
+review names nothing that 1.3.0 did not contain (no later product or feature), so it does not look
+like recalled history.
+
+Two differences in the tasks favour the review: the drawer was told to record, not to judge, and
+the review's prompt listed kinds of trouble close to the classes. Even so, the reading is the same
+as the decision-only test on card payments: an agent told to look for one thing finds more than an
+agent answering a long checklist. Munkee's questions add little to a focused review (2 of 60).
+
 ### The Stripe-like review of the Mermaid design (reviewed, not measured, 2026-11-30)
 
 Its 43 questions ([STRIPE-REVIEW.md](card-payments/STRIPE-REVIEW.md), Part 3) by class:

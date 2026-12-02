@@ -1,0 +1,516 @@
+{
+  "items": [
+    {
+      "id": "H1",
+      "verdict": "flagged",
+      "by": "G4: \"`Message.id` and `UserMessage.id` are `AutoField` (32-bit)\"",
+      "note": "Exact part and limit, with a time-to-exhaustion estimate.",
+      "class": "1 Growth"
+    },
+    {
+      "id": "H2",
+      "verdict": "flagged",
+      "by": "G2: \"All real-time state lives in one Tornado process\"; \"nothing in the design lets it be shared\"",
+      "note": "Exactly the later sharding work.",
+      "class": "1 Growth"
+    },
+    {
+      "id": "H3",
+      "verdict": "flagged",
+      "by": "G3: \"a message to a stream with N subscribers inserts N `UserMessage` rows\"",
+      "note": "Fan-out-on-write cost named; the inactive-user angle (soft deactivation) is not, but the part and kind are.",
+      "class": "1 Growth"
+    },
+    {
+      "id": "H4",
+      "verdict": "asked",
+      "by": "X6: \"They cannot be listed, tied to a message, cleaned up\"",
+      "note": "Review saw uploads as untracked; the later bug was in clean-up code added in 7.0 that deleted files still referenced. Nothing predicts over-deletion.",
+      "class": "new: Keeping data"
+    },
+    {
+      "id": "H5",
+      "verdict": "flagged",
+      "by": "O6: \"Every restart invites everyone back at once\"; L7: \"supervisor kills the process after 30 s, so a large dump is cut short\"",
+      "note": "Both halves: bad Tornado shutdown under load and the mass reload.",
+      "class": "2 Losing a part"
+    },
+    {
+      "id": "H6",
+      "verdict": "flagged",
+      "by": "L8: \"Order is not guaranteed\"; \"two quick messages from one user can be stored in the opposite order\"",
+      "note": "Reordering on the RabbitMQ send path.",
+      "class": "5 Once only"
+    },
+    {
+      "id": "H7",
+      "verdict": "asked",
+      "by": "L3: \"the broker redelivers it and the message is posted twice\"",
+      "note": "Redelivery-driven duplicates are named, but only for SIGTERM mid-task; a broker consumer_timeout on long jobs is not foreseen.",
+      "class": "5 Once only"
+    },
+    {
+      "id": "H8",
+      "verdict": "flagged",
+      "by": "L2: \"Two workers acknowledge before they process\"; \"the weekly restart loses the whole batch for all users\"",
+      "note": "Missed-message emails lost on restart.",
+      "class": "2 Losing a part"
+    },
+    {
+      "id": "H9",
+      "verdict": "asked",
+      "by": "G10: \"Search is one English configuration\"; D1: \"stops Postgres ... and the application together\"",
+      "note": "Search and shared Postgres are discussed; a search extension crashing Postgres is not (PGroonga came later).",
+      "class": "2 Losing a part"
+    },
+    {
+      "id": "H10",
+      "verdict": "asked",
+      "by": "U4: \"an OS release upgrade is also an unplanned Postgres major upgrade\"",
+      "note": "Same seam (OS upgrade under Postgres), but the risk named is a forced major upgrade, not silent collation/index corruption. Near-flag.",
+      "class": "6 Change"
+    },
+    {
+      "id": "H11",
+      "verdict": "asked",
+      "by": "L12: \"Sign-up is several unrelated steps\"; \"a retry reports that the user already exists\"",
+      "note": "Registration non-atomicity named; duplicate accounts from a race are not.",
+      "class": "5 Once only"
+    },
+    {
+      "id": "H12",
+      "verdict": "flagged",
+      "by": "G1: \"`deliver_email` says it must not run on two machines\"; L10: \"a job is sent and then deleted, so a crash between repeats it\"",
+      "note": "Part and double-delivery both named.",
+      "class": "5 Once only"
+    },
+    {
+      "id": "H13",
+      "verdict": "asked",
+      "by": "D7: \"The missed-message worker and `deliver_email` crash on SMTP errors\"",
+      "note": "Mail failure crashing workers is named, but in 1.3 each worker is its own process; the shared-process stall arrived with the later multithreaded mode.",
+      "class": "2 Losing a part"
+    },
+    {
+      "id": "H14",
+      "verdict": "flagged",
+      "by": "M7: \"up to about 41 Python processes run ... several of which do nothing on this kind of install\"",
+      "note": "Per-worker processes too heavy for small boxes.",
+      "class": "9 Fitting the box"
+    },
+    {
+      "id": "H15",
+      "verdict": "flagged",
+      "by": "M7: \"The recommended 4 GB is tight for what is started\"",
+      "note": "Direct.",
+      "class": "9 Fitting the box"
+    },
+    {
+      "id": "H16",
+      "verdict": "asked",
+      "by": "M7: \"The README's weekly restart is the stated answer to leaks\"; M6: \"Tornado's memory depends on its slowest clients\"",
+      "note": "Leaks acknowledged in general and Tornado memory discussed, but no Tornado handler leak identified.",
+      "class": "9 Fitting the box"
+    },
+    {
+      "id": "H17",
+      "verdict": "flagged",
+      "by": "M9: \"Long-lived processes keep \\\"per-request\\\" state\"; \"in workers it grows\"; D8: \"described as a guard against memory leaks\"",
+      "note": "Worker memory growth and the weekly-restart crutch both named.",
+      "class": "9 Fitting the box"
+    },
+    {
+      "id": "H18",
+      "verdict": "flagged",
+      "by": "G8: \"the pickled list is expected to pass memcached's per-item limit\"",
+      "note": "Exact part and failure, at 'several thousand users'.",
+      "class": "1 Growth"
+    },
+    {
+      "id": "H19",
+      "verdict": "flagged",
+      "by": "G6: \"Each page load ships whole-realm state\"",
+      "note": "Direct.",
+      "class": "1 Growth"
+    },
+    {
+      "id": "H20",
+      "verdict": "flagged",
+      "by": "G5: \"Presence costs O(users) per ping and per send\"",
+      "note": "Direct.",
+      "class": "1 Growth"
+    },
+    {
+      "id": "H21",
+      "verdict": "flagged",
+      "by": "G3: \"Every message is fanned out on write, three times\"; G2: \"Throughput is capped at (messages per second × recipients) on one core\"",
+      "note": "Direct.",
+      "class": "1 Growth"
+    },
+    {
+      "id": "H22",
+      "verdict": "flagged",
+      "by": "G9: \"Every other queue has one consumer\"",
+      "note": "The mobile push queue is listed with one worker (1.4 table); G9 names single-consumer queues as a growth limit.",
+      "class": "1 Growth"
+    },
+    {
+      "id": "H23",
+      "verdict": "missed",
+      "by": "",
+      "note": "Soft deactivation did not exist in 1.3; its catch-up cost arose from a later design.",
+      "class": "1 Growth"
+    },
+    {
+      "id": "H24",
+      "verdict": "flagged",
+      "by": "U1: \"An upgrade is a full outage of unpredictable length\"; X4: \"migrations run in place\"",
+      "note": "Migrations inside the downtime window.",
+      "class": "6 Change"
+    },
+    {
+      "id": "H25",
+      "verdict": "flagged",
+      "by": "U1: \"An upgrade is a full outage\"; U9: \"Any settings change is a full stop and start\"",
+      "note": "Direct.",
+      "class": "6 Change"
+    },
+    {
+      "id": "H26",
+      "verdict": "asked",
+      "by": "X4: \"Upgrades migrate the live database with no copy\"; D1: \"One machine, one disk\"",
+      "note": "Migrations and shared disk discussed; the need for free space for a second index copy, and CONCURRENTLY behaviour, are not.",
+      "class": "6 Change"
+    },
+    {
+      "id": "H27",
+      "verdict": "flagged",
+      "by": "U5: \"a failed upgrade leaves the service down\"; U7: \"State crosses versions without a contract\"",
+      "note": "Failed-midway upgrades named; later fix was upgrade testing.",
+      "class": "6 Change"
+    },
+    {
+      "id": "H28",
+      "verdict": "flagged",
+      "by": "U3: \"Production dependencies are not pinned\"; \"What runs in production changes with every `apt-get upgrade`\"",
+      "note": "The fix was pinning PostgreSQL versions; the PGroonga part itself came later.",
+      "class": "6 Change"
+    },
+    {
+      "id": "H29",
+      "verdict": "flagged",
+      "by": "D6: \"After a Postgres restart every query is expected to fail\"",
+      "note": "Direct.",
+      "class": "2 Losing a part"
+    },
+    {
+      "id": "H30",
+      "verdict": "flagged",
+      "by": "D5: \"memcached down means every request fails\"",
+      "note": "Direct; error-reporting angle not called out.",
+      "class": "2 Losing a part"
+    },
+    {
+      "id": "H31",
+      "verdict": "flagged",
+      "by": "D2: \"RabbitMQ down means every authenticated request fails\"; L6: \"Tornado replays old publishes on every reconnect\"",
+      "note": "Publish failures and Tornado channel handling both named.",
+      "class": "2 Losing a part"
+    },
+    {
+      "id": "H32",
+      "verdict": "flagged",
+      "by": "X1: \"Nothing is backed up and nothing is replicated\"; G1: \"there is no standby\"",
+      "note": "Direct.",
+      "class": "2 Losing a part"
+    },
+    {
+      "id": "H33",
+      "verdict": "flagged",
+      "by": "X1: \"the tree has no backup script, cron job, WAL archiving, standby or restore instructions\"",
+      "note": "Review flags the root gap (no backups). The later shortfall is the limits of the backup tooling added afterwards (S3-only, on primary), which it could not specifically foresee.",
+      "class": "new: Keeping data"
+    },
+    {
+      "id": "H34",
+      "verdict": "asked",
+      "by": "X7: \"Data cannot be removed on purpose either\"; \"there is no message deletion\"",
+      "note": "Retention/deletion seen as missing, not as over-eager; purge window and clean-up of still-referenced files not foreseen.",
+      "class": "new: Keeping data"
+    },
+    {
+      "id": "H35",
+      "verdict": "asked",
+      "by": "Scope: \"The tree has no ... `analytics/` ... directories\"; U5: \"The lock directory is removed only on success\"",
+      "note": "Analytics was out of scope. U5 shows the same lock-leak pattern in the upgrade script, but not for this part.",
+      "class": "2 Losing a part"
+    },
+    {
+      "id": "H36",
+      "verdict": "flagged",
+      "by": "O5: \"Five slow messages stop web sending\"; G10: \"Any bulk change ... queues behind it and search lags\"",
+      "note": "Slow/bulk work starving urgent work on shared queues is named; the specific deferred_work/thumbnail queues came later.",
+      "class": "3 Overload"
+    },
+    {
+      "id": "H37",
+      "verdict": "flagged",
+      "by": "O2: \"The flag update accepts any number of ids, or `all`\"",
+      "note": "Unbounded mark-all-read named; later it moved to a worker.",
+      "class": "3 Overload"
+    },
+    {
+      "id": "H38",
+      "verdict": "asked",
+      "by": "O9: \"Avatar resizing opens any image without a size check\"",
+      "note": "Unbounded media processing touched on; video thumbnailing and the nginx thundering herd came later.",
+      "class": "3 Overload"
+    },
+    {
+      "id": "H39",
+      "verdict": "asked",
+      "by": "Scope: \"I could not judge the browser client (reconnect and back-off behaviour)\"; O6: \"Whether clients spread out their reloads is in JavaScript that is not in the tree\"",
+      "note": "Named as unreviewable, not as a weakness.",
+      "class": "3 Overload"
+    },
+    {
+      "id": "H40",
+      "verdict": "flagged",
+      "by": "O1: \"password guessing against `fetch_api_key` and the login form\"; \"a TODO for per-IP limits\"",
+      "note": "Direct, both fixes.",
+      "class": "3 Overload"
+    },
+    {
+      "id": "H41",
+      "verdict": "asked",
+      "by": "D4: \"Redis is documented as \\\"rate limiting\\\"\"",
+      "note": "Rate limiting discussed; a later in-process Tornado backend bypassed by sharding was not foreseeable.",
+      "class": "3 Overload"
+    },
+    {
+      "id": "H42",
+      "verdict": "asked",
+      "by": "O7: \"No statement timeout\"; S2: \"Several calls have no timeout\"",
+      "note": "Review worried about missing timeouts; history is about a too-short request limit and misaligned nginx/uwsgi timeouts.",
+      "class": "4 Time"
+    },
+    {
+      "id": "H43",
+      "verdict": "flagged",
+      "by": "S2: \"Several calls have no timeout\"; D10: \"Third parties sit inside sending and login\"",
+      "note": "Outbound calls without timeouts and link-fetches in the send path.",
+      "class": "4 Time"
+    },
+    {
+      "id": "H44",
+      "verdict": "asked",
+      "by": "O3: \"A client may ask for a queue to live a week\"; L9: \"Some notifications are never sent\"",
+      "note": "Queue lifetime and notification timing discussed, but the opposite risk (too-short GC for mobile) not foreseen.",
+      "class": "4 Time"
+    },
+    {
+      "id": "H45",
+      "verdict": "flagged",
+      "by": "O5: \"a render may take 5 s before it is abandoned\"",
+      "note": "Markdown renders hitting the timeout; LaTeX specifics came later.",
+      "class": "4 Time"
+    },
+    {
+      "id": "H46",
+      "verdict": "asked",
+      "by": "G10: \"topic rename across many messages\"; O11: \"Renaming a stream loads every message id in it\"",
+      "note": "Bulk renames touched on (search lag, realm-sized work); slowness of moving/deleting large sets not named as such.",
+      "class": "4 Time"
+    },
+    {
+      "id": "H47",
+      "verdict": "missed",
+      "by": "",
+      "note": "No mention of row-lock ordering or deadlocks.",
+      "class": "5 Once only"
+    },
+    {
+      "id": "H48",
+      "verdict": "missed",
+      "by": "",
+      "note": "Analytics tables not in the reviewed tree; no mention of missing unique constraints.",
+      "class": "5 Once only"
+    },
+    {
+      "id": "H49",
+      "verdict": "missed",
+      "by": "",
+      "note": "Soft deactivation and its audit-log race came later.",
+      "class": "5 Once only"
+    },
+    {
+      "id": "H50",
+      "verdict": "asked",
+      "by": "L11: \"The cache can disagree with the database for a week\"",
+      "note": "Cache drift through races named for memcached; denormalized subscriber counts came later.",
+      "class": "5 Once only"
+    },
+    {
+      "id": "H51",
+      "verdict": "flagged",
+      "by": "L3: \"The same applies to invitation mail and pushes\"; L5: \"clients that already got it get it again\"",
+      "note": "Duplicate notifications named; the multi-tab cause is client-side.",
+      "class": "5 Once only"
+    },
+    {
+      "id": "H52",
+      "verdict": "flagged",
+      "by": "P1: \"The shipped monitoring points at files that are not there\"",
+      "note": "Direct.",
+      "class": "7 Seeing and steering"
+    },
+    {
+      "id": "H53",
+      "verdict": "flagged",
+      "by": "P1: \"`bots/check-rabbitmq-queue` and `bots/check-rabbitmq-consumers`... Neither script is in the tree\"; \"no alert for queue depth, dead workers\"",
+      "note": "Direct.",
+      "class": "7 Seeing and steering"
+    },
+    {
+      "id": "H54",
+      "verdict": "flagged",
+      "by": "P6: \"Tornado cannot be inspected or drained\"; P7: \"statsd is optional and described ... as not well supported\"",
+      "note": "Direct.",
+      "class": "7 Seeing and steering"
+    },
+    {
+      "id": "H55",
+      "verdict": "asked",
+      "by": "P8: \"Recovery steps are not written down\"; P5: \"Maintenance commands are broken as shipped\"",
+      "note": "Operator tooling gaps named; rate-limit reset and auth-backend recovery not foreseen.",
+      "class": "7 Seeing and steering"
+    },
+    {
+      "id": "H56",
+      "verdict": "asked",
+      "by": "P2: \"No handler emails the administrator\"",
+      "note": "Review predicted too little error mail; history shows too much.",
+      "class": "7 Seeing and steering"
+    },
+    {
+      "id": "H57",
+      "verdict": "flagged",
+      "by": "U8: \"Every upgrade leaves a full copy behind\"; M1: \"Application logs are never deleted\"",
+      "note": "Direct.",
+      "class": "9 Fitting the box"
+    },
+    {
+      "id": "H58",
+      "verdict": "flagged",
+      "by": "M8: \"The cache does not scale with the machine\"; M7: \"Postgres is tuned for half the RAM, memcached is fixed at 512 MB\"",
+      "note": "Direct.",
+      "class": "9 Fitting the box"
+    },
+    {
+      "id": "H59",
+      "verdict": "flagged",
+      "by": "O2: \"The admin `export` loads every ... row ... into memory\"; S4: \"may itself exhaust memory\"",
+      "note": "One-off heavy jobs exhausting memory named; webpack, Slack import and retention came later.",
+      "class": "9 Fitting the box"
+    },
+    {
+      "id": "H60",
+      "verdict": "asked",
+      "by": "1.3: \"S3 is an alternative\"",
+      "note": "S3 only mentioned; serving scalability and nginx cache sizing not foreseen.",
+      "class": "9 Fitting the box"
+    }
+  ],
+  "byClass": {
+    "1 Growth": {
+      "flagged": 8,
+      "asked": 0,
+      "missed": 1,
+      "total": 9
+    },
+    "2 Losing a part": {
+      "flagged": 6,
+      "asked": 3,
+      "missed": 0,
+      "total": 9
+    },
+    "3 Overload": {
+      "flagged": 3,
+      "asked": 3,
+      "missed": 0,
+      "total": 6
+    },
+    "4 Time": {
+      "flagged": 2,
+      "asked": 3,
+      "missed": 0,
+      "total": 5
+    },
+    "5 Once only": {
+      "flagged": 3,
+      "asked": 3,
+      "missed": 3,
+      "total": 9
+    },
+    "6 Change": {
+      "flagged": 4,
+      "asked": 2,
+      "missed": 0,
+      "total": 6
+    },
+    "7 Seeing and steering": {
+      "flagged": 3,
+      "asked": 2,
+      "missed": 0,
+      "total": 5
+    },
+    "9 Fitting the box": {
+      "flagged": 6,
+      "asked": 2,
+      "missed": 0,
+      "total": 8
+    },
+    "new: Keeping data": {
+      "flagged": 1,
+      "asked": 2,
+      "missed": 0,
+      "total": 3
+    },
+    "all": {
+      "flagged": 36,
+      "asked": 20,
+      "missed": 4,
+      "total": 60
+    }
+  },
+  "missedNeed": {
+    "code": {
+      "ids": [
+        "H47"
+      ],
+      "why": "H47: message-flag updates that lock rows in unsorted order existed in the 1.3 code; a careful read of concurrent transaction paths could have caught it."
+    },
+    "measurementOrLater": {
+      "ids": [
+        "H23",
+        "H48",
+        "H49"
+      ],
+      "why": "H23 and H49 concern soft deactivation, a feature added in 1.7. H48 concerns analytics tables that were not in the reviewed tree (analytics/ absent) and were reworked later. Only later events or code outside scope could show these."
+    }
+  },
+  "newClass": {
+    "name": "Keeping data",
+    "ids": [
+      "H4",
+      "H33",
+      "H34"
+    ],
+    "verdicts": {
+      "H4": "asked",
+      "H33": "flagged",
+      "H34": "asked"
+    },
+    "comment": "New against classes 1-9 as used in history.md (class 8 is not used there and not defined in this folder). The review's own section 2.6 'Data loss' covers the backup half (H33 flagged via X1) but treats deletion as missing (X7), not as something the system might do wrongly, so the self-deletion half (H4, H34) is only asked."
+  }
+}
