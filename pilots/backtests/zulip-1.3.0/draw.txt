@@ -1,0 +1,38 @@
+You are drawing an existing system, not designing one. The folder SRC holds the source code and documentation of Zulip, a group chat server, exactly as released at version VERSION (DATE). Draw its architecture as built at that version in Munkee, the diagram studio in this repository (STUDIO, a copy made for you). Read Munkee's AGENTS.md, README.md, and the latest entries of docs/handoff.md and docs/follow-ups.md first.
+
+Start your shell with: export PATH=/home/ash/.nvm/versions/node/v24.21.0/bin:$PATH
+Then run `pnpm install --frozen-lockfile` once.
+
+What to draw:
+- What that version actually does, read from its code, configuration and deployment docs:
+  - every kind of process and service, every store, queue and cache, and every outside service;
+  - what passes between them;
+  - how many copies of each its docs say run (one if they say nothing).
+- Do not improve it. Do not draw anything a later version added. You may remember things about Zulip's later history: ignore them. Every part must come from a file in SRC.
+- Products, versions and settings are as SRC's configuration gives them. Use notes for the mechanism, with file paths.
+
+Running Munkee:
+- Start Munkee against a database of its own: DATABASE_URL=postgres://munkee:munkee@127.0.0.1:54339/DBNAME (empty; Munkee makes its tables).
+- Make a project named "Zulip VERSION".
+- Build the design through Munkee's API, with the same design commands the chat agent and the mouse use, or in the Studio in a browser driven by script. Do not write to the database directly.
+- Use the catalogue as it is and do not change Munkee's code. Where a part does not fit the catalogue, draw the nearest kind and say so in a note.
+
+Munkee's marks and questions:
+- Munkee marks some tiles (growth ceilings, single holders) and asks questions depending on the design's pieces. Go through every one.
+- Answer each with what THIS VERSION does, citing files in SRC.
+- Where this version does not decide something, answer "Not decided in this version:" followed by what SRC shows. Never answer with what you would do.
+- Mark a question as not applying only when it truly does not apply, with the reason.
+- Do not change the drawing because of a question: this is a record of the system as it was.
+- Load: if SRC's docs give expected sizes (users or messages per server), use them; otherwise say "not stated".
+
+Export into LANE/design/:
+- diagram.png: the whole design in the Detailed view.
+- blueprint.json: the design as the read-only blueprint API serves it.
+- design-notes.md: the page that `pnpm design-notes` prints for that blueprint.
+- design.md: the system in words, part by part and link by link.
+
+Also write LANE/sources.md: for each tile and link, the files in SRC that show it.
+
+Stop the servers you started. Work only in this copy of Munkee, in SRC and in LANE; open nothing else on this machine. Do not use the web.
+
+You have about three hours. When finished, reply with the word DONE alone on the first line, with no formatting, then a few lines: the parts drawn, the marks Munkee made, and how many questions were answered, "not decided" or not applying.

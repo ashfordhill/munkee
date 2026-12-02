@@ -19,6 +19,8 @@ no architect can read results from it.
 | 6 | Change | What is fixed for ever by today's choice: data layout, history, shape of tables, versions running together? |
 | 7 | Seeing and steering | What can a person running it see, and what can they do about one stuck thing? |
 | 8? | Who may do what | Who is calling, and what may they touch? (A candidate: raised only by the review, never measured.) |
+| 9 | Fitting the box | Does each part, with its own housekeeping, fit its machine's memory and disk, including as data grows with running time? (Raised by 6 of 14 design reviews; 8 of Zulip's 60 later fixes.) |
+| 10? | Keeping data | When the system itself deletes, purges or rewrites stored data, what proves nothing still needs it, and how is it recovered if that is wrong? (A candidate: 3 of Zulip's 60 later fixes.) |
 
 ## The lessons
 
@@ -68,6 +70,33 @@ holds the lesson; "awkward" marks a lesson that may point to a missing class.
 | The growth-ceiling mark was seen and accepted on an estimate of the wrong resource: the processor, where the flush on each commit sets the ceiling | 1 Growth | clean | shape | a question and a mark, which did not change the design; a measured decision by a focused agent is proposed |
 | Refusing lookups when a copy's freshness cannot be proven turned 99.7% answered into 4% during a database stop, though the brief allowed 2 s old answers | 2 Losing a part | clean | shape (the architect's reading) | `primary-stops` made it explicit; nothing checks an answer against what the brief allows |
 
+### Zulip 1.3.0, backtested (2026-12-01)
+
+Zulip's first open-source release (2015) was drawn in Munkee 2.0 as built, from its code alone
+(126 questions; 15 answered outright "not decided in this version"). A separate agent listed 60
+things the project later had to fix, from its changelog and commit history. A third scored each
+against the drawing's marks and answers ([the backtest](backtests/zulip-1.3.0/score.md)).
+
+| Class | Later fixes | Flagged | Asked | Missed |
+| --- | --- | --- | --- | --- |
+| 1 Growth | 9 | 5 | 2 | 2 |
+| 2 Losing a part | 9 | 5 | 3 | 1 |
+| 3 Overload | 6 | 1 | 4 | 1 |
+| 4 Time | 5 | 2 | 3 | 0 |
+| 5 Once only | 9 | 3 | 2 | 4 |
+| 6 Change | 6 | 2 | 3 | 1 |
+| 7 Seeing and steering | 5 | 3 | 1 | 1 |
+| 9 Fitting the box | 8 | 2 | 1 | 5 |
+| 10? Keeping data | 3 | 1 | 2 | 0 |
+| Total | 60 | 24 | 21 | 15 |
+
+What the 15 misses needed: 10 a new question (locks taken by killed jobs, row lock order,
+uniqueness the database enforces, derived values kept true, what an operator can do by hand, disk
+growth outside the database, memory for one-off jobs, response size growing with organisation
+size, what stored data depends on in the host OS), 3 a measurement (memory leaks, a cost found
+only under real load), none a new mark. One mark gap: a worker running one copy got no
+growth-ceiling mark.
+
 ### The Stripe-like review of the Mermaid design (reviewed, not measured, 2026-11-30)
 
 Its 43 questions ([STRIPE-REVIEW.md](card-payments/STRIPE-REVIEW.md), Part 3) by class:
@@ -91,6 +120,7 @@ Its 43 questions ([STRIPE-REVIEW.md](card-payments/STRIPE-REVIEW.md), Part 3) by
 | Card payments, Munkee against Mermaid | 7 | 6 | 1: Once only |
 | Card payments, Version Z | 3 | 3 | 0 |
 | Card payments, Munkee 2.0 | 2 | 2 | 0 |
+| Design-only round and Zulip backtest (classes 9 and 10?) | 14 reviews; 60 later fixes | 57 of the 60 fixes | 1, and 1 candidate: Fitting the box (6 reviews, 8 fixes); Keeping data (3 fixes) |
 | Stripe-like review (not measured) | 43 | 26 | 2, and 1 candidate: Change, Seeing and steering, Who may do what |
 | Design-only round, 3 new briefs (reviewed, not measured; 14 of 18 reviews in) | 14 reviews | all but 10 findings | 1 candidate: **Fitting the box** (a part's own housekeeping, such as an append-only-file rewrite, and data that grows with running time, against its container's memory and disk), raised independently by 6 of 14 reviews |
 

@@ -1,0 +1,39 @@
+This folder holds three things about Zulip, a group chat server:
+- changelog.md: its release notes from its first releases to today;
+- production/: its deployment documentation as of today;
+- commits.txt: the subjects of every commit since version VERSION (DATE) that mention performance, scale, outages, queues, locks, caches, timeouts, data or the stores it uses.
+
+Your task: list what the Zulip project had to fix or add after VERSION because the system as built at VERSION fell short in production. Count:
+- limits on growth;
+- a part whose stop took other things down;
+- overload;
+- slowness and timeouts;
+- duplicate, lost or out-of-order messages;
+- data loss;
+- painful upgrades or migrations;
+- running out of memory or disk;
+- things an operator could not see or fix.
+
+Do not count new features for users. Use only evidence in this folder, not what you remember. Do not use the web.
+
+For each item give:
+- id (H1, H2, ...);
+- the version or date it was fixed;
+- the parts of the system involved;
+- what fell short and what they changed;
+- the evidence, quoted: a changelog line, or a commit subject with its hash;
+- its class, from this list or "new: <name>" with the one-line question behind it:
+  1. Growth: what stops this carrying more; which part has a fixed count or a fixed cost that all the work passes through?
+  2. Losing a part: when any one part stops, what stops with it, what keeps going, and what takes over?
+  3. Overload: when more arrives than fits, what is refused, where, and can one kind of work or one group starve the rest?
+  4. Time: what waits on what, for how long, by whose clock, and does a limit match how slow the other side can be?
+  5. Once only: what happens when a thing is sent, done or recorded twice, or in another order?
+  6. Change: what is fixed for ever by today's choice: data layout, history, shape of tables, versions running together?
+  7. Seeing and steering: what can a person running it see, and what can they do about one stuck thing?
+  8. Who may do what: who is calling, and what may they touch?
+  9. Fitting the box: does each part, with its own housekeeping, fit its machine's memory and disk, including as data grows with running time?
+- fit: "clean" or "awkward".
+
+At most 60 items, the most consequential first.
+
+Write history.md (a table) and history.json ({"items":[{"id","when","parts","shortfall","change","evidence","class","fit"}]}). Then reply with the single word DONE.

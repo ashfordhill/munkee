@@ -1,0 +1,21 @@
+This folder holds:
+- design-notes.md and design.md: Munkee's record of Zulip as built at version VERSION. It contains the marks Munkee put on parts (growth ceilings, single holders) and every question Munkee asked, each answered with what that version did.
+- history.json and history.md: what the Zulip project later had to fix because that version fell short in production.
+
+The question being tested: from the early design alone, would Munkee have pointed at what later went wrong?
+
+For each history item, decide:
+- **flagged**: a mark names that part and that kind of shortfall, or a question asks about exactly this shortfall on that part and the recorded answer shows the gap (for example "Not decided in this version", or an answer that admits the limit);
+- **asked**: a question touches it, but nothing in the record would make a reader see this shortfall coming;
+- **missed**: nothing in the marks or questions points at it.
+
+Quote the mark or the question id for every flagged or asked item.
+
+Then:
+- give counts by class (flagged, asked, missed);
+- group the missed items by what Munkee would have needed: a new question, a new mark, a check by measurement, or nothing a design record could show;
+- name any history class that is new against classes 1 to 9 in history.md.
+
+Use only this folder. Do not use the web.
+
+Write score.md and score.json ({"items":[{"id","verdict","by","note"}],"byClass":{...},"missedNeed":{...}}). Then reply with the single word DONE.
